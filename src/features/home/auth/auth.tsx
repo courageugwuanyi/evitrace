@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { CheckCircle, AlertCircle, Mail, LogIn, KeyRound, User, Building2 } from "lucide-react";
-import { AuthProvider, useAuth } from "@/lib/auth";
+import { AuthProvider, useAuth, isProfileComplete } from "@/lib/auth";
 import type { AuthUser } from "@/lib/api/mappers";
 import { supabase } from "@/lib/supabase";
 import { FrameworkProvider } from "@/context/FrameworkContext";
@@ -11,18 +11,24 @@ import {
   Input,
   PrimaryBtn,
   Field,
-  Select,
 } from "@/features/home/shared/ui-kit";
 import {
-  LEVEL_OPTIONS,
   PENDING_INVITE_CODE_KEY,
   PENDING_WORKSPACE_INVITE_HASH_KEY,
 } from "@/features/home/shared/constants";
+import { LandingPage } from "@/features/marketing/landing-page";
 
 function hasPendingWorkspaceInviteHash(): boolean {
   if (typeof window === "undefined") return false;
   const value = window.localStorage.getItem(PENDING_WORKSPACE_INVITE_HASH_KEY);
   return Boolean(value && value.trim().length > 0);
+}
+
+function isManagerOnboardingContext(): boolean {
+  return (
+    hasPendingWorkspaceInviteHash() ||
+    Boolean(sessionStorage.getItem(PENDING_INVITE_CODE_KEY))
+  );
 }
 
 function redirectAfterAuthSuccess() {
@@ -164,8 +170,7 @@ function SigninForm({ onSwitch, notice }: { onSwitch: () => void; notice?: strin
 
 function SignupForm({ onSwitch }: { onSwitch: (notice?: string) => void }) {
   const { signup } = useAuth();
-  const isManagerOnboarding =
-    hasPendingWorkspaceInviteHash() || Boolean(sessionStorage.getItem(PENDING_INVITE_CODE_KEY));
+  const isManagerOnboarding = isManagerOnboardingContext();
   const [f, setF] = useState<AuthUser & { password: string }>({
     fullName: "",
     email: "",
@@ -336,19 +341,13 @@ function SignupForm({ onSwitch }: { onSwitch: (notice?: string) => void }) {
               <Field
                 label="Current Job Title / Level"
                 required
-                hint="Your current role/title in your organization (e.g. Senior Engineer, L3)."
+                hint="Your current role or title in your organization."
               >
-                <Select
+                <Input
                   value={f.currentLevel}
                   onChange={(e) => upd("currentLevel", e.target.value)}
-                >
-                  <option value="">Select your current level</option>
-                  {LEVEL_OPTIONS.map((level) => (
-                    <option key={level} value={level}>
-                      {level}
-                    </option>
-                  ))}
-                </Select>
+                  placeholder="Associate Software Engineer"
+                />
               </Field>
               <Field label="Target level" required hint="The next level you're aiming for.">
                 <Input
@@ -390,11 +389,205 @@ function SignupForm({ onSwitch }: { onSwitch: (notice?: string) => void }) {
   );
 }
 
+function ProfileOnboardingForm({
+  managerOnboarding,
+  onComplete,
+}: {
+  managerOnboarding: boolean;
+  onComplete?: () => void;
+}) {
+  const { user, completeProfile } = useAuth();
+  const [currentLevel, setCurrentLevel] = useState(user?.currentLevel ?? "");
+  const [targetLevel, setTargetLevel] = useState(user?.targetLevel ?? "");
+  const [team, setTeam] = useState(user?.team ?? "");
+  const [err, setErr] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setErr(null);
+
+    const required = managerOnboarding
+      ? { currentLevel }
+      : { currentLevel, targetLevel, team };
+
+    for (const value of Object.values(required)) {
+      if (!String(value).trim()) {
+        setErr("Please complete all required fields marked with *.");
+        return;
+      }
+    }
+
+    setSubmitting(true);
+    try {
+      const ok = await completeProfile(
+        managerOnboarding
+          ? {
+              currentLevel: currentLevel.trim(),
+              ...(targetLevel.trim() ? { targetLevel: targetLevel.trim() } : {}),
+            }
+          : {
+              currentLevel: currentLevel.trim(),
+              targetLevel: targetLevel.trim(),
+              team: team.trim(),
+            },
+      );
+      if (!ok) {
+        setErr("Something went wrong while saving your profile. Please try again.");
+        return;
+      }
+      onComplete?.();
+    } catch {
+      setErr("Something went wrong while saving your profile. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div
+      className="min-h-screen flex items-center justify-center px-4 py-10"
+      style={{ background: C.bg, color: C.navy, fontFamily: "Inter, system-ui, sans-serif" }}
+    >
+      <div className="w-full max-w-2xl">
+        <div className="flex items-center justify-center gap-2 mb-6">
+          <BrandMark size={36} />
+          <div className="leading-tight">
+            <div className="text-base font-bold tracking-tight" style={{ color: C.navy }}>
+              Evitrace
+            </div>
+            <div className="text-[10px] uppercase tracking-wider" style={{ color: C.subtle }}>
+              Performance Intelligence
+            </div>
+          </div>
+        </div>
+        <Card className="p-7 sm:p-8">
+          <div className="text-xl font-bold" style={{ color: C.navy }}>
+            {managerOnboarding ? "Complete Your Manager Profile" : "Complete your profile"}
+          </div>
+          <div className="text-xs mt-1" style={{ color: C.subtle }}>
+            {managerOnboarding ? (
+              "Set your professional title to connect with your engineer's workspace metrics."
+            ) : (
+              <>
+                Google and Microsoft sign-in do not share your role details. Fields marked{" "}
+                <span style={{ color: "#DE350B" }}>*</span> are required to use Evitrace.
+              </>
+            )}
+          </div>
+          <form onSubmit={submit} className="space-y-6 mt-6">
+            {err && (
+              <div
+                role="alert"
+                aria-live="polite"
+                className="flex items-start gap-2 rounded-md border px-3 py-2 text-xs"
+                style={{ borderColor: "#F5BCB1", background: "#FFEBE6", color: "#BF2600" }}
+              >
+                <AlertCircle size={14} className="mt-0.5 shrink-0" />
+                <span>{err}</span>
+              </div>
+            )}
+            {managerOnboarding ? (
+              <section>
+                <div
+                  className="text-[11px] font-bold uppercase tracking-wider mb-3"
+                  style={{ color: C.subtle }}
+                >
+                  Manager Profile
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Field
+                    label="Corporate title"
+                    required
+                    hint='For example: "Engineering Manager", "Director of Engineering", or "VP of Engineering".'
+                  >
+                    <Input
+                      value={currentLevel}
+                      onChange={(e) => setCurrentLevel(e.target.value)}
+                      placeholder="Engineering Manager"
+                    />
+                  </Field>
+                  <Field label="Management track level" optional>
+                    <Input
+                      value={targetLevel}
+                      onChange={(e) => setTargetLevel(e.target.value)}
+                      placeholder="M2 (optional)"
+                    />
+                  </Field>
+                </div>
+              </section>
+            ) : (
+              <section>
+                <div
+                  className="text-[11px] font-bold uppercase tracking-wider mb-3"
+                  style={{ color: C.subtle }}
+                >
+                  Role & Levels
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Field
+                    label="Current Job Title / Level"
+                    required
+                    hint="Your current role or title in your organization."
+                  >
+                    <Input
+                      value={currentLevel}
+                      onChange={(e) => setCurrentLevel(e.target.value)}
+                      placeholder="Associate Software Engineer"
+                    />
+                  </Field>
+                  <Field label="Target level" required hint="The next level you're aiming for.">
+                    <Input
+                      value={targetLevel}
+                      onChange={(e) => setTargetLevel(e.target.value)}
+                      placeholder="Staff Engineer"
+                    />
+                  </Field>
+                  <div className="sm:col-span-2">
+                    <Field label="Business unit / Team" required>
+                      <Input
+                        value={team}
+                        onChange={(e) => setTeam(e.target.value)}
+                        placeholder="Payments Platform"
+                        icon={<Building2 size={14} />}
+                      />
+                    </Field>
+                  </div>
+                </div>
+              </section>
+            )}
+            <PrimaryBtn type="submit" className="w-full justify-center" disabled={submitting}>
+              {managerOnboarding ? "Complete Setup & Launch Workspace" : "Continue to Evitrace"}
+            </PrimaryBtn>
+          </form>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
 function AuthScreens() {
+  const [showLanding, setShowLanding] = useState(() => !hasPendingWorkspaceInviteHash());
   const [mode, setMode] = useState<"signin" | "signup">(() =>
     hasPendingWorkspaceInviteHash() ? "signup" : "signin",
   );
   const [signinNotice, setSigninNotice] = useState<string | null>(null);
+
+  if (showLanding) {
+    return (
+      <LandingPage
+        onLogin={() => {
+          setMode("signin");
+          setShowLanding(false);
+        }}
+        onGetStarted={() => {
+          setMode("signup");
+          setShowLanding(false);
+        }}
+      />
+    );
+  }
+
   return (
     <div
       className="min-h-screen flex items-center justify-center px-4 py-10"
@@ -435,6 +628,8 @@ function AuthScreens() {
 
 function AppGate({ EvitraceApp }: { EvitraceApp: React.ComponentType }) {
   const { user, loading } = useAuth();
+  const managerOnboarding = isManagerOnboardingContext();
+  const profileComplete = user ? isProfileComplete(user, { managerOnboarding }) : false;
 
   useEffect(() => {
     if (loading || user) return;
@@ -443,16 +638,27 @@ function AppGate({ EvitraceApp }: { EvitraceApp: React.ComponentType }) {
   }, [loading, user]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !profileComplete) return;
     if (hasPendingWorkspaceInviteHash()) return;
     const pendingInvite = sessionStorage.getItem(PENDING_INVITE_CODE_KEY);
     if (!pendingInvite) return;
     sessionStorage.removeItem(PENDING_INVITE_CODE_KEY);
     window.location.href = `/invite?code=${encodeURIComponent(pendingInvite)}`;
-  }, [user]);
+  }, [user, profileComplete]);
 
   if (loading) return null;
-  return user ? <EvitraceApp /> : <AuthScreens />;
+  if (!user) return <AuthScreens />;
+  if (!profileComplete) {
+    return (
+      <ProfileOnboardingForm
+        managerOnboarding={managerOnboarding}
+        onComplete={() => {
+          if (managerOnboarding) redirectAfterAuthSuccess();
+        }}
+      />
+    );
+  }
+  return <EvitraceApp />;
 }
 
 export function HomeAuthApp({ EvitraceApp }: { EvitraceApp: React.ComponentType }) {

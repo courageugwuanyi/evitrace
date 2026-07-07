@@ -48,6 +48,20 @@ export interface AuthCtx {
   /** OAuth helpers — called by SsoButtons. */
   signInWithGoogle: () => Promise<void>
   signInWithMicrosoft: () => Promise<void>
+  /** Password-free profile update for OAuth users completing onboarding. */
+  completeProfile: (
+    patch: Pick<AuthUser, 'currentLevel'> &
+      Partial<Pick<AuthUser, 'targetLevel' | 'team' | 'fullName'>>,
+  ) => Promise<boolean>
+}
+
+export function isProfileComplete(
+  user: AuthUser,
+  options?: { managerOnboarding?: boolean },
+): boolean {
+  if (!user.currentLevel?.trim()) return false
+  if (options?.managerOnboarding) return true
+  return Boolean(user.targetLevel?.trim() && user.team?.trim())
 }
 
 // ── Context ───────────────────────────────────────────────────────────────────
@@ -87,6 +101,71 @@ const DEFAULT_INTEGRATIONS = {
 
 function readString(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
+}
+
+function getOAuthProviderErrorMessage(message: string, providerLabel: string): string {
+  if (/provider is not enabled/i.test(message)) {
+    return `${providerLabel} sign-in is not enabled yet. Ask your admin to enable it in Supabase Auth → Providers.`
+  }
+  return getSafeErrorMessage({ message }, `${providerLabel} sign-in is unavailable right now.`)
+}
+
+function getOAuthRedirectUrl(): string | undefined {
+  if (typeof window === 'undefined') return undefined
+
+  const configured = import.meta.env.VITE_OAUTH_REDIRECT_URL as string | undefined
+  if (configured?.trim()) return configured.trim()
+
+  return `${window.location.origin}/`
+}
+
+function stripOAuthParamsFromUrl(): void {
+  if (typeof window === 'undefined') return
+
+  const url = new URL(window.location.href)
+  const oauthParams = ['code', 'error', 'error_description', 'error_code']
+  let changed = false
+
+  for (const param of oauthParams) {
+    if (url.searchParams.has(param)) {
+      url.searchParams.delete(param)
+      changed = true
+    }
+  }
+
+  if (!changed) return
+
+  const next = `${url.pathname}${url.search}${url.hash}`
+  window.history.replaceState(null, '', next || '/')
+}
+
+async function completeOAuthCallbackIfPresent(): Promise<void> {
+  if (typeof window === 'undefined') return
+
+  const url = new URL(window.location.href)
+  const oauthError = url.searchParams.get('error')
+  const oauthErrorDescription = url.searchParams.get('error_description')
+  const code = url.searchParams.get('code')
+
+  if (oauthError) {
+    toast.error(
+      getSafeErrorMessage(
+        { message: oauthErrorDescription ?? oauthError },
+        'Google sign-in was cancelled or failed. Please try again.',
+      ),
+    )
+    stripOAuthParamsFromUrl()
+    return
+  }
+
+  if (!code) return
+
+  const { error } = await supabase.auth.exchangeCodeForSession(code)
+  stripOAuthParamsFromUrl()
+
+  if (error) {
+    toast.error(getSafeErrorMessage(error, 'Unable to complete Google sign-in. Please try again.'))
+  }
 }
 
 function getProfileSeedFromMetadata(metadata: Record<string, unknown> | undefined, email: string) {
@@ -138,6 +217,49 @@ async function fetchProfile(userId: string): Promise<AuthUser | null> {
 
   if (error || !data) return null
   return profileRowToAuthUser(data)
+}
+
+type SessionUser = {
+  id: string
+  email?: string | null
+  user_metadata?: Record<string, unknown>
+}
+
+async function ensureProfileForSession(sessionUser: SessionUser): Promise<AuthUser | null> {
+  const existing = await fetchProfile(sessionUser.id)
+  if (existing) return existing
+
+  const metadata = (sessionUser.user_metadata ?? {}) as Record<string, unknown>
+  const seeded = getProfileSeedFromMetadata(metadata, sessionUser.email ?? '')
+
+  await supabase.from('profiles').insert({
+    id: sessionUser.id,
+    full_name: seeded.full_name,
+    email: sessionUser.email ?? '',
+    current_level: seeded.current_level,
+    target_level: seeded.target_level,
+    team: seeded.team,
+    manager: seeded.manager,
+    manager_email: seeded.manager_email,
+    skip_level: seeded.skip_level,
+    job_title: seeded.job_title,
+  })
+
+  const { data: existingSettings } = await supabase
+    .from('user_settings')
+    .select('id')
+    .eq('user_id', sessionUser.id)
+    .maybeSingle()
+
+  if (!existingSettings) {
+    await supabase.from('user_settings').insert({
+      user_id: sessionUser.id,
+      notifications: DEFAULT_NOTIFICATIONS,
+      integrations: DEFAULT_INTEGRATIONS,
+    })
+  }
+
+  return fetchProfile(sessionUser.id)
 }
 
 function getChromeApi() {
@@ -239,8 +361,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let cancelled = false
 
-    // ── Step 1: hydrate from existing session ───────────────────────────────
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
+    // ── Step 1: OAuth callback, then hydrate from existing session ───────────
+    void completeOAuthCallbackIfPresent().then(async () => {
+      const { data: { session } } = await supabase.auth.getSession()
       if (cancelled) return
 
       let activeSession = session
@@ -259,7 +382,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (activeSession?.user) {
-        const profile = await fetchProfile(activeSession.user.id)
+        const profile = await ensureProfileForSession(activeSession.user)
         if (!cancelled) {
           setUser(profile)
           setUserId(activeSession.user.id)
@@ -276,47 +399,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
           if (!session?.user) return
-          const profile = await fetchProfile(session.user.id)
-
-          // SSO first-sign-in: auto-create profiles + user_settings if missing
-          if (!profile && session.user) {
-            const metadata = (session.user.user_metadata ?? {}) as Record<string, unknown>
-            const seeded = getProfileSeedFromMetadata(metadata, session.user.email ?? '')
-
-            await supabase.from('profiles').insert({
-              id: session.user.id,
-              full_name: seeded.full_name,
-              email: session.user.email ?? '',
-              current_level: seeded.current_level,
-              target_level: seeded.target_level,
-              team: seeded.team,
-              manager: seeded.manager,
-              manager_email: seeded.manager_email,
-              skip_level: seeded.skip_level,
-              job_title: seeded.job_title,
-            })
-
-            const { data: existingSettings } = await supabase
-              .from('user_settings')
-              .select('id')
-              .eq('user_id', session.user.id)
-              .maybeSingle()
-
-            if (!existingSettings) {
-              await supabase.from('user_settings').insert({
-                user_id: session.user.id,
-                notifications: DEFAULT_NOTIFICATIONS,
-                integrations: DEFAULT_INTEGRATIONS,
-              })
-            }
-
-            const newProfile = await fetchProfile(session.user.id)
-            setUser(newProfile)
-            setUserId(session.user.id)
-          } else {
-            setUser(profile)
-            setUserId(session.user.id)
-          }
+          const profile = await ensureProfileForSession(session.user)
+          setUser(profile)
+          setUserId(session.user.id)
         } else if (event === 'SIGNED_OUT') {
           setUser(null)
           setUserId(null)
@@ -551,18 +636,61 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // ── SSO ───────────────────────────────────────────────────────────────────
 
   const signInWithGoogle = useCallback(async (): Promise<void> => {
-    await supabase.auth.signInWithOAuth({
+    const redirectTo = getOAuthRedirectUrl()
+    const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: window.location.origin },
+      options: { redirectTo },
     })
+    if (error) {
+      toast.error(getOAuthProviderErrorMessage(error.message, 'Google'))
+    }
   }, [])
 
   const signInWithMicrosoft = useCallback(async (): Promise<void> => {
-    await supabase.auth.signInWithOAuth({
+    const redirectTo = getOAuthRedirectUrl()
+    const { error } = await supabase.auth.signInWithOAuth({
       provider: 'azure',
-      options: { redirectTo: window.location.origin },
+      options: { redirectTo },
     })
+    if (error) {
+      toast.error(getOAuthProviderErrorMessage(error.message, 'Microsoft'))
+    }
   }, [])
+
+  // ── completeProfile (OAuth onboarding) ────────────────────────────────────
+
+  const completeProfile = useCallback(
+    async (
+      patch: Pick<AuthUser, 'currentLevel'> &
+        Partial<Pick<AuthUser, 'targetLevel' | 'team' | 'fullName'>>,
+    ): Promise<boolean> => {
+      if (!userId) return false
+
+      const unifiedCurrentLevel = patch.currentLevel.trim()
+      const profilePatch: ProfileUpdate = {
+        current_level: unifiedCurrentLevel,
+        job_title: unifiedCurrentLevel || null,
+      }
+      if (patch.targetLevel !== undefined) profilePatch.target_level = patch.targetLevel.trim()
+      if (patch.team !== undefined) profilePatch.team = patch.team.trim()
+      if (patch.fullName !== undefined) profilePatch.full_name = patch.fullName.trim()
+
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update(profilePatch)
+        .eq('id', userId)
+
+      if (updateError) {
+        toast.error(getSafeErrorMessage(updateError, 'Unable to save your profile right now.'))
+        return false
+      }
+
+      const profile = await fetchProfile(userId)
+      setUser(profile)
+      return true
+    },
+    [userId],
+  )
 
   // ── Render ────────────────────────────────────────────────────────────────
 
@@ -576,6 +704,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     updateUser,
     signInWithGoogle,
     signInWithMicrosoft,
+    completeProfile,
   }
 
   return (

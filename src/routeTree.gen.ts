@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ReportRouteImport } from './routes/report'
 import { Route as RadarRouteImport } from './routes/radar'
@@ -28,6 +29,11 @@ import { Route as SettingsExtensionRouteImport } from './routes/settings.extensi
 import { Route as SettingsDashboardRouteImport } from './routes/settings.dashboard'
 import { Route as TeamEngineerIdTabRouteImport } from './routes/team.$engineerId.$tab'
 
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -130,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/radar': typeof RadarRoute
   '/report': typeof ReportRoute
   '/settings': typeof SettingsRouteWithChildren
+  '/terms': typeof TermsRoute
   '/settings/dashboard': typeof SettingsDashboardRoute
   '/settings/extension': typeof SettingsExtensionRoute
   '/settings/framework': typeof SettingsFrameworkRoute
@@ -150,6 +157,7 @@ export interface FileRoutesByTo {
   '/radar': typeof RadarRoute
   '/report': typeof ReportRoute
   '/settings': typeof SettingsRouteWithChildren
+  '/terms': typeof TermsRoute
   '/settings/dashboard': typeof SettingsDashboardRoute
   '/settings/extension': typeof SettingsExtensionRoute
   '/settings/framework': typeof SettingsFrameworkRoute
@@ -171,6 +179,7 @@ export interface FileRoutesById {
   '/radar': typeof RadarRoute
   '/report': typeof ReportRoute
   '/settings': typeof SettingsRouteWithChildren
+  '/terms': typeof TermsRoute
   '/settings/dashboard': typeof SettingsDashboardRoute
   '/settings/extension': typeof SettingsExtensionRoute
   '/settings/framework': typeof SettingsFrameworkRoute
@@ -193,6 +202,7 @@ export interface FileRouteTypes {
     | '/radar'
     | '/report'
     | '/settings'
+    | '/terms'
     | '/settings/dashboard'
     | '/settings/extension'
     | '/settings/framework'
@@ -213,6 +223,7 @@ export interface FileRouteTypes {
     | '/radar'
     | '/report'
     | '/settings'
+    | '/terms'
     | '/settings/dashboard'
     | '/settings/extension'
     | '/settings/framework'
@@ -233,6 +244,7 @@ export interface FileRouteTypes {
     | '/radar'
     | '/report'
     | '/settings'
+    | '/terms'
     | '/settings/dashboard'
     | '/settings/extension'
     | '/settings/framework'
@@ -254,11 +266,19 @@ export interface RootRouteChildren {
   RadarRoute: typeof RadarRoute
   ReportRoute: typeof ReportRoute
   SettingsRoute: typeof SettingsRouteWithChildren
+  TermsRoute: typeof TermsRoute
   TeamEngineerIdRoute: typeof TeamEngineerIdRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings': {
       id: '/settings'
       path: '/settings'
@@ -433,6 +453,7 @@ const rootRouteChildren: RootRouteChildren = {
   RadarRoute: RadarRoute,
   ReportRoute: ReportRoute,
   SettingsRoute: SettingsRouteWithChildren,
+  TermsRoute: TermsRoute,
   TeamEngineerIdRoute: TeamEngineerIdRouteWithChildren,
 }
 export const routeTree = rootRouteImport

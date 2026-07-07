@@ -15,6 +15,13 @@ if (!key || key.trim() === '') {
   throw new Error('VITE_SUPABASE_ANON_KEY is not set')
 }
 
-export const supabase = createClient<Database>(url, key)
+export const supabase = createClient<Database>(url, key, {
+  auth: {
+    flowType: 'pkce',
+    detectSessionInUrl: true,
+    persistSession: true,
+    autoRefreshToken: true,
+  },
+})
 
 export type { Database }

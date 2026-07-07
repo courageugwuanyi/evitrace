@@ -22,6 +22,59 @@ function shouldTryDisconnectFallback(error: unknown) {
   return normalized.includes("pgrst202") || normalized.includes("schema cache") || normalized.includes("function");
 }
 
+type ManagerFieldKey = "fullName" | "email" | "title";
+
+const MANAGER_FIELD_PLACEHOLDERS: Record<
+  "idle" | "pending",
+  Record<ManagerFieldKey, string>
+> = {
+  idle: {
+    fullName: "No manager linked yet",
+    email: "Invite your manager to connect",
+    title: "Synced after connection",
+  },
+  pending: {
+    fullName: "Waiting for manager to accept",
+    email: "Shared once they connect",
+    title: "Synced from manager profile",
+  },
+};
+
+function ManagerInfoField({
+  label,
+  value,
+  placeholder,
+  emptyConnectedLabel = "—",
+}: {
+  label: string;
+  value: string | null | undefined;
+  placeholder: string;
+  emptyConnectedLabel?: string;
+}) {
+  const trimmedValue = value?.trim() ?? "";
+  const hasValue = trimmedValue.length > 0;
+  const displayValue = hasValue ? trimmedValue : placeholder;
+  const isPlaceholder = !hasValue;
+
+  return (
+    <div className="min-w-0 space-y-1">
+      <div className="text-xs font-semibold text-slate-400">{label}</div>
+      <span
+        title={hasValue ? trimmedValue : undefined}
+        className={`block truncate leading-snug ${
+          isPlaceholder
+            ? displayValue === emptyConnectedLabel
+              ? "text-xs font-normal text-slate-400"
+              : "text-xs font-normal italic text-slate-400"
+            : "text-sm font-medium text-slate-800"
+        }`}
+      >
+        {displayValue}
+      </span>
+    </div>
+  );
+}
+
 export function TeamSettings() {
   const { user, userId } = useAuth();
   const [activeInviteUrl, setActiveInviteUrl] = useState<string | null>(null);
@@ -268,9 +321,8 @@ export function TeamSettings() {
   const hasActiveManager = Boolean(activeManager);
   const hasPendingInvite = !hasActiveManager && Boolean(pendingInvite);
   const displayInviteUrl = activeInviteUrl || pendingInvite?.inviteUrl || "";
-  const managerFieldValue = activeManager?.fullName || "Not connected";
-  const managerTitleFieldValue = activeManager?.currentTitle || "Not connected";
-  const managerEmailFieldValue = activeManager?.email || "Not connected";
+  const placeholderState = hasPendingInvite ? "pending" : "idle";
+  const managerPlaceholders = MANAGER_FIELD_PLACEHOLDERS[placeholderState];
   const statusText = hasActiveManager
     ? "Connected"
     : hasPendingInvite
@@ -300,37 +352,31 @@ export function TeamSettings() {
           </div>
         )}
       </div>
-      <div className="mt-2 text-xs" style={{ color: C.subtle }}>
-        Manager fields are synced from the connected manager account.
+      <div className="mt-2 text-xs leading-relaxed" style={{ color: C.subtle }}>
+        {hasActiveManager
+          ? "Manager fields are synced from the connected manager account."
+          : hasPendingInvite
+            ? "Manager details will appear here once they accept your invite."
+            : "Manager fields are synced from the connected manager account."}
       </div>
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="space-y-1">
-          <div className="text-xs font-semibold text-slate-400">Full Name</div>
-          <span
-            title={managerFieldValue}
-            className="truncate max-w-[180px] sm:max-w-[240px] block text-slate-700"
-          >
-            {managerFieldValue}
-          </span>
-        </div>
-        <div className="space-y-1">
-          <div className="text-xs font-semibold text-slate-400">Email</div>
-          <span
-            title={managerEmailFieldValue}
-            className="truncate max-w-[180px] sm:max-w-[240px] block text-slate-700"
-          >
-            {managerEmailFieldValue}
-          </span>
-        </div>
-        <div className="space-y-1">
-          <div className="text-xs font-semibold text-slate-400">Title / Role</div>
-          <span
-            title={managerTitleFieldValue}
-            className="truncate max-w-[180px] sm:max-w-[240px] block text-slate-700"
-          >
-            {managerTitleFieldValue}
-          </span>
-        </div>
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <ManagerInfoField
+          label="Full Name"
+          value={activeManager?.fullName}
+          placeholder={
+            hasActiveManager ? "Manager" : managerPlaceholders.fullName
+          }
+        />
+        <ManagerInfoField
+          label="Email"
+          value={activeManager?.email}
+          placeholder={hasActiveManager ? "—" : managerPlaceholders.email}
+        />
+        <ManagerInfoField
+          label="Title / Role"
+          value={activeManager?.currentTitle}
+          placeholder={hasActiveManager ? "—" : managerPlaceholders.title}
+        />
       </div>
 
       {hasActiveManager && activeManager ? (

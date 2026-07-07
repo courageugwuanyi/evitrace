@@ -84,7 +84,10 @@ function PrivacyPage() {
         </p>
       </section>
 
-      <div className="mt-10 text-sm">
+      <div className="mt-10 flex flex-wrap gap-4 text-sm">
+        <Link to="/terms" className="font-medium text-blue-700 hover:text-blue-600">
+          Terms of Service
+        </Link>
         <Link to="/" className="font-medium text-blue-700 hover:text-blue-600">
           Back to Evitrace
         </Link>
