@@ -2,7 +2,8 @@
 // Supabase client singleton — safe to import in client-side code.
 // Does NOT import from any .server.ts file.
 
-import { createClient } from '@supabase/supabase-js'
+import { createBrowserClient } from '@supabase/ssr'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from './database.types'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
@@ -15,13 +16,31 @@ if (!key || key.trim() === '') {
   throw new Error('VITE_SUPABASE_ANON_KEY is not set')
 }
 
-export const supabase = createClient<Database>(url, key, {
-  auth: {
-    flowType: 'pkce',
-    detectSessionInUrl: true,
-    persistSession: true,
-    autoRefreshToken: true,
-  },
-})
+const browserAuthOptions = {
+  flowType: 'pkce' as const,
+  // OAuth callback is handled explicitly in AuthProvider to avoid SSR races.
+  detectSessionInUrl: false,
+  persistSession: true,
+  autoRefreshToken: true,
+}
+
+function createAppSupabaseClient(): SupabaseClient<Database> {
+  if (typeof window !== 'undefined') {
+    return createBrowserClient<Database>(url, key, {
+      auth: browserAuthOptions,
+    })
+  }
+
+  // SSR placeholder: never attempt PKCE exchange or session detection on the server.
+  return createClient<Database>(url, key, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  })
+}
+
+export const supabase = createAppSupabaseClient()
 
 export type { Database }

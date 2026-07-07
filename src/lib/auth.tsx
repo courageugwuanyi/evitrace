@@ -107,6 +107,9 @@ function getOAuthProviderErrorMessage(message: string, providerLabel: string): s
   if (/provider is not enabled/i.test(message)) {
     return `${providerLabel} sign-in is not enabled yet. Ask your admin to enable it in Supabase Auth → Providers.`
   }
+  if (/pkce code verifier not found/i.test(message)) {
+    return `${providerLabel} sign-in expired. Please try again from the same browser.`
+  }
   return getSafeErrorMessage({ message }, `${providerLabel} sign-in is unavailable right now.`)
 }
 
@@ -160,11 +163,19 @@ async function completeOAuthCallbackIfPresent(): Promise<void> {
 
   if (!code) return
 
+  const {
+    data: { session: existingSession },
+  } = await supabase.auth.getSession()
+  if (existingSession) {
+    stripOAuthParamsFromUrl()
+    return
+  }
+
   const { error } = await supabase.auth.exchangeCodeForSession(code)
   stripOAuthParamsFromUrl()
 
   if (error) {
-    toast.error(getSafeErrorMessage(error, 'Unable to complete Google sign-in. Please try again.'))
+    toast.error(getOAuthProviderErrorMessage(error.message, 'Sign-in'))
   }
 }
 
