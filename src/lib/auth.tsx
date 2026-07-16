@@ -20,6 +20,18 @@ import { supabase } from './supabase'
 import type { Database } from './database.types'
 import { getCurrentTimeZone } from './datetime'
 import { profileRowToAuthUser, type AuthUser } from './api/mappers'
+import {
+  userHasPasswordLogin,
+  MIN_PASSWORD_LENGTH,
+  validatePassword,
+} from './auth-password'
+
+export {
+  hasEmailPasswordIdentity,
+  userHasPasswordLogin,
+  MIN_PASSWORD_LENGTH,
+  validatePassword,
+} from './auth-password'
 
 type ProfileUpdate = Database['public']['Tables']['profiles']['Update']
 type MirroredSupabaseSession = {
@@ -40,6 +52,10 @@ export interface AuthCtx {
   userId: string | null
   /** True only while the initial getSession() call is in-flight. */
   loading: boolean
+  /** True when the signed-in account can sign in with email + password. */
+  hasPasswordLogin: boolean
+  /** True while a recovery link session is waiting for a new password. */
+  passwordRecoveryPending: boolean
   signin: (email: string, password: string) => Promise<boolean>
   /** u must contain a `password` field for the signUp call; it is NOT stored. */
   signup: (u: AuthUser & { password: string }) => Promise<boolean>
@@ -53,6 +69,18 @@ export interface AuthCtx {
     patch: Pick<AuthUser, 'currentLevel'> &
       Partial<Pick<AuthUser, 'targetLevel' | 'team' | 'fullName'>>,
   ) => Promise<boolean>
+  /**
+   * Sends a password reset email for the given address.
+   * Always returns true on the client after a safe attempt (avoids account enumeration).
+   */
+  requestPasswordReset: (email: string) => Promise<boolean>
+  /** Adds or replaces the account password while signed in (SSO or email). */
+  setAccountPassword: (password: string) => Promise<boolean>
+  /** Changes password for accounts that already have email/password login. */
+  changeAccountPassword: (currentPassword: string, nextPassword: string) => Promise<boolean>
+  /** Completes the forgot-password recovery flow after the email link lands. */
+  completePasswordRecovery: (password: string) => Promise<boolean>
+  clearPasswordRecovery: () => void
 }
 
 export function isProfileComplete(
@@ -140,6 +168,17 @@ function stripOAuthParamsFromUrl(): void {
 
   const next = `${url.pathname}${url.search}${url.hash}`
   window.history.replaceState(null, '', next || '/')
+}
+
+function hasRecoveryTypeInUrl(): boolean {
+  if (typeof window === 'undefined') return false
+
+  const url = new URL(window.location.href)
+  if (url.searchParams.get('type') === 'recovery') return true
+
+  const hash = url.hash.startsWith('#') ? url.hash.slice(1) : url.hash
+  if (!hash) return false
+  return new URLSearchParams(hash).get('type') === 'recovery'
 }
 
 async function completeOAuthCallbackIfPresent(): Promise<void> {
@@ -365,9 +404,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [userId, setUserId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [hasPasswordLogin, setHasPasswordLogin] = useState(false)
+  const [passwordRecoveryPending, setPasswordRecoveryPending] = useState(false)
 
   // Prevent double-subscription in React StrictMode dev double-invocation
   const subscriptionRef = useRef<{ unsubscribe: () => void } | null>(null)
+
+  const refreshPasswordLoginState = useCallback(async (): Promise<boolean> => {
+    const {
+      data: { user: authUser },
+    } = await supabase.auth.getUser()
+    const next = userHasPasswordLogin(authUser)
+    setHasPasswordLogin(next)
+    return next
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -397,6 +447,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!cancelled) {
           setUser(profile)
           setUserId(activeSession.user.id)
+          // Prefer getUser() — session.user identities can lag after password is added.
+          await refreshPasswordLoginState()
+          if (hasRecoveryTypeInUrl()) {
+            setPasswordRecoveryPending(true)
+          }
         }
       }
 
@@ -408,14 +463,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       async (event, session) => {
         broadcastAuthStateChangeToBridge(event, session)
 
-        if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+        if (event === 'PASSWORD_RECOVERY') {
+          setPasswordRecoveryPending(true)
+          if (session?.user) {
+            setUserId(session.user.id)
+            await refreshPasswordLoginState()
+            const profile = await ensureProfileForSession(session.user)
+            setUser(profile)
+          }
+          return
+        }
+
+        if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
           if (!session?.user) return
           const profile = await ensureProfileForSession(session.user)
           setUser(profile)
           setUserId(session.user.id)
+          await refreshPasswordLoginState()
         } else if (event === 'SIGNED_OUT') {
           setUser(null)
           setUserId(null)
+          setHasPasswordLogin(false)
+          setPasswordRecoveryPending(false)
         }
       },
     )
@@ -426,7 +495,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       cancelled = true
       subscription.unsubscribe()
     }
-  }, [])
+  }, [refreshPasswordLoginState])
 
   // ── signin ────────────────────────────────────────────────────────────────
 
@@ -524,7 +593,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       })
 
       if (error) {
-        toast.error(getSafeErrorMessage(error, 'Unable to sign up right now.'))
+        const alreadyRegistered = /already|registered|exists/i.test(error.message)
+        toast.error(
+          alreadyRegistered
+            ? 'An account with this email already exists. Sign in with Google or Microsoft, or use Forgot password to add email login.'
+            : getSafeErrorMessage(error, 'Unable to sign up right now.'),
+        )
         return false
       }
 
@@ -582,15 +656,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async (patch: Partial<AuthUser>, password: string): Promise<boolean> => {
       if (!user) return false
 
-      // Re-authenticate to verify the password before applying any changes
-      const { error: verifyError } = await supabase.auth.signInWithPassword({
-        email: user.email,
-        password,
-      })
-      if (verifyError) return false
-
       const { data: { user: authUser } } = await supabase.auth.getUser()
       if (!authUser) return false
+
+      // Email/password accounts must re-auth. SSO-only sessions are already verified.
+      const canVerifyPassword = userHasPasswordLogin(authUser)
+      if (canVerifyPassword) {
+        const { error: verifyError } = await supabase.auth.signInWithPassword({
+          email: user.email,
+          password,
+        })
+        if (verifyError) return false
+      }
 
       // If email is changing, update it in Supabase Auth
       if (patch.email && patch.email !== user.email) {
@@ -668,6 +745,119 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
+  // ── Password linking / recovery ───────────────────────────────────────────
+
+  const requestPasswordReset = useCallback(async (email: string): Promise<boolean> => {
+    const normalized = email.trim().toLowerCase()
+    if (!normalized) {
+      toast.error('Enter the email address for your account.')
+      return false
+    }
+
+    const redirectTo = getOAuthRedirectUrl()
+    const { error } = await supabase.auth.resetPasswordForEmail(normalized, {
+      redirectTo,
+    })
+
+    // Always present the same success UX so callers cannot probe account existence.
+    if (error) {
+      console.error('[auth] resetPasswordForEmail error:', error.message)
+    }
+    toast.success('If an account exists for that email, we sent a password reset link.')
+    return true
+  }, [])
+
+  const setAccountPassword = useCallback(async (password: string): Promise<boolean> => {
+    const validationError = validatePassword(password)
+    if (validationError) {
+      toast.error(validationError)
+      return false
+    }
+
+    const { error } = await supabase.auth.updateUser({
+      password,
+      data: { password_set: true },
+    })
+    if (error) {
+      toast.error(getSafeErrorMessage(error, 'Unable to set your password right now.'))
+      return false
+    }
+
+    setHasPasswordLogin(true)
+    await refreshPasswordLoginState()
+    setHasPasswordLogin(true)
+    toast.success('Password saved. You can sign in with email and password next time.')
+    return true
+  }, [refreshPasswordLoginState])
+
+  const changeAccountPassword = useCallback(
+    async (currentPassword: string, nextPassword: string): Promise<boolean> => {
+      if (!user) return false
+
+      const validationError = validatePassword(nextPassword)
+      if (validationError) {
+        toast.error(validationError)
+        return false
+      }
+
+      const { error: verifyError } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password: currentPassword,
+      })
+      if (verifyError) {
+        toast.error('Current password is incorrect.')
+        return false
+      }
+
+      const { error } = await supabase.auth.updateUser({
+        password: nextPassword,
+        data: { password_set: true },
+      })
+      if (error) {
+        toast.error(getSafeErrorMessage(error, 'Unable to change your password right now.'))
+        return false
+      }
+
+      setHasPasswordLogin(true)
+      await refreshPasswordLoginState()
+      setHasPasswordLogin(true)
+      toast.success('Password updated.')
+      return true
+    },
+    [refreshPasswordLoginState, user],
+  )
+
+  const completePasswordRecovery = useCallback(
+    async (password: string): Promise<boolean> => {
+      const validationError = validatePassword(password)
+      if (validationError) {
+        toast.error(validationError)
+        return false
+      }
+
+      const { error } = await supabase.auth.updateUser({
+        password,
+        data: { password_set: true },
+      })
+      if (error) {
+        toast.error(getSafeErrorMessage(error, 'Unable to reset your password right now.'))
+        return false
+      }
+
+      setHasPasswordLogin(true)
+      await refreshPasswordLoginState()
+      setHasPasswordLogin(true)
+      setPasswordRecoveryPending(false)
+      toast.success('Password updated. You can sign in with email and password.')
+      return true
+    },
+    [refreshPasswordLoginState],
+  )
+
+  const clearPasswordRecovery = useCallback(() => {
+    setPasswordRecoveryPending(false)
+  }, [])
+
   // ── completeProfile (OAuth onboarding) ────────────────────────────────────
 
   const completeProfile = useCallback(
@@ -709,6 +899,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     user,
     userId,
     loading,
+    hasPasswordLogin,
+    passwordRecoveryPending,
     signin,
     signup,
     signout,
@@ -716,6 +908,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     signInWithGoogle,
     signInWithMicrosoft,
     completeProfile,
+    requestPasswordReset,
+    setAccountPassword,
+    changeAccountPassword,
+    completePasswordRecovery,
+    clearPasswordRecovery,
   }
 
   return (

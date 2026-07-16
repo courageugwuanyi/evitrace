@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth";
@@ -21,6 +21,9 @@ import {
   Bell,
   Sparkles,
   UserCheck,
+  Users,
+  Briefcase,
+  ClipboardList,
   Plus,
   Search,
   LogOut,
@@ -32,6 +35,7 @@ import {
   ClipboardCheck,
 } from "lucide-react";
 import { MessageCircleHeart } from "lucide-react";
+import type { NotificationType } from "@/lib/api/notifications";
 
 export type HomeTab =
   | "dashboard"
@@ -599,11 +603,22 @@ export function Sidebar({
 
 type HeaderNotification = {
   id: string;
-  type: "feedback" | "auto_capture" | "objective" | "assessment";
+  type: NotificationType;
   title: string;
   description: string;
+  href: string | null;
   is_read: boolean;
   created_at: string;
+};
+
+const DEFAULT_NOTIFICATION_HREF: Record<NotificationType, string> = {
+  feedback: "/feedback",
+  auto_capture: "/",
+  objective: "/objectives",
+  assessment: "/report",
+  team: "/settings/team",
+  evidence: "/evidence",
+  business_case: "/report",
 };
 
 export function TopHeader({
@@ -630,42 +645,76 @@ export function TopHeader({
   onGlobalSearchSelect: (item: HomeGlobalSearchResultItem) => void;
 }) {
   const { userId } = useAuth();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { data: notifications = [] } = useQuery({
-    queryKey: ["header-notifications", userId],
+  const unreadCountQueryKey = ["header-notifications-unread-count", userId] as const;
+
+  const [open, setOpen] = useState(false);
+  const [panelNotifications, setPanelNotifications] = useState<HeaderNotification[]>([]);
+  const [isLoadingPanel, setIsLoadingPanel] = useState(false);
+
+  const loadUnreadNotifications = async (): Promise<HeaderNotification[]> => {
+    if (!userId) return [];
+
+    const withHref = await (supabase.from("notifications") as any)
+      .select("id, type, title, description, href, is_read, created_at")
+      .eq("user_id", userId)
+      .eq("is_read", false)
+      .order("created_at", { ascending: false })
+      .limit(20);
+
+    if (!withHref.error) {
+      return (withHref.data ?? []) as HeaderNotification[];
+    }
+
+    // Fallback for environments where the href migration is not applied yet.
+    const withoutHref = await (supabase.from("notifications") as any)
+      .select("id, type, title, description, is_read, created_at")
+      .eq("user_id", userId)
+      .eq("is_read", false)
+      .order("created_at", { ascending: false })
+      .limit(20);
+    if (withoutHref.error) throw withoutHref.error;
+    return ((withoutHref.data ?? []) as Array<Omit<HeaderNotification, "href">>).map((row) => ({
+      ...row,
+      href: null,
+    }));
+  };
+
+  const { data: unreadCount = 0 } = useQuery({
+    queryKey: unreadCountQueryKey,
     enabled: Boolean(userId),
-    queryFn: async (): Promise<HeaderNotification[]> => {
-      const { data, error } = await (supabase.from("notifications") as any)
-        .select("id, type, title, description, is_read, created_at")
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false })
-        .limit(5);
-      if (error) throw error;
-      return (data ?? []) as HeaderNotification[];
-    },
-  });
-  const markAllReadMutation = useMutation({
-    mutationFn: async () => {
-      if (!userId) throw new Error("No active session found.");
-      const { error } = await (supabase.from("notifications") as any)
-        .update({ is_read: true })
+    queryFn: async (): Promise<number> => {
+      const { count, error } = await (supabase.from("notifications") as any)
+        .select("id", { count: "exact", head: true })
         .eq("user_id", userId)
         .eq("is_read", false);
       if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.setQueryData<HeaderNotification[]>(
-        ["header-notifications", userId],
-        (rows = []) => rows.map((row) => ({ ...row, is_read: true })),
-      );
-      void queryClient.invalidateQueries({ queryKey: ["header-notifications", userId] });
-    },
-    onError: (error: Error) => {
-      toast.error(getSafeErrorMessage(error, "Unable to update notifications right now."));
+      return typeof count === "number" ? count : 0;
     },
   });
-  const [open, setOpen] = useState(false);
-  const unread = notifications.filter((n) => !n.is_read).length;
+
+  const markAllReadMutation = useMutation({
+    mutationFn: async (notificationIds: string[]) => {
+      if (!userId) throw new Error("No active session found.");
+      if (notificationIds.length === 0) return;
+
+      const { error } = await (supabase.from("notifications") as any)
+        .update({ is_read: true })
+        .eq("user_id", userId)
+        .in("id", notificationIds);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.setQueryData(unreadCountQueryKey, 0);
+    },
+    onError: (error: Error) => {
+      // Keep badge cleared. The user already opened/saw the panel.
+      console.error("[notifications] mark read failed:", error);
+    },
+  });
+
+  const unread = typeof unreadCount === "number" ? unreadCount : 0;
   const hasSearchQuery = globalSearchQuery.length > 0;
   const hasGlobalResults =
     globalSearchResults.objectives.length > 0 ||
@@ -693,17 +742,72 @@ export function TopHeader({
     if (elapsedDays === 1) return "Yesterday";
     return `${elapsedDays}d ago`;
   }
-  function getNotificationVisual(type: "feedback" | "auto_capture" | "objective" | "assessment") {
+  function getNotificationVisual(type: NotificationType) {
     if (type === "feedback")
       return { Icon: MessageSquare, iconClassName: "bg-blue-50 text-blue-600" };
     if (type === "auto_capture")
       return { Icon: Sparkles, iconClassName: "bg-blue-50 text-indigo-600" };
     if (type === "objective")
       return { Icon: UserCheck, iconClassName: "bg-blue-50 text-emerald-600" };
+    if (type === "team")
+      return { Icon: Users, iconClassName: "bg-blue-50 text-violet-600" };
+    if (type === "evidence")
+      return { Icon: ClipboardList, iconClassName: "bg-blue-50 text-amber-700" };
+    if (type === "business_case")
+      return { Icon: Briefcase, iconClassName: "bg-blue-50 text-sky-700" };
     return { Icon: FileText, iconClassName: "bg-blue-50 text-slate-600" };
   }
+
+  function resolveNotificationHref(notification: HeaderNotification): string {
+    const href = notification.href?.trim();
+    if (href && href.startsWith("/")) return href;
+    return DEFAULT_NOTIFICATION_HREF[notification.type] ?? "/";
+  }
+
+  function handleNotificationClick(notification: HeaderNotification) {
+    const href = resolveNotificationHref(notification);
+    closeNotificationsPanel();
+    void navigate({ to: href });
+  }
+
+  async function loadPanelContents() {
+    if (!userId) {
+      setPanelNotifications([]);
+      setIsLoadingPanel(false);
+      return;
+    }
+
+    setIsLoadingPanel(true);
+    try {
+      const nextRows = await loadUnreadNotifications();
+      setPanelNotifications(nextRows);
+      // Opening the panel counts as reading; clear badge immediately then persist.
+      queryClient.setQueryData(unreadCountQueryKey, 0);
+      if (nextRows.length > 0) {
+        void markAllReadMutation.mutateAsync(nextRows.map((row) => row.id));
+      }
+    } catch (error) {
+      toast.error(getSafeErrorMessage(error, "Unable to load notifications right now."));
+      setPanelNotifications([]);
+    } finally {
+      setIsLoadingPanel(false);
+    }
+  }
+
+  function closeNotificationsPanel() {
+    setOpen(false);
+    setPanelNotifications([]);
+    setIsLoadingPanel(false);
+  }
+
   function toggle() {
-    setOpen((o) => !o);
+    if (open) {
+      closeNotificationsPanel();
+      return;
+    }
+    // Open immediately so the bell always feels responsive.
+    setOpen(true);
+    void loadPanelContents();
   }
   return (
     <header
@@ -804,7 +908,7 @@ export function TopHeader({
             <AnimatePresence>
               {open && (
                 <>
-                  <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
+                  <div className="fixed inset-0 z-30" onClick={closeNotificationsPanel} />
                   <motion.div
                     initial={{ opacity: 0, y: -4 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -814,35 +918,35 @@ export function TopHeader({
                     style={{ borderColor: C.border }}
                   >
                     <div
-                      className="px-4 py-3 border-b flex items-center justify-between"
+                      className="px-4 py-3 border-b"
                       style={{ borderColor: C.border }}
                     >
                       <div className="text-sm font-bold" style={{ color: C.navy }}>
                         Notifications
                       </div>
-                      <button
-                        onClick={() => {
-                          void markAllReadMutation.mutateAsync();
-                        }}
-                        disabled={markAllReadMutation.isPending || unread === 0}
-                        className="text-[11px] font-semibold hover:underline"
-                        style={{ color: C.primary }}
-                      >
-                        Mark all read
-                      </button>
                     </div>
                     <div className="max-h-[400px] overflow-y-auto">
-                      {notifications.length === 0 && (
+                      {isLoadingPanel && (
+                        <div className="px-4 py-8 text-center text-xs" style={{ color: C.subtle }}>
+                          Loading notifications…
+                        </div>
+                      )}
+                      {!isLoadingPanel && panelNotifications.length === 0 && (
                         <div className="px-4 py-8 text-center text-xs" style={{ color: C.subtle }}>
                           Your workspace alerts are completely up to date.
                         </div>
                       )}
-                      {notifications.map((n) => {
+                      {!isLoadingPanel &&
+                        panelNotifications.map((n) => {
                         const { Icon, iconClassName } = getNotificationVisual(n.type);
                         return (
-                          <div
+                          <button
                             key={n.id}
-                            className="px-4 py-3 border-b flex gap-3 hover:bg-[#FAFBFC]"
+                            type="button"
+                            onClick={() => {
+                              handleNotificationClick(n);
+                            }}
+                            className="w-full text-left px-4 py-3 border-b flex gap-3 hover:bg-[#FAFBFC] transition-colors"
                             style={{ borderColor: C.border }}
                           >
                             <div
@@ -867,7 +971,7 @@ export function TopHeader({
                                 {formatNotificationTime(n.created_at)}
                               </div>
                             </div>
-                          </div>
+                          </button>
                         );
                       })}
                     </div>

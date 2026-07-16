@@ -158,7 +158,6 @@ The extension service worker includes a live reminder engine that:
 - Schedules daily primary reminder alarms plus a pre-warning alarm exactly 5 minutes earlier
 - Applies weekend suppression when `weekdays_only` is enabled
 - Supports reminder snooze cycles and click-through to the evidence workspace
-- Uses an offscreen document to play reminder audio before the primary prompt card
 
 ---
 
@@ -297,9 +296,7 @@ src/
 public/
 ├── manifest.json            # Extension Manifest V3 definition
 ├── background.js            # Built/served extension service worker entry
-├── content.js               # Web app auth/session bridge content script
-├── offscreen.html           # Offscreen audio document host
-└── offscreen.js             # Offscreen audio playback runtime listener
+└── content.js               # Web app auth/session bridge content script
 supabase/
 └── migrations/              # Numbered SQL migration files
 ```

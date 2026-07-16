@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/lib/auth";
-import { sendNotification } from "@/lib/api/notifications.functions";
+import { notificationContent } from "@/lib/api/notification-copy";
+import { notifyUser, resolveDirectManagerId } from "@/lib/api/notifications";
 import { getSafeErrorMessage } from "@/lib/safe-error-message";
 import { supabase } from "@/lib/supabase";
 
@@ -189,13 +190,10 @@ export function ManagerActionsPanel({ engineerId, currentUserRole }: ManagerActi
       toast.error(getSafeErrorMessage(error, "Unable to save feedback right now."));
       return;
     }
-    await sendNotification({
-      data: {
-        userId: engineerId,
-        type: "feedback",
-        title: "Manager added feedback",
-        description: `Your manager left notes: "${feedbackContent.slice(0, 96)}${feedbackContent.length > 96 ? "..." : ""}"`,
-      },
+    await notifyUser({
+      userId: engineerId,
+      ...notificationContent.managerFeedbackAdded(feedbackContent),
+      href: "/feedback",
     });
     setFeedbackDraft("");
     toast.success("Feedback saved");
@@ -234,11 +232,14 @@ export function ManagerActionsPanel({ engineerId, currentUserRole }: ManagerActi
 
   async function saveBusinessCase() {
     if (!userId || !canWriteManagerTabs || !targetRoleTitle.trim()) return;
+    const previousStatus = businessCase?.status ?? "draft";
+    const roleTitle = targetRoleTitle.trim();
+
     if (businessCase?.id) {
       const { error } = await (supabase as any)
         .from("business_cases")
         .update({
-          target_role_title: targetRoleTitle.trim(),
+          target_role_title: roleTitle,
           executive_summary: executiveSummary.trim() || null,
           competency_gains_summary: competencyGainsSummary.trim() || null,
           status: businessCaseStatus,
@@ -249,19 +250,39 @@ export function ManagerActionsPanel({ engineerId, currentUserRole }: ManagerActi
         toast.error(getSafeErrorMessage(error, "Unable to save business case right now."));
         return;
       }
-    } else {
-      const { error } = await (supabase as any).from("business_cases").insert({
-        engineer_id: engineerId,
-        manager_id: userId,
-        target_role_title: targetRoleTitle.trim(),
+      setBusinessCase({
+        ...businessCase,
+        target_role_title: roleTitle,
         executive_summary: executiveSummary.trim() || null,
         competency_gains_summary: competencyGainsSummary.trim() || null,
-        status: businessCaseStatus,
+        status: businessCaseStatus === "submitted" ? "submitted" : "draft",
       });
+    } else {
+      const { data, error } = await (supabase as any)
+        .from("business_cases")
+        .insert({
+          engineer_id: engineerId,
+          manager_id: userId,
+          target_role_title: roleTitle,
+          executive_summary: executiveSummary.trim() || null,
+          competency_gains_summary: competencyGainsSummary.trim() || null,
+          status: businessCaseStatus,
+        })
+        .select("id, target_role_title, executive_summary, competency_gains_summary, status")
+        .single();
       if (error) {
         toast.error(getSafeErrorMessage(error, "Unable to save business case right now."));
         return;
       }
+      setBusinessCase(data as BusinessCaseRow);
+    }
+
+    if (previousStatus !== "submitted" && businessCaseStatus === "submitted") {
+      await notifyUser({
+        userId: engineerId,
+        ...notificationContent.businessCaseSubmitted(roleTitle),
+        href: "/report",
+      });
     }
     toast.success("Business case saved");
   }
@@ -276,6 +297,19 @@ export function ManagerActionsPanel({ engineerId, currentUserRole }: ManagerActi
     if (error) {
       toast.error(getSafeErrorMessage(error, "Unable to add comment right now."));
       return;
+    }
+    await notifyUser({
+      userId: engineerId,
+      ...notificationContent.businessCaseCommented(),
+      href: "/report",
+    });
+    const directManagerId = await resolveDirectManagerId(engineerId);
+    if (directManagerId && directManagerId !== userId) {
+      await notifyUser({
+        userId: directManagerId,
+        ...notificationContent.businessCaseSkipLevelCommented(),
+        href: `/team/${engineerId}/report`,
+      });
     }
     setCommentDraft("");
     toast.success("Comment added");

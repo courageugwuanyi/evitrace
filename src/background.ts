@@ -17,7 +17,6 @@ const SNOOZE_ALARM = "evitrace-snooze";
 const PROFILE_SYNC_ALARM = "evitrace-profile-sync";
 const PROFILE_SYNC_MINUTES = 5;
 const PROMPT_NOTIFICATION_ID = "evitrace-reminder-prompt";
-const OFFSCREEN_DOCUMENT_PATH = "offscreen.html";
 const AUTH_SYNC_MESSAGE_TYPE = "AUTH_SYNC_BRIDGE_SESSION";
 const AUTH_STATE_CHANGE_MESSAGE_TYPE = "AUTH_STATE_CHANGE";
 const SYNC_SUPABASE_SESSION_MESSAGE_TYPE = "SYNC_SUPABASE_SESSION";
@@ -66,10 +65,6 @@ type ChromeApi = {
     ) => void;
     lastError?: { message?: string };
     getURL?: (path: string) => string;
-    getContexts?: (filter: {
-      contextTypes?: string[];
-      documentUrls?: string[];
-    }) => Promise<Array<Record<string, unknown>>>;
     onInstalled: {
       addListener: (listener: () => void) => void;
     };
@@ -118,17 +113,6 @@ type ChromeApi = {
       },
       callback?: () => void,
     ) => void;
-  };
-  offscreen?: {
-    Reason: {
-      AUDIO_PLAYBACK: string;
-    };
-    hasDocument?: () => Promise<boolean>;
-    createDocument: (options: {
-      url: string;
-      reasons: string[];
-      justification: string;
-    }) => Promise<void>;
   };
 };
 
@@ -373,7 +357,7 @@ async function syncSupabaseSessionFromWebAppTab(): Promise<
   const sessionTokens = parseSessionTokens(response?.session);
   if (!sessionTokens) {
     await clearMirroredAuthSession();
-    return { ok: false, status: "NO_SESSION", reason: "No active session in web app localStorage" };
+    return { ok: false, status: "NO_SESSION", reason: "No active session in web app cookies or localStorage" };
   }
 
   const sourceUrl = typeof response?.source_url === "string" ? response.source_url : targetTab.url;
@@ -650,63 +634,6 @@ async function readStoredConfig(): Promise<PromptConfig> {
   };
 }
 
-async function ensureOffscreenAudioDocument(): Promise<void> {
-  if (!chromeApi?.offscreen) return;
-  try {
-    let hasDocument = false;
-    if (typeof chromeApi.runtime.getContexts === "function" && typeof chromeApi.runtime.getURL === "function") {
-      const contexts = await chromeApi.runtime.getContexts({
-        contextTypes: ["OFFSCREEN_DOCUMENT"],
-        documentUrls: [chromeApi.runtime.getURL(OFFSCREEN_DOCUMENT_PATH)],
-      });
-      hasDocument = contexts.length > 0;
-    } else if (typeof chromeApi.offscreen.hasDocument === "function") {
-      hasDocument = await chromeApi.offscreen.hasDocument();
-    }
-    if (hasDocument) return;
-  } catch {
-    // Continue and attempt creation.
-  }
-
-  try {
-    await chromeApi.offscreen.createDocument({
-      url: OFFSCREEN_DOCUMENT_PATH,
-      reasons: [chromeApi.offscreen.Reason.AUDIO_PLAYBACK],
-      justification: "Play scheduled prompt chime",
-    });
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  } catch (error) {
-    // Log to surface silent failures in offscreen audio setup.
-    console.error("Failed to create offscreen audio document:", error);
-  }
-}
-
-async function playReminderPing(): Promise<void> {
-  try {
-    await ensureOffscreenAudioDocument();
-    chromeApi.runtime.sendMessage(
-      {
-        target: "evitrace-audio",
-        audioUrl: "assets/sounds/ping.mp3",
-        volume: 0.5,
-      },
-      (response) => {
-        const runtimeError = (globalThis as typeof globalThis & { chrome?: any }).chrome?.runtime
-          ?.lastError;
-        if (runtimeError) {
-          console.error("Failed to dispatch audio message:", runtimeError.message);
-          return;
-        }
-        if (!response?.ok) {
-          console.error("Offscreen audio playback failed:", response?.reason ?? "unknown reason");
-        }
-      },
-    );
-  } catch (error) {
-    console.error("Audio failed to initialize:", error);
-  }
-}
-
 function launchEvitraceEntryModal(): void {
   if (!chromeApi?.windows?.create || typeof chromeApi.runtime.getURL !== "function") return;
   chromeApi.windows.create({
@@ -766,7 +693,6 @@ async function handleTriggerAlarm(alarmName: string): Promise<void> {
       ? "Snoozed reminder"
       : `Prompt ${index + 1} • ${config.promptTimes[index] ?? config.promptTimes[0] ?? "16:00"}`;
 
-  await playReminderPing();
   await markPromptActive(promptLabel);
   launchEvitraceEntryModal();
   await createNotification(PROMPT_NOTIFICATION_ID, notificationPayloadPrompt(promptLabel));

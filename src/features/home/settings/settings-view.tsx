@@ -17,6 +17,7 @@ import {
   Field,
   GhostBtn,
   Input,
+  PasswordInput,
   PrimaryBtn,
   Select,
 } from "@/features/home/shared/ui-kit";
@@ -32,6 +33,7 @@ import {
   type SampleContentVisibility,
 } from "@/features/home/settings/settings-ui";
 import { ProfileSettings } from "@/features/home/settings/settings-profile";
+import { PasswordSettings } from "@/features/home/settings/settings-password";
 import { TeamSettings } from "@/features/home/settings/settings-team";
 import { NotificationsSettings } from "@/features/home/settings/settings-notifications";
 import { ExtensionSettings } from "@/features/home/settings/settings-extension";
@@ -57,7 +59,7 @@ export function SettingsView({
   section: SettingsSection;
   onSectionChange: (next: SettingsSection) => void;
 }) {
-  const { user, updateUser } = useAuth();
+  const { user, updateUser, hasPasswordLogin } = useAuth();
   const { mode } = useWorkspace();
   const navigate = useNavigate();
   const [draft, setDraft] = useState(EMPTY_PROFILE_TEAM_DRAFT);
@@ -99,6 +101,11 @@ export function SettingsView({
       return;
     }
 
+    if (hasPasswordLogin && !savePassword.trim()) {
+      toast.error("Enter your password to save profile changes.");
+      return;
+    }
+
     setIsSavingAll(true);
     const unifiedCurrentLevel = draft.currentLevel.trim();
     const ok = await updateUser(
@@ -118,7 +125,7 @@ export function SettingsView({
     setIsSavingAll(false);
 
     if (!ok) {
-      toast.error("Incorrect password");
+      toast.error(hasPasswordLogin ? "Incorrect password" : "Unable to save settings right now.");
       return;
     }
 
@@ -188,6 +195,7 @@ export function SettingsView({
             {(section === "profile" || section === "team") && (
               <>
                 <ProfileSettings draft={draft} onChange={updateDraft} />
+                {section === "profile" && <PasswordSettings />}
                 <TeamSettings />
               </>
             )}
@@ -210,6 +218,10 @@ export function SettingsView({
                   onClick={() => {
                     if (!isProfileOrTeamSection) {
                       toast.success("Settings saved");
+                      return;
+                    }
+                    if (!hasPasswordLogin) {
+                      void saveAllSettings();
                       return;
                     }
                     setConfirmingSave(true);
@@ -295,11 +307,11 @@ export function SettingsView({
               </div>
               <div className="p-5">
                 <Field label="Current password" required>
-                  <Input
-                    type="password"
+                  <PasswordInput
                     value={savePassword}
                     onChange={(e) => setSavePassword(e.target.value)}
                     placeholder="Enter your password"
+                    autoComplete="current-password"
                     icon={<KeyRound size={14} />}
                   />
                 </Field>

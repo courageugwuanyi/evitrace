@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { KeyRound, Lock, Pencil, X } from "lucide-react";
 import { toast } from "sonner";
-import { C, Field, GhostBtn, Input, PrimaryBtn, Select } from "@/features/home/shared/ui-kit";
+import { C, Field, GhostBtn, Input, PasswordInput, PrimaryBtn, Select } from "@/features/home/shared/ui-kit";
 
 function ModalBackdrop({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
   return (
@@ -88,11 +88,11 @@ function SecureEditDialog({
             )}
           </Field>
           <Field label="Current Password">
-            <Input
-              type="password"
+            <PasswordInput
               value={pwd}
               onChange={(e) => setPwd(e.target.value)}
               placeholder="Enter your password"
+              autoComplete="current-password"
               icon={<KeyRound size={14} />}
             />
           </Field>

@@ -9,6 +9,7 @@ import {
   BrandMark,
   Card,
   Input,
+  PasswordInput,
   PrimaryBtn,
   Field,
 } from "@/features/home/shared/ui-kit";
@@ -67,7 +68,15 @@ function SsoButton({ provider }: { provider: "Google" | "Microsoft" }) {
   );
 }
 
-function SigninForm({ onSwitch, notice }: { onSwitch: () => void; notice?: string | null }) {
+function SigninForm({
+  onSwitch,
+  onForgotPassword,
+  notice,
+}: {
+  onSwitch: () => void;
+  onForgotPassword: () => void;
+  notice?: string | null;
+}) {
   const { signin } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -82,7 +91,9 @@ function SigninForm({ onSwitch, notice }: { onSwitch: () => void; notice?: strin
     }
     const ok = await signin(email, password);
     if (!ok) {
-      setErr("Invalid email or password. Please try again.");
+      setErr(
+        "Invalid email or password. If you signed up with Google or Microsoft, continue with SSO or use Forgot password to add email login.",
+      );
       return;
     }
     redirectAfterAuthSuccess();
@@ -140,14 +151,24 @@ function SigninForm({ onSwitch, notice }: { onSwitch: () => void; notice?: strin
           />
         </Field>
         <Field label="Password" required>
-          <Input
-            type="password"
+          <PasswordInput
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Your password"
+            autoComplete="current-password"
             icon={<KeyRound size={14} />}
           />
         </Field>
+        <div className="flex justify-end -mt-1">
+          <button
+            type="button"
+            onClick={onForgotPassword}
+            className="text-xs font-semibold"
+            style={{ color: C.primary }}
+          >
+            Forgot password?
+          </button>
+        </div>
         <PrimaryBtn type="submit" className="w-full justify-center mt-2">
           <LogIn size={14} />
           Sign in
@@ -165,6 +186,190 @@ function SigninForm({ onSwitch, notice }: { onSwitch: () => void; notice?: strin
         </button>
       </div>
     </Card>
+  );
+}
+
+function ForgotPasswordForm({
+  onBack,
+  onSent,
+}: {
+  onBack: () => void;
+  onSent: (notice: string) => void;
+}) {
+  const { requestPasswordReset } = useAuth();
+  const [email, setEmail] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setErr(null);
+    if (!email.trim()) {
+      setErr("Enter the email address for your account.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const ok = await requestPasswordReset(email);
+      if (ok) {
+        onSent("If an account exists for that email, we sent a password reset link.");
+      }
+    } catch {
+      setErr("Unable to send a reset email right now. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <Card className="p-7">
+      <div className="text-xl font-bold" style={{ color: C.navy }}>
+        Reset your password
+      </div>
+      <div className="text-xs mt-1" style={{ color: C.subtle }}>
+        Enter the email on your Google, Microsoft, or email account. We will send a link to set a
+        password for email sign-in.
+      </div>
+      <form onSubmit={submit} className="space-y-4 mt-5">
+        {err && (
+          <div
+            role="alert"
+            aria-live="polite"
+            className="flex items-start gap-2 rounded-md border px-3 py-2 text-xs"
+            style={{ borderColor: "#F5BCB1", background: "#FFEBE6", color: "#BF2600" }}
+          >
+            <AlertCircle size={14} className="mt-0.5 shrink-0" />
+            <span>{err}</span>
+          </div>
+        )}
+        <Field label="Email" required>
+          <Input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@company.com"
+            icon={<Mail size={14} />}
+          />
+        </Field>
+        <PrimaryBtn type="submit" className="w-full justify-center" disabled={submitting}>
+          <Mail size={14} />
+          {submitting ? "Sending..." : "Send reset link"}
+        </PrimaryBtn>
+      </form>
+      <div className="text-xs text-center mt-4" style={{ color: C.subtle }}>
+        <button type="button" onClick={onBack} className="font-semibold" style={{ color: C.primary }}>
+          Back to sign in
+        </button>
+      </div>
+    </Card>
+  );
+}
+
+function PasswordRecoveryForm() {
+  const { completePasswordRecovery, clearPasswordRecovery, signout } = useAuth();
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setErr(null);
+    if (!password || !confirmPassword) {
+      setErr("Enter and confirm your new password.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setErr("Passwords do not match.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const ok = await completePasswordRecovery(password);
+      if (ok) {
+        redirectAfterAuthSuccess();
+      }
+    } catch {
+      setErr("Unable to reset your password right now. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div
+      className="min-h-screen flex items-center justify-center px-4 py-10"
+      style={{ background: C.bg, color: C.navy, fontFamily: "Inter, system-ui, sans-serif" }}
+    >
+      <div className="w-full max-w-md">
+        <div className="flex items-center justify-center gap-2 mb-6">
+          <BrandMark size={36} />
+          <div className="leading-tight">
+            <div className="text-base font-bold tracking-tight" style={{ color: C.navy }}>
+              Evitrace
+            </div>
+            <div className="text-[10px] uppercase tracking-wider" style={{ color: C.subtle }}>
+              Performance Intelligence
+            </div>
+          </div>
+        </div>
+        <Card className="p-7">
+          <div className="text-xl font-bold" style={{ color: C.navy }}>
+            Choose a new password
+          </div>
+          <div className="text-xs mt-1" style={{ color: C.subtle }}>
+            After this, you can sign in with email and password as well as Google or Microsoft.
+          </div>
+          <form onSubmit={submit} className="space-y-4 mt-5">
+            {err && (
+              <div
+                role="alert"
+                aria-live="polite"
+                className="flex items-start gap-2 rounded-md border px-3 py-2 text-xs"
+                style={{ borderColor: "#F5BCB1", background: "#FFEBE6", color: "#BF2600" }}
+              >
+                <AlertCircle size={14} className="mt-0.5 shrink-0" />
+                <span>{err}</span>
+              </div>
+            )}
+            <Field label="New password" required hint="At least 8 characters.">
+              <PasswordInput
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="New password"
+                autoComplete="new-password"
+                icon={<KeyRound size={14} />}
+              />
+            </Field>
+            <Field label="Confirm password" required>
+              <PasswordInput
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Confirm password"
+                autoComplete="new-password"
+                icon={<KeyRound size={14} />}
+              />
+            </Field>
+            <PrimaryBtn type="submit" className="w-full justify-center" disabled={submitting}>
+              {submitting ? "Saving..." : "Save password"}
+            </PrimaryBtn>
+          </form>
+          <div className="text-xs text-center mt-4" style={{ color: C.subtle }}>
+            <button
+              type="button"
+              onClick={() => {
+                clearPasswordRecovery();
+                void signout();
+              }}
+              className="font-semibold"
+              style={{ color: C.primary }}
+            >
+              Cancel and sign out
+            </button>
+          </div>
+        </Card>
+      </div>
+    </div>
   );
 }
 
@@ -288,11 +493,11 @@ function SignupForm({ onSwitch }: { onSwitch: (notice?: string) => void }) {
             </Field>
             <div className="sm:col-span-2">
               <Field label="Password" required hint="At least 8 characters.">
-                <Input
-                  type="password"
+                <PasswordInput
                   value={f.password}
                   onChange={(e) => upd("password", e.target.value)}
                   placeholder="Create a password"
+                  autoComplete="new-password"
                   icon={<KeyRound size={14} />}
                 />
               </Field>
@@ -568,7 +773,7 @@ function ProfileOnboardingForm({
 
 function AuthScreens() {
   const [showLanding, setShowLanding] = useState(() => !hasPendingWorkspaceInviteHash());
-  const [mode, setMode] = useState<"signin" | "signup">(() =>
+  const [mode, setMode] = useState<"signin" | "signup" | "forgot">(() =>
     hasPendingWorkspaceInviteHash() ? "signup" : "signin",
   );
   const [signinNotice, setSigninNotice] = useState<string | null>(null);
@@ -608,9 +813,21 @@ function AuthScreens() {
         {mode === "signin" ? (
           <SigninForm
             notice={signinNotice}
+            onForgotPassword={() => {
+              setSigninNotice(null);
+              setMode("forgot");
+            }}
             onSwitch={() => {
               setSigninNotice(null);
               setMode("signup");
+            }}
+          />
+        ) : mode === "forgot" ? (
+          <ForgotPasswordForm
+            onBack={() => setMode("signin")}
+            onSent={(notice) => {
+              setSigninNotice(notice);
+              setMode("signin");
             }}
           />
         ) : (
@@ -627,26 +844,27 @@ function AuthScreens() {
 }
 
 function AppGate({ EvitraceApp }: { EvitraceApp: React.ComponentType }) {
-  const { user, loading } = useAuth();
+  const { user, loading, passwordRecoveryPending } = useAuth();
   const managerOnboarding = isManagerOnboardingContext();
   const profileComplete = user ? isProfileComplete(user, { managerOnboarding }) : false;
 
   useEffect(() => {
-    if (loading || user) return;
+    if (loading || user || passwordRecoveryPending) return;
     if (window.location.pathname === "/") return;
     window.location.replace("/");
-  }, [loading, user]);
+  }, [loading, passwordRecoveryPending, user]);
 
   useEffect(() => {
-    if (!user || !profileComplete) return;
+    if (!user || !profileComplete || passwordRecoveryPending) return;
     if (hasPendingWorkspaceInviteHash()) return;
     const pendingInvite = sessionStorage.getItem(PENDING_INVITE_CODE_KEY);
     if (!pendingInvite) return;
     sessionStorage.removeItem(PENDING_INVITE_CODE_KEY);
     window.location.href = `/invite?code=${encodeURIComponent(pendingInvite)}`;
-  }, [user, profileComplete]);
+  }, [user, profileComplete, passwordRecoveryPending]);
 
   if (loading) return null;
+  if (passwordRecoveryPending) return <PasswordRecoveryForm />;
   if (!user) return <AuthScreens />;
   if (!profileComplete) {
     return (

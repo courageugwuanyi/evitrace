@@ -165,16 +165,19 @@ async function updateUser(
   currentUser: typeof MOCK_PROFILE,
   setUser: (u: typeof MOCK_PROFILE) => void,
 ) {
-  const { error: verifyError } = await supabase.auth.signInWithPassword({
-    email: currentUser.email,
-    password,
-  })
-  if (verifyError) return false
-
   const { data: { user: authUser } } = await supabase.auth.getUser() as {
-    data: { user: { id: string } | null }
+    data: { user: { id: string; identities?: Array<{ provider?: string }> } | null }
   }
   if (!authUser) return false
+
+  const canVerifyPassword = (authUser.identities ?? []).some((identity) => identity.provider === 'email')
+  if (canVerifyPassword) {
+    const { error: verifyError } = await supabase.auth.signInWithPassword({
+      email: currentUser.email,
+      password,
+    })
+    if (verifyError) return false
+  }
 
   if (patch.email && patch.email !== currentUser.email) {
     const { error: emailError } = await supabase.auth.updateUser({ email: patch.email } as never)
@@ -360,7 +363,10 @@ describe('signout()', () => {
 
 describe('updateUser()', () => {
   beforeEach(() => {
-    mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null })
+    mockGetUser.mockResolvedValue({
+      data: { user: { id: 'user-1', identities: [{ provider: 'email' }] } },
+      error: null,
+    })
   })
 
   it('returns false without changes when password verification fails (req 14.4)', async () => {
@@ -424,6 +430,20 @@ describe('updateUser()', () => {
     await updateUser({ team: 'New Team' }, 'mypwd', MOCK_PROFILE, vi.fn())
 
     expect(mockUpdateUser).not.toHaveBeenCalled()
+  })
+
+  it('skips password verification for SSO-only accounts', async () => {
+    mockGetUser.mockResolvedValue({
+      data: { user: { id: 'user-1', identities: [{ provider: 'google' }] } },
+      error: null,
+    })
+
+    const setUser = vi.fn()
+    const result = await updateUser({ fullName: 'SSO Name' }, '', MOCK_PROFILE, setUser)
+
+    expect(result).toBe(true)
+    expect(mockSignInWithPassword).not.toHaveBeenCalled()
+    expect(setUser).toHaveBeenCalledWith({ ...MOCK_PROFILE, fullName: 'SSO Name' })
   })
 })
 

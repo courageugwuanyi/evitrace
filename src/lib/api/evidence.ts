@@ -12,6 +12,8 @@ import {
   evidenceRecordToRow,
   type EvidenceRecord,
 } from './mappers'
+import { notificationContent } from './notification-copy'
+import { notifyUser, resolveDirectManagerId } from './notifications'
 
 // ── Query key helpers ──────────────────────────────────────────────────────────
 
@@ -220,7 +222,7 @@ export function useSaveEvidence(userId: string) {
     mutationFn: async (record: EvidenceRecord) => {
       const { data: existingRow, error: existingError } = await supabase
         .from('evidence')
-        .select('source, manager_notes')
+        .select('source, manager_notes, status')
         .eq('id', record.id)
         .eq('user_id', userId)
         .maybeSingle()
@@ -239,6 +241,32 @@ export function useSaveEvidence(userId: string) {
         .eq('id', record.id)
         .eq('user_id', userId)
       if (error) throw error
+
+      const {
+        data: { user: actor },
+      } = await supabase.auth.getUser()
+      const actorId = actor?.id
+      if (!actorId || actorId === userId) return
+
+      const previousStatus = existingRow?.status ?? null
+      const previousNotes = (existingRow?.manager_notes ?? '').trim()
+      const nextNotes = record.managerNotes.trim()
+      const becameReviewed = previousStatus !== 'Reviewed' && record.status === 'Reviewed'
+      const notesUpdated = nextNotes.length > 0 && nextNotes !== previousNotes
+
+      if (becameReviewed) {
+        await notifyUser({
+          userId,
+          ...notificationContent.evidenceReviewed(record.title),
+          href: '/evidence',
+        })
+      } else if (notesUpdated && record.status === 'Pending Review') {
+        await notifyUser({
+          userId,
+          ...notificationContent.evidenceNoteAdded(record.title),
+          href: '/evidence',
+        })
+      }
     },
 
     onMutate: async (record: EvidenceRecord) => {
@@ -393,6 +421,17 @@ export function useInsertEvidence(userId: string) {
       const insertPayload = id ? row : rowWithoutId
       const { error } = await supabase.from('evidence').insert(insertPayload)
       if (error) throw error
+
+      if (record.status === 'Pending Review') {
+        const managerId = await resolveDirectManagerId(userId)
+        if (managerId) {
+          await notifyUser({
+            userId: managerId,
+            ...notificationContent.evidenceAwaitingReview(record.title),
+            href: `/team/${userId}/evidence`,
+          })
+        }
+      }
     },
 
     onError: (error: Error) => {

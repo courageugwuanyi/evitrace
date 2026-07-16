@@ -86,6 +86,13 @@ async function syncSessionOnPopupBootstrap() {
     );
   });
 
+  if (response?.ok) {
+    await reconcileSupabaseClientSession(chromeApi);
+    return;
+  }
+
+  // Keep any previously mirrored session when pull sync cannot confirm
+  // (for example no web app tab open). Only clear on an explicit NO_SESSION.
   if (response?.status === "NO_SESSION") {
     await new Promise<void>((resolve) => {
       chromeApi.storage.local.remove(
@@ -103,6 +110,7 @@ async function syncSessionOnPopupBootstrap() {
     });
     return;
   }
+
   await reconcileSupabaseClientSession(chromeApi);
 }
 

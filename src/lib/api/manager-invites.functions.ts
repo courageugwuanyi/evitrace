@@ -314,6 +314,18 @@ export const signOffTransfer = createServerFn({ method: "POST" })
       throw new Error("No in-progress handover found for this engineer.");
     }
 
+    const { error: notifyError } = await (supabase as unknown as {
+      rpc: (
+        fn: string,
+        args?: Record<string, unknown>,
+      ) => PromiseLike<{ error: { message: string } | null }>;
+    }).rpc("notify_handover_sign_off", {
+      p_engineer_id: data.engineerId,
+    });
+    if (notifyError) {
+      console.error("[handover-notification]:", notifyError.message);
+    }
+
     const { error: dossierError } = await supabase.from("handover_dossiers").insert({
       engineer_id: data.engineerId,
       old_manager_id: user.id,

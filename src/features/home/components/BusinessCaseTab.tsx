@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { FileText, RefreshCcw, Save } from "lucide-react";
 
+import { notificationContent } from "@/lib/api/notification-copy";
+import { notifyUser } from "@/lib/api/notifications";
 import { getSafeErrorMessage } from "@/lib/safe-error-message";
 import { supabase } from "@/lib/supabase";
 
@@ -78,6 +80,7 @@ export function BusinessCaseTab({ engineerId }: { engineerId: string }) {
 
   const [businessCaseId, setBusinessCaseId] = useState<string | null>(null);
   const [status, setStatus] = useState<"draft" | "submitted" | "approved">("draft");
+  const [savedStatus, setSavedStatus] = useState<"draft" | "submitted" | "approved">("draft");
   const [targetRoleTitle, setTargetRoleTitle] = useState("");
   const [executiveSummary, setExecutiveSummary] = useState("");
   const [competencySummary, setCompetencySummary] = useState("");
@@ -141,8 +144,10 @@ export function BusinessCaseTab({ engineerId }: { engineerId: string }) {
           feedbackEntriesCount: (feedbackResponse.data ?? []).length,
         });
 
+        const nextStatus = caseRow?.status ?? "draft";
         setBusinessCaseId(caseRow?.id ?? null);
-        setStatus(caseRow?.status ?? "draft");
+        setStatus(nextStatus);
+        setSavedStatus(nextStatus);
         setTargetRoleTitle(caseRow?.target_role_title ?? "");
         setExecutiveSummary(caseRow?.executive_summary ?? "");
         setCompetencySummary(caseRow?.competency_gains_summary ?? "");
@@ -230,6 +235,23 @@ export function BusinessCaseTab({ engineerId }: { engineerId: string }) {
         if (error) throw error;
         setBusinessCaseId(data.id as string);
       }
+
+      const roleTitle = targetRoleTitle.trim();
+      if (savedStatus !== "submitted" && status === "submitted") {
+        await notifyUser({
+          userId: engineerId,
+          ...notificationContent.businessCaseSubmitted(roleTitle),
+          href: "/report",
+        });
+      } else if (savedStatus !== "approved" && status === "approved") {
+        await notifyUser({
+          userId: engineerId,
+          ...notificationContent.businessCaseApproved(roleTitle),
+          href: "/report",
+        });
+      }
+      setSavedStatus(status);
+
       toast.success("Compilation dossier saved.");
     } catch (error) {
       const message = getSafeErrorMessage(error, "Failed to save compilation dossier.");

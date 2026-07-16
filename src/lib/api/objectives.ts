@@ -8,7 +8,8 @@ import { getSafeErrorMessage } from "../safe-error-message";
 import { supabase } from "../supabase";
 import { toLocalDateString } from "../datetime";
 import { objectiveRowToObjective, objectiveToRow, type Objective } from "./mappers";
-import { sendNotification } from "./notifications.functions";
+import { notificationContent } from "./notification-copy";
+import { notifyUser, resolveDirectManagerId } from "./notifications";
 
 // ── Exported interfaces ────────────────────────────────────────────────────────
 
@@ -328,6 +329,16 @@ export function useCreateObjective(userId: string) {
         .select("*")
         .single();
       if (error) throw error;
+
+      const managerId = await resolveDirectManagerId(userId);
+      if (managerId) {
+        await notifyUser({
+          userId: managerId,
+          ...notificationContent.objectiveSubmitted(objective.title),
+          href: `/team/${userId}/objectives`,
+        });
+      }
+
       return objectiveRowToObjective(data);
     },
 
@@ -417,14 +428,22 @@ export function useMoveObjective(userId: string) {
       }
 
       if (previousStatus === "Pending Approval" && status === "In Progress") {
-        await sendNotification({
-          data: {
-            userId,
-            type: "objective",
-            title: "Objective approved",
-            description: `Your growth metric "${objective.title}" was moved to Approved after manager review.`,
-          },
+        await notifyUser({
+          userId,
+          ...notificationContent.objectiveApproved(objective.title),
+          href: "/objectives",
         });
+      }
+
+      if (status === "Completed" && previousStatus !== "Completed") {
+        const managerId = await resolveDirectManagerId(userId);
+        if (managerId) {
+          await notifyUser({
+            userId: managerId,
+            ...notificationContent.objectiveCompleted(objective.title),
+            href: `/team/${userId}/objectives`,
+          });
+        }
       }
     },
 

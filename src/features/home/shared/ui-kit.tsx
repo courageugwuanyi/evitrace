@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   ChevronDown,
+  Eye,
+  EyeOff,
   FileText,
   MessageSquare,
   Github,
@@ -250,6 +252,56 @@ export function Input({
           e.currentTarget.style.boxShadow = "none";
         }}
       />
+    </div>
+  );
+}
+
+export function PasswordInput({
+  icon,
+  className = "",
+  ...rest
+}: Omit<React.InputHTMLAttributes<HTMLInputElement>, "type"> & { icon?: React.ReactNode }) {
+  const [visible, setVisible] = useState(false);
+
+  return (
+    <div className="relative flex items-center">
+      {icon && (
+        <span className="absolute left-2.5 pointer-events-none" style={{ color: C.subtle }}>
+          {icon}
+        </span>
+      )}
+      <input
+        {...rest}
+        type={visible ? "text" : "password"}
+        className={`h-9 ${icon ? "pl-8" : "pl-3"} pr-10 w-full text-sm rounded border bg-[#F4F5F7] focus:bg-white outline-none transition-all focus:ring-2 ${className}`}
+        style={{
+          borderColor: C.border,
+          color: C.navy,
+        }}
+        onFocus={(e) => {
+          e.currentTarget.style.background = "#fff";
+          e.currentTarget.style.borderColor = C.primary;
+          e.currentTarget.style.boxShadow = `0 0 0 1px ${C.primary}`;
+          rest.onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          e.currentTarget.style.background = "#F4F5F7";
+          e.currentTarget.style.borderColor = C.border;
+          e.currentTarget.style.boxShadow = "none";
+          rest.onBlur?.(e);
+        }}
+      />
+      <button
+        type="button"
+        onClick={() => setVisible((prev) => !prev)}
+        className="absolute right-2 p-1 rounded hover:bg-[#EBECF0] transition-colors"
+        style={{ color: C.subtle }}
+        aria-label={visible ? "Hide password" : "Show password"}
+        aria-pressed={visible}
+        tabIndex={0}
+      >
+        {visible ? <EyeOff size={14} /> : <Eye size={14} />}
+      </button>
     </div>
   );
 }

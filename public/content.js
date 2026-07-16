@@ -2,6 +2,8 @@ const AUTH_SYNC_MESSAGE_TYPE = "AUTH_SYNC_BRIDGE_SESSION";
 const AUTH_STATE_CHANGE_MESSAGE_TYPE = "AUTH_STATE_CHANGE";
 const AUTH_STATE_CHANGE_EVENT = "EVITRACE_AUTH_STATE_CHANGE";
 const SUPABASE_AUTH_KEY_PATTERN = /^sb-.*-auth-token$/i;
+const SUPABASE_AUTH_CHUNK_PATTERN = /^(sb-.*-auth-token)(?:\.(\d+))?$/i;
+const BASE64_PREFIX = "base64-";
 const CONTEXT_INVALIDATED_PATTERN = /extension context invalidated/i;
 
 function isContextInvalidatedMessage(message) {
@@ -55,6 +57,81 @@ function safeSendMessage(message) {
   }
 }
 
+function parseCookieHeader(cookieHeader) {
+  const cookies = {};
+  if (!cookieHeader) return cookies;
+
+  for (const part of cookieHeader.split(";")) {
+    const separatorIndex = part.indexOf("=");
+    if (separatorIndex <= 0) continue;
+    const name = part.slice(0, separatorIndex).trim();
+    const rawValue = part.slice(separatorIndex + 1).trim();
+    if (!name) continue;
+    try {
+      cookies[name] = decodeURIComponent(rawValue);
+    } catch (_error) {
+      cookies[name] = rawValue;
+    }
+  }
+
+  return cookies;
+}
+
+function stringFromBase64Url(value) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+  const binary = atob(padded);
+  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+function decodeSupabaseCookieValue(value) {
+  if (!value) return null;
+  if (!value.startsWith(BASE64_PREFIX)) return value;
+
+  let decoded;
+  try {
+    decoded = stringFromBase64Url(value.slice(BASE64_PREFIX.length));
+  } catch (_error) {
+    return null;
+  }
+
+  try {
+    JSON.parse(decoded);
+  } catch (_error) {
+    return null;
+  }
+
+  return decoded;
+}
+
+function combineCookieChunks(cookies, storageKey) {
+  if (Object.prototype.hasOwnProperty.call(cookies, storageKey)) {
+    const single = cookies[storageKey];
+    if (typeof single === "string" && single.length > 0) return single;
+  }
+
+  const parts = [];
+  for (let index = 0; ; index += 1) {
+    const chunkName = `${storageKey}.${index}`;
+    if (!Object.prototype.hasOwnProperty.call(cookies, chunkName)) break;
+    const chunk = cookies[chunkName];
+    if (typeof chunk !== "string" || chunk.length === 0) break;
+    parts.push(chunk);
+  }
+
+  return parts.length > 0 ? parts.join("") : null;
+}
+
+function listSupabaseAuthStorageKeys(names) {
+  const keys = new Set();
+  for (const name of names) {
+    const match = name.match(SUPABASE_AUTH_CHUNK_PATTERN);
+    if (match?.[1]) keys.add(match[1]);
+  }
+  return [...keys];
+}
+
 function parseSupabaseTokenPayload(rawValue) {
   if (typeof rawValue !== "string" || rawValue.trim().length === 0) return null;
 
@@ -81,7 +158,7 @@ function parseSupabaseTokenPayload(rawValue) {
   return null;
 }
 
-function findSupabaseAuthToken() {
+function findSupabaseAuthTokenInLocalStorage() {
   try {
     for (let index = 0; index < localStorage.length; index += 1) {
       const key = localStorage.key(index);
@@ -97,17 +174,30 @@ function findSupabaseAuthToken() {
   return null;
 }
 
-function syncSessionToExtension() {
-  const tokenData = findSupabaseAuthToken();
-  if (!tokenData) {
-    safeSendMessage({
-      type: AUTH_STATE_CHANGE_MESSAGE_TYPE,
-      session: null,
-      source_url: location.href,
-    });
-    return;
+function findSupabaseAuthTokenInCookies() {
+  try {
+    const cookies = parseCookieHeader(document.cookie ?? "");
+    const storageKeys = listSupabaseAuthStorageKeys(Object.keys(cookies));
+    for (const storageKey of storageKeys) {
+      const combined = combineCookieChunks(cookies, storageKey);
+      if (!combined) continue;
+      const decoded = decodeSupabaseCookieValue(combined);
+      if (!decoded) continue;
+      const tokens = parseSupabaseTokenPayload(decoded);
+      if (!tokens) continue;
+      return { ...tokens, storage_key: storageKey };
+    }
+  } catch (_error) {
+    return null;
   }
+  return null;
+}
 
+function findSupabaseAuthToken() {
+  return findSupabaseAuthTokenInLocalStorage() ?? findSupabaseAuthTokenInCookies();
+}
+
+function publishSessionToExtension(tokenData) {
   safeSendMessage({
     type: AUTH_SYNC_MESSAGE_TYPE,
     access_token: tokenData.access_token,
@@ -126,17 +216,36 @@ function syncSessionToExtension() {
   });
 }
 
+function syncSessionToExtension({ allowClear = false } = {}) {
+  const tokenData = findSupabaseAuthToken();
+  if (!tokenData) {
+    // Avoid false sign-out clears when auth lives in cookies and React has not
+    // broadcast INITIAL_SESSION yet, or when localStorage is intentionally empty.
+    if (allowClear) {
+      safeSendMessage({
+        type: AUTH_STATE_CHANGE_MESSAGE_TYPE,
+        session: null,
+        source_url: location.href,
+      });
+    }
+    return;
+  }
+
+  publishSessionToExtension(tokenData);
+}
+
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", () => {
-    syncSessionToExtension();
+    syncSessionToExtension({ allowClear: false });
   });
 } else {
-  syncSessionToExtension();
+  syncSessionToExtension({ allowClear: false });
 }
 
 window.addEventListener("storage", (event) => {
   if (!event.key || !SUPABASE_AUTH_KEY_PATTERN.test(event.key)) return;
-  syncSessionToExtension();
+  // localStorage removals are explicit sign-out signals for legacy storage.
+  syncSessionToExtension({ allowClear: true });
 });
 
 window.addEventListener(AUTH_STATE_CHANGE_EVENT, (event) => {

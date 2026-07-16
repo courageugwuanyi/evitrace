@@ -25,10 +25,9 @@ export function ProfileSettings({
   onChange: (next: Partial<ProfileTeamDraft>) => void;
 }) {
   const fileRef = useRef<HTMLInputElement | null>(null);
-  const { userId } = useAuth();
+  const { user, userId, hasPasswordLogin } = useAuth();
   const uploadAvatarMutation = useUploadAvatar(userId ?? "");
   const [photo, setPhoto] = useState<string | null>(null);
-  const { user } = useAuth();
   const displayName = getDisplayName(draft.fullName, draft.email);
   const displayTitle = user?.currentLevel?.trim() || "Engineer";
   const displaySubtitle = user?.team ? `${displayTitle} · ${user.team}` : displayTitle;
@@ -39,11 +38,12 @@ export function ProfileSettings({
       .slice(0, 2)
       .join("")
       .toUpperCase() || "US";
-  if (!user) return null;
 
   useEffect(() => {
     if (user?.avatarUrl) setPhoto(user.avatarUrl);
   }, [user?.avatarUrl]);
+
+  if (!user) return null;
 
   function onPickPhoto(file: File | null | undefined) {
     if (!file) return;
@@ -105,7 +105,9 @@ export function ProfileSettings({
       </div>
       <div className="mt-4 text-xs flex items-center gap-1.5" style={{ color: C.subtle }}>
         <ShieldCheck size={12} />
-        Identity fields are protected. You'll be asked to confirm your password before saving.
+        {hasPasswordLogin
+          ? "Identity fields are protected. You'll be asked to confirm your password before saving."
+          : "You signed in with Google or Microsoft. Profile saves use your active SSO session. Set a password below if you also want email sign-in."}
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
         <Field label="Full name">

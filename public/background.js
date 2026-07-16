@@ -199,31 +199,6 @@ function scheduleSnoozeReminder(sendResponse) {
   );
 }
 
-function parseSupabaseAuthToken(rawValue) {
-  if (!rawValue) return null;
-  let parsed;
-  try {
-    parsed = JSON.parse(rawValue);
-  } catch (_error) {
-    return null;
-  }
-
-  const directAccessToken = parsed?.access_token;
-  const directRefreshToken = parsed?.refresh_token;
-  if (typeof directAccessToken === "string" && typeof directRefreshToken === "string") {
-    return { accessToken: directAccessToken, refreshToken: directRefreshToken };
-  }
-
-  const nested = parsed?.currentSession ?? parsed?.session;
-  const nestedAccessToken = nested?.access_token;
-  const nestedRefreshToken = nested?.refresh_token;
-  if (typeof nestedAccessToken === "string" && typeof nestedRefreshToken === "string") {
-    return { accessToken: nestedAccessToken, refreshToken: nestedRefreshToken };
-  }
-
-  return null;
-}
-
 function parseAuthStateChangeSession(session) {
   if (!session || typeof session !== "object") return null;
   const directAccessToken =
@@ -403,17 +378,134 @@ function syncSupabaseSessionFromWebApp(sendResponse) {
       {
         target: { tabId: targetTab.id },
         func: () => {
-          const entries = [];
-          let hasSupabaseAuthKey = false;
+          const BASE64_PREFIX = "base64-";
+          const AUTH_CHUNK_PATTERN = /^(sb-.*-auth-token)(?:\.(\d+))?$/i;
+
+          const parseCookieHeader = (cookieHeader) => {
+            const cookies = {};
+            if (!cookieHeader) return cookies;
+            for (const part of cookieHeader.split(";")) {
+              const separatorIndex = part.indexOf("=");
+              if (separatorIndex <= 0) continue;
+              const name = part.slice(0, separatorIndex).trim();
+              const rawValue = part.slice(separatorIndex + 1).trim();
+              if (!name) continue;
+              try {
+                cookies[name] = decodeURIComponent(rawValue);
+              } catch (_error) {
+                cookies[name] = rawValue;
+              }
+            }
+            return cookies;
+          };
+
+          const stringFromBase64Url = (value) => {
+            const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+            const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+            const binary = atob(padded);
+            const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+            return new TextDecoder().decode(bytes);
+          };
+
+          const decodeCookieValue = (value) => {
+            if (!value) return null;
+            if (!value.startsWith(BASE64_PREFIX)) return value;
+            try {
+              const decoded = stringFromBase64Url(value.slice(BASE64_PREFIX.length));
+              JSON.parse(decoded);
+              return decoded;
+            } catch (_error) {
+              return null;
+            }
+          };
+
+          const combineCookieChunks = (cookies, storageKey) => {
+            if (Object.prototype.hasOwnProperty.call(cookies, storageKey)) {
+              const single = cookies[storageKey];
+              if (typeof single === "string" && single.length > 0) return single;
+            }
+            const parts = [];
+            for (let index = 0; ; index += 1) {
+              const chunkName = `${storageKey}.${index}`;
+              if (!Object.prototype.hasOwnProperty.call(cookies, chunkName)) break;
+              const chunk = cookies[chunkName];
+              if (typeof chunk !== "string" || chunk.length === 0) break;
+              parts.push(chunk);
+            }
+            return parts.length > 0 ? parts.join("") : null;
+          };
+
+          const parseTokenPayload = (rawValue) => {
+            if (typeof rawValue !== "string" || rawValue.trim().length === 0) return null;
+            let parsed;
+            try {
+              parsed = JSON.parse(rawValue);
+            } catch (_error) {
+              return null;
+            }
+            const directAccessToken = parsed?.access_token;
+            const directRefreshToken = parsed?.refresh_token;
+            if (typeof directAccessToken === "string" && typeof directRefreshToken === "string") {
+              return { accessToken: directAccessToken, refreshToken: directRefreshToken };
+            }
+            const nested = parsed?.currentSession ?? parsed?.session;
+            const nestedAccessToken = nested?.access_token;
+            const nestedRefreshToken = nested?.refresh_token;
+            if (typeof nestedAccessToken === "string" && typeof nestedRefreshToken === "string") {
+              return { accessToken: nestedAccessToken, refreshToken: nestedRefreshToken };
+            }
+            return null;
+          };
+
+          const localStorageEntries = [];
           for (let index = 0; index < localStorage.length; index += 1) {
             const key = localStorage.key(index);
             if (!key || !key.startsWith("sb-") || !key.includes("auth-token")) continue;
-            hasSupabaseAuthKey = true;
             const value = localStorage.getItem(key);
             if (typeof value !== "string" || value.trim().length === 0) continue;
-            entries.push({ key, value });
+            localStorageEntries.push({ key, value });
           }
-          return { entries, hasSupabaseAuthKey };
+
+          for (const entry of localStorageEntries) {
+            const parsed = parseTokenPayload(entry.value);
+            if (!parsed) continue;
+            return {
+              found: true,
+              source: "localStorage",
+              storageKey: entry.key,
+              accessToken: parsed.accessToken,
+              refreshToken: parsed.refreshToken,
+            };
+          }
+
+          const cookies = parseCookieHeader(document.cookie ?? "");
+          const storageKeys = new Set();
+          for (const name of Object.keys(cookies)) {
+            const match = name.match(AUTH_CHUNK_PATTERN);
+            if (match?.[1]) storageKeys.add(match[1]);
+          }
+
+          for (const storageKey of storageKeys) {
+            const combined = combineCookieChunks(cookies, storageKey);
+            if (!combined) continue;
+            const decoded = decodeCookieValue(combined);
+            if (!decoded) continue;
+            const parsed = parseTokenPayload(decoded);
+            if (!parsed) continue;
+            return {
+              found: true,
+              source: "cookie",
+              storageKey,
+              accessToken: parsed.accessToken,
+              refreshToken: parsed.refreshToken,
+            };
+          }
+
+          return {
+            found: false,
+            hasLocalStorageAuthKey: localStorageEntries.length > 0,
+            hasCookieAuthKey: storageKeys.size > 0,
+          };
         },
       },
       (results) => {
@@ -423,32 +515,21 @@ function syncSupabaseSessionFromWebApp(sendResponse) {
         }
 
         const scriptResult = results?.[0]?.result ?? {};
-        const entries = Array.isArray(scriptResult.entries) ? scriptResult.entries : [];
-        const hasSupabaseAuthKey = Boolean(scriptResult.hasSupabaseAuthKey);
-
-        if (!hasSupabaseAuthKey || entries.length === 0) {
+        if (!scriptResult?.found) {
           sendResponse({
             ok: false,
             status: "NO_SESSION",
-            reason: "No active Supabase session found in web app localStorage",
+            reason: "No active Supabase session found in web app cookies or localStorage",
           });
           return;
         }
 
-        const matchedEntry = entries
-          .map((entry) => {
-            const parsed = parseSupabaseAuthToken(entry.value);
-            if (!parsed) return null;
-            return {
-              ...parsed,
-              storageKey: entry.key,
-              sourceUrl: targetTab.url ?? WEB_APP_ORIGIN,
-              syncedAt: Date.now(),
-            };
-          })
-          .find(Boolean);
-
-        if (!matchedEntry) {
+        if (
+          typeof scriptResult.accessToken !== "string" ||
+          typeof scriptResult.refreshToken !== "string" ||
+          !scriptResult.accessToken.trim() ||
+          !scriptResult.refreshToken.trim()
+        ) {
           sendResponse({
             ok: false,
             status: "SYNC_FAILED",
@@ -456,6 +537,14 @@ function syncSupabaseSessionFromWebApp(sendResponse) {
           });
           return;
         }
+
+        const matchedEntry = {
+          accessToken: scriptResult.accessToken,
+          refreshToken: scriptResult.refreshToken,
+          storageKey: typeof scriptResult.storageKey === "string" ? scriptResult.storageKey : undefined,
+          sourceUrl: targetTab.url ?? WEB_APP_ORIGIN,
+          syncedAt: Date.now(),
+        };
 
         chrome.storage.local.set(
           {
@@ -471,6 +560,7 @@ function syncSupabaseSessionFromWebApp(sendResponse) {
               ok: true,
               syncedAt: matchedEntry.syncedAt,
               storageKey: matchedEntry.storageKey,
+              source: scriptResult.source,
             });
           },
         );

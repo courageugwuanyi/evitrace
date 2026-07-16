@@ -11,7 +11,8 @@ import {
   requestPeerFeedback,
   submitPeerFeedback,
 } from "@/lib/api/feedback";
-import { sendNotification } from "@/lib/api/notifications.functions";
+import { notificationContent } from "@/lib/api/notification-copy";
+import { notifyUser } from "@/lib/api/notifications";
 import { getSafeErrorMessage } from "@/lib/safe-error-message";
 import { supabase } from "@/lib/supabase";
 import type { ThreeSixtyFeedback } from "@/lib/database.types";
@@ -253,19 +254,11 @@ export function FeedbackView() {
     setIsSubmittingRequest(true);
     try {
       await requestPeerFeedback(activeUserId, selectedReviewerId, selectedRelationType);
-      try {
-        await sendNotification({
-          data: {
-            userId: selectedReviewerId,
-            type: "feedback",
-            title: "New 360 feedback request",
-            description:
-              "A teammate requested your Start/Stop/Continue feedback. Open Teammate Requests to respond.",
-          },
-        });
-      } catch {
-        // Best-effort only; request should still succeed.
-      }
+      await notifyUser({
+        userId: selectedReviewerId,
+        ...notificationContent.peerFeedbackRequested(),
+        href: "/feedback",
+      });
       setSelectedReviewerId("");
       setSelectedRelationType("peer_engineer");
       toast.success("Review request sent");
@@ -298,6 +291,11 @@ export function FeedbackView() {
         stopText: currentForm.stopText.trim(),
         startText: currentForm.startText.trim(),
         vector: currentForm.vector,
+      });
+      await notifyUser({
+        userId: request.engineer_id,
+        ...notificationContent.peerFeedbackSubmitted(),
+        href: "/feedback",
       });
       toast.success("Evaluation submitted");
       setIncomingRequests((previous) => previous.filter((item) => item.id !== request.id));

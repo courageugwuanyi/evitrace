@@ -28,7 +28,8 @@ import {
 } from "@/lib/api/assessments";
 import { useDashboardStats } from "@/lib/api/dashboard";
 import { getManagerTeamOverview, signOffTransfer } from "@/lib/api/manager-invites.functions";
-import { sendNotification } from "@/lib/api/notifications.functions";
+import { notificationContent } from "@/lib/api/notification-copy";
+import { notifyUser, resolveDirectManagerId } from "@/lib/api/notifications";
 import { getSafeErrorMessage } from "@/lib/safe-error-message";
 import { supabase } from "@/lib/supabase";
 import { formatUtcToLocal, toLocalDateString } from "@/lib/datetime";
@@ -89,6 +90,7 @@ import { SettingsView } from "@/features/home/settings/settings-view";
 import { WorkspaceProvider, useWorkspace } from "@/features/home/context/WorkspaceContext";
 import { type PinnedResourceRow } from "@/features/home/shared/pinned-resource-samples";
 import { isHttpUrl, parsePinnedKnowledgeId } from "@/features/home/shared/pinned-resource-targets";
+import { PinnedResourcesPanel } from "@/features/home/shared/pinned-resources-panel";
 import {
   buildHomeGlobalSearchResults,
   buildPinnedResourceLookups,
@@ -177,9 +179,6 @@ import {
   LayoutDashboard,
   Target,
   Search,
-  Plus,
-  Pin,
-  X,
   TrendingUp,
   Calendar,
   Clock,
@@ -190,7 +189,6 @@ import {
   Filter,
   Info,
   ChevronDown,
-  Link as LinkIcon,
   Paperclip,
   UploadCloud,
   AlignLeft,
@@ -946,36 +944,32 @@ function EvitraceApp({
   }, [managerWorkspaceEnabled, selectedManagedEngineer?.fullName, user?.email, user?.fullName]);
   const notifyManagerAssessmentReady = useCallback(
     async (engineerId: string, engineerName: string) => {
-      const { data: relationships, error: relationshipError } = await (supabase as any)
-        .from("reporting_relationships")
-        .select("manager_id")
-        .eq("engineer_id", engineerId)
-        .eq("relation_type", "direct_manager")
-        .in("status", ["active", "in_handover"])
-        .limit(1);
-
-      if (relationshipError) {
-        console.error(
-          "[assessment-notification] unable to load manager relationship:",
-          relationshipError,
-        );
-        return;
-      }
-
-      const managerId = (relationships as Array<{ manager_id: string }> | null)?.[0]?.manager_id;
+      const managerId = await resolveDirectManagerId(engineerId);
       if (!managerId) return;
 
-      const { success } = await sendNotification({
-        data: {
-          userId: managerId,
-          type: "assessment",
-          title: "Q3 assessment ready for review",
-          description: `${engineerName} has finalized their readiness report and submitted it to your workspace.`,
-        },
+      const { success } = await notifyUser({
+        userId: managerId,
+        ...notificationContent.assessmentSubmitted(engineerName),
+        href: `/team/${engineerId}/report`,
       });
 
       if (!success) {
         console.error("[assessment-notification] failed to send manager notification");
+      }
+    },
+    [],
+  );
+
+  const notifyEngineerAssessmentCalibrated = useCallback(
+    async (engineerId: string) => {
+      const { success } = await notifyUser({
+        userId: engineerId,
+        ...notificationContent.assessmentFinalized(),
+        href: "/report",
+      });
+
+      if (!success) {
+        console.error("[assessment-notification] failed to send engineer notification");
       }
     },
     [],
@@ -1233,122 +1227,22 @@ function EvitraceApp({
               tab === "dashboard" &&
               !isManagerDirectoryView &&
               !(mode === "manager" && !selectedEngineerId) && (
-                <div className="max-w-7xl mx-auto w-full mb-6">
-                  <div className="h-12 px-4 bg-slate-50/80 backdrop-blur-sm border border-slate-200/60 rounded-xl flex items-center justify-between gap-4 shadow-sm">
-                    <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 select-none">
-                      <Pin size={12} className="rotate-45 text-slate-400" />
-                      Pinned
-                    </div>
-                    {visiblePinnedResources.length === 0 ? (
-                      <span className="flex-1 text-xs italic text-slate-400 font-medium">
-                        No resources pinned to this workspace yet.
-                      </span>
-                    ) : (
-                      <div className="flex-1 min-w-0 overflow-hidden">
-                        <div className="flex items-center gap-2 overflow-x-auto overflow-y-hidden whitespace-nowrap pr-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                          {visiblePinnedResources.map((pin) => (
-                            <div
-                              key={pin.id}
-                              role="button"
-                              tabIndex={0}
-                              onClick={() => handlePinnedResourceSelect(pin)}
-                              onKeyDown={(event) => {
-                                if (event.key === "Enter" || event.key === " ") {
-                                  event.preventDefault();
-                                  handlePinnedResourceSelect(pin);
-                                }
-                              }}
-                              className="shrink-0 inline-flex items-center gap-1.5 h-7 pl-2.5 pr-1.5 bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-100 rounded-md text-xs font-medium text-slate-700 shadow-sm transition-all duration-150 ease-in-out"
-                            >
-                              {pin.resource_type === "evidence" ? (
-                                <FileText size={13} className="text-blue-500" />
-                              ) : pin.resource_type === "objective" ? (
-                                <Target size={13} className="text-emerald-500" />
-                              ) : (
-                                <LinkIcon size={13} className="text-slate-400" />
-                              )}
-                              <span
-                                className="max-w-[160px] truncate text-slate-800"
-                                title={pin.title}
-                              >
-                                {pin.title}
-                              </span>
-                              {!pin.isSample && (
-                                <button
-                                  type="button"
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    void handleUnpin(pin.id);
-                                  }}
-                                  className="p-0.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                                >
-                                  <X size={12} />
-                                </button>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    <div className="relative shrink-0">
-                      <button
-                        ref={pinnedQuickAddTriggerRef}
-                        type="button"
-                        onClick={() => setIsPinnedQuickAddOpen((prev) => !prev)}
-                        className="h-7 w-7 rounded-md border border-dashed border-slate-300 hover:border-slate-400 bg-white hover:bg-slate-50 text-slate-500 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-                        aria-label="Add workspace pin"
-                      >
-                        <Plus size={14} />
-                      </button>
-                      {isPinnedQuickAddOpen && (
-                        <div
-                          ref={pinnedQuickAddPopoverRef}
-                          className="absolute right-0 top-9 w-64 bg-white border border-slate-200 rounded-xl p-3 shadow-xl z-50 space-y-2.5 animate-in fade-in slide-in-from-top-1 duration-150"
-                        >
-                          <input
-                            value={newPinnedTitle}
-                            onChange={(event) => setNewPinnedTitle(event.target.value)}
-                            onKeyDown={(event) => {
-                              if (event.key !== "Enter") return;
-                              event.preventDefault();
-                              void handlePinGenericResource();
-                            }}
-                            placeholder="Label"
-                            className="w-full h-8 px-2.5 bg-slate-50 border border-slate-200 rounded-md text-xs text-slate-800 placeholder-slate-400 outline-none focus:border-indigo-500 focus:bg-white transition-all"
-                          />
-                          <input
-                            value={newPinnedUrl}
-                            onChange={(event) => setNewPinnedUrl(event.target.value)}
-                            onKeyDown={(event) => {
-                              if (event.key !== "Enter") return;
-                              event.preventDefault();
-                              void handlePinGenericResource();
-                            }}
-                            placeholder="URL"
-                            className="w-full h-8 px-2.5 bg-slate-50 border border-slate-200 rounded-md text-xs text-slate-800 placeholder-slate-400 outline-none focus:border-indigo-500 focus:bg-white transition-all"
-                          />
-                          <div className="flex justify-end gap-1.5 pt-1">
-                            <button
-                              type="button"
-                              onClick={() => setIsPinnedQuickAddOpen(false)}
-                              className="h-7 px-2.5 rounded-md text-xs font-medium text-slate-500 hover:bg-slate-100"
-                            >
-                              Cancel
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void handlePinGenericResource()}
-                              disabled={isSubmittingPinnedResource}
-                              className="h-7 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-xs font-medium disabled:opacity-60 disabled:cursor-not-allowed"
-                            >
-                              {isSubmittingPinnedResource ? "Anchoring..." : "Anchor to Workspace"}
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
+                <PinnedResourcesPanel
+                  pins={visiblePinnedResources}
+                  isQuickAddOpen={isPinnedQuickAddOpen}
+                  newTitle={newPinnedTitle}
+                  newUrl={newPinnedUrl}
+                  isSubmitting={isSubmittingPinnedResource}
+                  quickAddTriggerRef={pinnedQuickAddTriggerRef}
+                  quickAddPopoverRef={pinnedQuickAddPopoverRef}
+                  onSelect={handlePinnedResourceSelect}
+                  onUnpin={(pinId) => void handleUnpin(pinId)}
+                  onToggleQuickAdd={() => setIsPinnedQuickAddOpen((prev) => !prev)}
+                  onCloseQuickAdd={() => setIsPinnedQuickAddOpen(false)}
+                  onTitleChange={setNewPinnedTitle}
+                  onUrlChange={setNewPinnedUrl}
+                  onSubmitQuickAdd={() => void handlePinGenericResource()}
+                />
               )}
             {!showWorkspaceConnectionFallback && showTeamTransitionCard && selectedEngineerId && (
               <div className="bg-amber-50/50 border border-amber-100 rounded-xl p-5 mb-6 space-y-4">
@@ -2034,6 +1928,8 @@ function EvitraceApp({
                         assessmentOwnerUserId,
                         newAssessment.engineerName?.trim() || reportSubjectEngineerName,
                       );
+                    } else {
+                      void notifyEngineerAssessmentCalibrated(assessmentOwnerUserId);
                     }
                     setReview(session);
                     clearAssessmentWizardDraft();

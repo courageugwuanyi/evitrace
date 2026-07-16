@@ -2,7 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
-import { sendNotification } from "./notifications.functions";
+import { notificationContent } from "./notification-copy";
+import { dispatchNotification } from "./notifications";
 
 const RESOURCE_TYPES = ["evidence", "objective", "generic"] as const;
 
@@ -74,14 +75,13 @@ export const pinResource = createServerFn({ method: "POST" })
     const { error: insertError } = await supabase.from("pinned_resources").insert(payload);
     if (insertError) throw new Error(insertError.message);
 
-    await sendNotification({
-      data: {
+    if (data.notifyUserId !== user.id) {
+      await dispatchNotification(supabase as never, {
         userId: data.notifyUserId,
-        type: "auto_capture",
-        title: "New workspace resource pinned",
-        description: "A critical knowledge asset was anchored to your main dashboard view.",
-      },
-    });
+        ...notificationContent.resourcePinned(data.title),
+        href: "/",
+      });
+    }
 
     return { success: true as const };
   });

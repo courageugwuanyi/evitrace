@@ -643,6 +643,69 @@ export type Database = {
         ]
       }
 
+      // ── notifications ────────────────────────────────────────────────────────
+      notifications: {
+        Row: {
+          id: string
+          user_id: string
+          type:
+            | 'feedback'
+            | 'auto_capture'
+            | 'objective'
+            | 'assessment'
+            | 'team'
+            | 'evidence'
+            | 'business_case'
+          title: string
+          description: string
+          href: string | null
+          is_read: boolean
+          created_at: string | null
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          type:
+            | 'feedback'
+            | 'auto_capture'
+            | 'objective'
+            | 'assessment'
+            | 'team'
+            | 'evidence'
+            | 'business_case'
+          title: string
+          description: string
+          href?: string | null
+          is_read?: boolean
+          created_at?: string | null
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          type?:
+            | 'feedback'
+            | 'auto_capture'
+            | 'objective'
+            | 'assessment'
+            | 'team'
+            | 'evidence'
+            | 'business_case'
+          title?: string
+          description?: string
+          href?: string | null
+          is_read?: boolean
+          created_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'notifications_user_id_fkey'
+            columns: ['user_id']
+            referencedRelation: 'users'
+            referencedColumns: ['id']
+          }
+        ]
+      }
+
       // ── competency_categories ─────────────────────────────────────────────────
       competency_categories: {
         Row: {
@@ -701,7 +764,14 @@ export type Database = {
     }
 
     Enums: {
-      [_ in never]: never
+      notification_event_type:
+        | 'feedback'
+        | 'auto_capture'
+        | 'objective'
+        | 'assessment'
+        | 'team'
+        | 'evidence'
+        | 'business_case'
     }
 
     CompositeTypes: {

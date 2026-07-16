@@ -93,7 +93,7 @@ export function DashboardSamplesSettings({
         />
         <SettingRow
           title="Pinned Resources Samples"
-          desc="Controls sample pinned links and knowledge anchors shown in the dashboard pinned bar."
+          desc="Controls sample pinned links and knowledge anchors shown in the dashboard pinned resources panel."
           right={
             <Toggle
               on={sampleContent.pinnedResources}
