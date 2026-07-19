@@ -57,7 +57,7 @@ The home view surfaces the most important information at a glance:
 Managers can switch into a dedicated workspace and review connected engineers:
 
 - Team directory and manager dashboard with engineer-level summaries
-- **Team Share** — post resources, ideas, team reviews, or feedback notes (optional URL + body); engineers see the shared feed
+- **Team Share** — post resources, ideas, team reviews, or feedback notes (optional URL + body); authors can edit or delete their own posts; engineers see a collapsible feed (hidden when empty) with paginated older updates
 - Scoped profile workspace with evidence, objectives, readiness, knowledge, feedback, and reports
 - One-on-one workspace and business case/calibration surfaces
 - Invite-based engineer-manager linking with secure acceptance flow

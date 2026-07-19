@@ -1,0 +1,22 @@
+---
+description: Always update README for major features, behaviour changes, or DB changes
+alwaysApply: true
+---
+
+# Update README with product and database changes
+
+Always update `README.md` for any major changes, feature addition, change in functionality, or database change.
+
+Include the README update in the same change set as the implementation.
+
+Required when the work:
+
+- Adds or removes a user-facing feature or major UI surface
+- Changes product behaviour or access rules in a meaningful way
+- Adds, renames, drops, or materially alters tables, columns, RLS, SQL helpers, or storage buckets
+- Adds routes, settings areas, integrations, or extension capabilities that belong in product docs
+- Changes setup, env vars, migrations, or developer workflow
+
+When updating, sync the relevant Overview / Features / Database Schema / Project Structure / Getting Started sections, remove stale claims, and keep `src/routes/README.md` aligned if primary routes change.
+
+Skip only for pure refactors, typo/lint-only edits, or tests with no product or database behaviour change.

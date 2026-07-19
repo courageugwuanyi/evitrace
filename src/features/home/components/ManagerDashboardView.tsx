@@ -118,119 +118,113 @@ export function ManagerDashboardView({
         />
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">
-        <div className="xl:col-span-3 space-y-4">
-          <Card className="p-5">
-            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-sm font-bold" style={{ color: C.navy }}>
-                  Direct reports
-                </div>
-                <div className="text-xs mt-0.5" style={{ color: C.subtle }}>
-                  Open a workspace to review evidence, objectives, and readiness.
-                </div>
-              </div>
-              <Badge tone="neutral">{linkedEngineers.length} total</Badge>
+      <Card className="p-5">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-sm font-bold" style={{ color: C.navy }}>
+              Direct reports
             </div>
-
-            <div className="relative mt-4">
-              <Search
-                size={14}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
-                style={{ color: C.subtle }}
-              />
-              <input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search by name or title"
-                className="h-9 w-full rounded-md border bg-white pl-9 pr-3 text-sm outline-none focus:ring-2"
-                style={{ borderColor: C.border, color: C.navy }}
-              />
+            <div className="text-xs mt-0.5" style={{ color: C.subtle }}>
+              Open a workspace to review evidence, objectives, and readiness.
             </div>
+          </div>
+          <Badge tone="neutral">{linkedEngineers.length} total</Badge>
+        </div>
 
-            {linkedEngineers.length === 0 ? (
-              <div className="py-10 text-center space-y-2">
-                <Users size={28} className="mx-auto" style={{ color: C.subtle }} />
-                <p className="text-sm font-semibold" style={{ color: C.navy }}>
-                  No engineers linked yet
-                </p>
-                <p className="text-xs max-w-sm mx-auto" style={{ color: C.subtle }}>
-                  Ask a report to send you a manager invite link from their Settings Team page.
-                </p>
-              </div>
-            ) : isLoading ? (
-              <div className="py-10 text-center text-sm" style={{ color: C.subtle }}>
-                Loading team overview...
-              </div>
-            ) : isError ? (
-              <div className="py-10 text-center text-sm" style={{ color: C.subtle }}>
-                Team connection is active, but detailed metrics are still syncing.
-              </div>
-            ) : filteredRows.length === 0 ? (
-              <div className="py-10 text-center text-sm" style={{ color: C.subtle }}>
-                No matching reports for that search.
-              </div>
-            ) : (
-              <ul className="mt-4 divide-y" style={{ borderColor: C.border }}>
-                {filteredRows.map((engineer) => {
-                  const resolved = overviewById.get(engineer.engineerId) ?? engineer;
-                  const status = deriveEngineerStatus(resolved);
-                  const initials = getWorkspaceMemberInitials(resolved.fullName);
-                  return (
-                    <li key={resolved.engineerId}>
-                      <button
-                        type="button"
-                        onClick={() => onInspectEngineer(resolved.engineerId)}
-                        className="w-full flex items-center gap-3 py-3 px-1 text-left rounded hover:bg-[#F4F5F7] transition-colors"
+        <div className="relative mt-4">
+          <Search
+            size={14}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+            style={{ color: C.subtle }}
+          />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search by name or title"
+            className="h-9 w-full rounded-md border bg-white pl-9 pr-3 text-sm outline-none focus:ring-2"
+            style={{ borderColor: C.border, color: C.navy }}
+          />
+        </div>
+
+        {linkedEngineers.length === 0 ? (
+          <div className="py-8 text-center space-y-2">
+            <Users size={28} className="mx-auto" style={{ color: C.subtle }} />
+            <p className="text-sm font-semibold" style={{ color: C.navy }}>
+              No engineers linked yet
+            </p>
+            <p className="text-xs max-w-sm mx-auto" style={{ color: C.subtle }}>
+              Ask a report to send you a manager invite link from their Settings Team page.
+            </p>
+          </div>
+        ) : isLoading ? (
+          <div className="py-8 text-center text-sm" style={{ color: C.subtle }}>
+            Loading team overview...
+          </div>
+        ) : isError ? (
+          <div className="py-8 text-center text-sm" style={{ color: C.subtle }}>
+            Team connection is active, but detailed metrics are still syncing.
+          </div>
+        ) : filteredRows.length === 0 ? (
+          <div className="py-8 text-center text-sm" style={{ color: C.subtle }}>
+            No matching reports for that search.
+          </div>
+        ) : (
+          <ul className="mt-3 divide-y" style={{ borderColor: C.border }}>
+            {filteredRows.map((engineer) => {
+              const resolved = overviewById.get(engineer.engineerId) ?? engineer;
+              const status = deriveEngineerStatus(resolved);
+              const initials = getWorkspaceMemberInitials(resolved.fullName);
+              return (
+                <li key={resolved.engineerId}>
+                  <button
+                    type="button"
+                    onClick={() => onInspectEngineer(resolved.engineerId)}
+                    className="w-full flex items-center gap-3 py-3 px-1 text-left rounded hover:bg-[#F4F5F7] transition-colors"
+                  >
+                    {resolved.avatarUrl ? (
+                      <img
+                        src={resolved.avatarUrl}
+                        alt=""
+                        className="w-9 h-9 rounded-full object-cover shrink-0 border"
+                        style={{ borderColor: C.border }}
+                      />
+                    ) : (
+                      <div
+                        className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
+                        style={{ background: C.primarySoft, color: C.primary }}
                       >
-                        {resolved.avatarUrl ? (
-                          <img
-                            src={resolved.avatarUrl}
-                            alt=""
-                            className="w-9 h-9 rounded-full object-cover shrink-0 border"
-                            style={{ borderColor: C.border }}
-                          />
-                        ) : (
-                          <div
-                            className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
-                            style={{ background: C.primarySoft, color: C.primary }}
-                          >
-                            {initials}
-                          </div>
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="text-sm font-semibold truncate" style={{ color: C.navy }}>
-                              {resolved.fullName}
-                            </span>
-                            <Badge tone={status.tone}>{status.label}</Badge>
-                          </div>
-                          <div className="mt-0.5 text-xs truncate" style={{ color: C.subtle }}>
-                            {resolved.currentTitle?.trim() || "Software Engineer"}
-                            {" · "}
-                            {formatWorkspaceActivityStatus(resolved.lastActivityAt)}
-                          </div>
-                        </div>
-                        <span
-                          className="inline-flex items-center gap-1 text-xs font-semibold shrink-0"
-                          style={{ color: C.primary }}
-                        >
-                          Open workspace
-                          <ArrowRight size={14} />
+                        {initials}
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-sm font-semibold truncate" style={{ color: C.navy }}>
+                          {resolved.fullName}
                         </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </Card>
-        </div>
+                        <Badge tone={status.tone}>{status.label}</Badge>
+                      </div>
+                      <div className="mt-0.5 text-xs truncate" style={{ color: C.subtle }}>
+                        {resolved.currentTitle?.trim() || "Software Engineer"}
+                        {" · "}
+                        {formatWorkspaceActivityStatus(resolved.lastActivityAt)}
+                      </div>
+                    </div>
+                    <span
+                      className="inline-flex items-center gap-1 text-xs font-semibold shrink-0"
+                      style={{ color: C.primary }}
+                    >
+                      Open workspace
+                      <ArrowRight size={14} />
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Card>
 
-        <div className="xl:col-span-2">
-          <TeamSharePanel mode="manager" reportEngineerIds={reportEngineerIds} />
-        </div>
-      </div>
+      <TeamSharePanel mode="manager" reportEngineerIds={reportEngineerIds} />
     </div>
   );
 }

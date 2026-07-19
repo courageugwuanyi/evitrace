@@ -1440,8 +1440,7 @@ function EvitraceApp({
                       transition={{ duration: 0.18 }}
                     >
                       {!isManagerScopedToEngineer && tab === "dashboard" && (
-                        <div className="space-y-6">
-                          <TeamSharePanel mode="engineer" />
+                        <div className="space-y-4">
                           <DashboardView
                             workspaceUserId={selectedEngineerId ?? userId}
                             inbox={contextInbox}
@@ -1457,6 +1456,7 @@ function EvitraceApp({
                               void navigate({ to: getTabPathForCurrentScope("evidence") });
                             }}
                           />
+                          <TeamSharePanel mode="engineer" />
                         </div>
                       )}
                       {tab === "readiness" && (
