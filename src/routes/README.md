@@ -19,3 +19,5 @@ is `src/routes/__root.tsx`.
 | `__root.tsx` | app shell — wraps every page; preserve `<Outlet />` |
 
 `routeTree.gen.ts` is auto-generated. Don't edit it by hand.
+
+App tabs live as top-level route files (`evidence.tsx`, `readiness.tsx`, `knowledge.tsx`, …). Legacy `/radar` redirects to `/readiness`.

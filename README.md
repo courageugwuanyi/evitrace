@@ -28,9 +28,11 @@ Evitrace helps engineering teams systematically capture evidence, track SMART ob
 Evitrace replaces spreadsheets, scattered notes, and memory-reliant promotion conversations. It gives engineers and managers a structured system to:
 
 - Log evidence from real work across tools like GitHub, Jira, Slack, and Confluence
-- Define and track SMART objectives with measurable success criteria
-- Run structured 360° promotion reviews with your manager
-- Visualise your readiness across competency dimensions with a radar chart
+- Define and track SMART objectives with measurable success criteria and private supporting artifacts
+- Capture knowledge (challenge → lesson → references) alongside evidence
+- Request structured 360° feedback from managers and same-manager peers
+- Visualise promotion readiness across competency dimensions with a radar chart
+- Share team updates (resources, ideas, reviews, feedback) from the manager workspace
 - Manage approvals, manager workspaces, and invite-based reporting lines in-app
 
 The app is built with a Supabase backend (Postgres + Auth + Storage), TanStack Start (React 19 + Vite), and TanStack Query for server-state management. Access control is enforced through Row Level Security (RLS), role helpers, and reporting-relationship policies.
@@ -55,9 +57,11 @@ The home view surfaces the most important information at a glance:
 Managers can switch into a dedicated workspace and review connected engineers:
 
 - Team directory and manager dashboard with engineer-level summaries
-- Scoped profile workspace with evidence, objectives, radar, and reports
+- **Team Share** — post resources, ideas, team reviews, or feedback notes (optional URL + body); engineers see the shared feed
+- Scoped profile workspace with evidence, objectives, readiness, knowledge, feedback, and reports
 - One-on-one workspace and business case/calibration surfaces
 - Invite-based engineer-manager linking with secure acceptance flow
+- Workspace-scoped pinned resources for quick access to key evidence, objectives, knowledge, and reports
 
 ### Evidence Log
 
@@ -77,11 +81,21 @@ SMART objective tracking with a Kanban-style board:
 - Move objectives through **Pending Approval → In Progress → Completed**
 - Completing an objective automatically creates a linked evidence entry
 - Define success criteria across three dimensions: Learn, Demonstrate, and Share
+- Attach supporting **artifacts** (PDF, images, docs, and similar) stored in a private Supabase Storage bucket (`objective-artifacts`), opened via short-lived signed URLs — not public links
 - Archive, restore, or delete objectives as needed
 
-### Promotion Readiness Radar
+### Knowledge Hub
 
-A visual radar chart that maps your current scores across competency categories and shows the gap to your target level:
+A dedicated place to capture what you learned and how you solved hard problems:
+
+- Log challenge → lesson pairs with optional reference links (embed or link display)
+- Pin knowledge items into the workspace pinned-resources panel
+- Sample knowledge anchors can be shown or dismissed via dashboard sample-content settings
+- Extension capture can save into the Knowledge Log without leaving your current context
+
+### Promotion Readiness
+
+The **Promotion Readiness** tab (`/readiness`; legacy `/radar` redirects here) maps your current scores across competency categories and shows the gap to your target level:
 
 - Driven by finalised assessment data — no manual radar input required
 - Fully reactive to the currently active competency framework (no hardcoded category schema)
@@ -100,7 +114,7 @@ A step-by-step promotion review tool:
 - Attach supporting evidence entries to each question
 - Rollover prior scores from the latest completed assessment to seed new cycles
 - Finalize the session to persist a full assessment snapshot
-- Assessment data feeds directly into the radar and report views
+- Assessment data feeds directly into the readiness and report views
 
 ### Reviews & Reports
 
@@ -113,22 +127,24 @@ A record of all past promotion review sessions:
 
 ### 360° Feedback
 
-Log and manage feedback from peers, managers, and stakeholders:
+Request and respond to structured peer feedback with execution-vector scoring:
 
-- Add feedback requests (Manager Requested, Ad-hoc, Peer Review)
-- Filter entries by type
-- Anonymous feedback entries supported
+- Request feedback from eligible teammates only: your direct manager, engineers you manage, and peer engineers who share the same active/in-handover direct manager (`is_feedback_teammate`)
+- Capture continue / stop / start guidance plus an execution vector (below / meeting / above level)
+- Insights unlock after an anonymity threshold so individual peer responses stay protected
+- Track outgoing requests and incoming responses from one Feedback workspace
 
 ### Settings
 
 Full control over your profile and the app's behaviour:
 
-- **Profile** — name, email, current level, target level, job title
-- **Team** — manager, manager email, skip-level contact
+- **Profile** — name, email, current level, target level, job title, password/security
+- **Team** — manager relationships and invite flows
 - **Avatar** — upload a profile photo (stored in Supabase Storage)
 - **Notifications** — configure daily reminders, manager approval alerts, weekly digest, browser push, and IANA-based reminder timezone
-- **Integrations** — toggle per-source auto-capture (Jira, GitHub, Bitbucket, Slack, Teams, Confluence, Notion)
-- **Framework** — select an active built-in/custom template and import your own framework JSON
+- **Extension** — reminder preferences plus per-source auto-capture toggles (Jira, GitHub, Bitbucket, Slack, Teams, Confluence, Notion)
+- **Framework** — select an active built-in/custom template; import competency matrices as JSON or category CSV; export templates for editing
+- **Dashboard** — toggle sample pinned resources and knowledge anchors used for empty-state onboarding
 - Active framework changes update `profiles.active_framework_id` and propagate through shared app context/query state
 
 ### Manager Invites and Access Control
@@ -138,6 +154,8 @@ Evitrace includes manager invitation and relationship controls backed by SQL fun
 - Single-use invite hashes for linking engineers and direct managers
 - Idempotent invite acceptance and relationship cleanup protections
 - Manager-side visibility into connected engineer profiles
+- Same-manager peer cohort for 360 feedback eligibility (SQL helper + app-side mirroring)
+- Private objective-artifact storage with owner/manager read policies
 - Guardrails for manager actions over engineer assessments/objectives
 
 ### Extension Preview
@@ -225,7 +243,7 @@ supabase start
 supabase db reset
 ```
 
-The migrations in `supabase/migrations/` create all tables, indexes, RLS policies, and a shared trigger function. A dev seed file (`009_seed_dev.sql`) is included and guarded to only run against non-production databases.
+The migrations in `supabase/migrations/` create all tables, indexes, RLS policies, storage buckets, and shared SQL helpers. A dev seed migration (`20260620031501_seed_dev.sql`) is included and guarded to only run against non-production databases.
 
 After applying migrations, regenerate the TypeScript types:
 
@@ -260,52 +278,64 @@ bun run test         # Run tests (Vitest)
 ```
 src/
 ├── context/
-│   └── FrameworkContext.tsx # Active framework provider + normalization hooks
+│   └── FrameworkContext.tsx           # Active framework provider + normalization hooks
 ├── features/home/
 │   ├── context/WorkspaceContext.tsx   # Manager/engineer workspace scope
-│   ├── components/ManagerDashboardView.tsx
-│   ├── components/OneOnOneWorkspace.tsx
-│   ├── components/BusinessCaseTab.tsx
-│   ├── components/CalibrationScoreCard.tsx
+│   ├── components/
+│   │   ├── ManagerDashboardView.tsx
+│   │   ├── TeamSharePanel.tsx         # Manager Team Share feed + composer
+│   │   ├── OneOnOneWorkspace.tsx
+│   │   ├── BusinessCaseTab.tsx
+│   │   └── CalibrationScoreCard.tsx
+│   ├── knowledge/                     # Knowledge hub domain + view
+│   ├── settings/                      # Profile, team, framework (CSV/JSON), etc.
+│   ├── views/                         # Dashboard, evidence, objectives, readiness, feedback, report
 │   └── shell/home-route-app.tsx       # Main application shell + view orchestration
 ├── lib/
-│   ├── supabase.ts          # Supabase client singleton
-│   ├── database.types.ts    # Generated DB types (do not edit manually)
-│   ├── auth.tsx             # AuthContext, AuthProvider, useAuth hook
+│   ├── supabase.ts                    # Supabase client singleton
+│   ├── database.types.ts              # Generated DB types (do not edit manually)
+│   ├── auth.tsx                       # AuthContext, AuthProvider, useAuth hook
 │   └── api/
-│       ├── mappers.ts       # DB row ↔ UI type converters (pure functions)
-│       ├── evidence.ts      # Evidence query and mutation hooks
-│       ├── inbox.ts         # Inbox query and mutation hooks
-│       ├── objectives.ts    # Objectives query and mutation hooks
-│       ├── assessments.ts   # Assessments query and mutation hooks
-│       ├── feedback.ts      # Feedback query and mutation hooks
-│       ├── profile.ts       # Profile query and mutation hooks
-│       ├── settings.ts      # Settings query and mutation hooks
-│       ├── frameworks.ts    # Framework query and mutation hooks
-│       └── dashboard.ts     # Aggregated dashboard stats hook
+│       ├── mappers.ts                 # DB row ↔ UI type converters (pure functions)
+│       ├── evidence.ts
+│       ├── inbox.ts
+│       ├── objectives.ts
+│       ├── objective-artifacts.ts     # Private artifact upload + signed-URL open
+│       ├── assessments.ts
+│       ├── feedback.ts
+│       ├── feedback-teammates.ts      # Same-manager peer eligibility helpers
+│       ├── team-shared-resources.ts   # Team Share CRUD
+│       ├── profile.ts
+│       ├── settings.ts
+│       ├── frameworks.ts
+│       └── dashboard.ts
 ├── components/
-│   ├── ExtensionPopup.tsx   # Standalone extension preview component
-│   └── ui/                  # shadcn/ui base components
-├── popup.tsx                # Extension popup entry (Auth + Query + Framework providers)
+│   ├── ExtensionPopup.tsx             # Standalone extension preview component
+│   └── ui/                            # shadcn/ui base components
+├── popup.tsx                          # Extension popup entry (Auth + Query + Framework providers)
 ├── routes/
-│   ├── __root.tsx           # App shell, QueryClientProvider
-│   ├── index.tsx            # Home route
-│   ├── invite.tsx           # Manager invite acceptance flow
-│   └── *.tsx                # Tab and settings routes
-├── background.ts            # Extension background worker source (TS)
+│   ├── __root.tsx                     # App shell, QueryClientProvider
+│   ├── index.tsx                      # Home route
+│   ├── readiness.tsx                  # Promotion Readiness tab
+│   ├── radar.tsx                      # Legacy redirect → /readiness
+│   ├── invite.tsx                     # Manager invite acceptance flow
+│   ├── knowledge.tsx / feedback.tsx / …
+│   └── team.$engineerId.$tab.tsx      # Manager-scoped engineer workspace
+├── background.ts                      # Extension background worker source (TS)
 public/
-├── manifest.json            # Extension Manifest V3 definition
-├── background.js            # Built/served extension service worker entry
-└── content.js               # Web app auth/session bridge content script
+├── manifest.json                      # Extension Manifest V3 definition
+├── background.js                      # Built/served extension service worker entry
+└── content.js                         # Web app auth/session bridge content script
 supabase/
-└── migrations/              # Numbered SQL migration files
+├── migrations/                        # Timestamped SQL migration files
+└── snippets/                          # Security/regression SQL helpers
 ```
 
 ---
 
 ## Database Schema
 
-The schema mirrors the app's domain model exactly. Every table is user-scoped via `user_id` with Row Level Security enforced at the database level.
+The schema mirrors the app's domain model. Most tables are user-scoped via `user_id` (or authorship columns) with Row Level Security enforced at the database level.
 
 
 | Table | Purpose |
@@ -314,7 +344,7 @@ The schema mirrors the app's domain model exactly. Every table is user-scoped vi
 | `user_settings` | Notification and integration preferences (JSONB) |
 | `evidence` | Evidence records with competency, status, and archive state |
 | `inbox_events` | Auto-captured integration events pending triage |
-| `objectives` | SMART objectives with success criteria (JSONB) |
+| `objectives` | SMART objectives with success criteria (JSONB; may reference private artifact storage paths) |
 | `assessments` | Finalized assessment snapshots and 1:1 topics |
 | `assessment_categories` | Per-category assessment rollups |
 | `assessment_questions` | Per-question scores, rationale, and linked evidence |
@@ -322,11 +352,20 @@ The schema mirrors the app's domain model exactly. Every table is user-scoped vi
 | `knowledge_items` | Structured knowledge-capture entries |
 | `manager_invites` | Invite tokens and manager-connection state |
 | `reporting_relationships` | Engineer↔manager relationship graph |
-| `pinned_resources` | Workspace-pinned evidence/objective/knowledge links |
+| `team_shared_resources` | Manager Team Share posts (`kind`: resource / idea / review / feedback; optional `url_context` + `body`) |
+| `pinned_resources` | Workspace-pinned evidence/objective/knowledge/report links |
 | `notifications` | In-app notification records |
 | `competency_frameworks` | Built-in and custom competency framework definitions |
 | `competency_categories` | Framework category/question definitions |
 
+**Storage buckets**
+
+| Bucket | Purpose |
+| --- | --- |
+| `avatars` | Profile photos |
+| `objective-artifacts` | Private objective attachments (owner upload; owner/manager read via RLS; app opens files with signed URLs) |
+
+Key SQL helpers include `is_feedback_teammate(target_user_id)` (manager + same-manager peer eligibility) and `ensure_objective_artifacts_bucket()`.
 
 ---
 
