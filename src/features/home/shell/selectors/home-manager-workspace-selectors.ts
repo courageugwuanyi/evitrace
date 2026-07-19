@@ -1,11 +1,16 @@
 import type { Tab } from "@/features/home/shared/navigation";
 
+type ManagerRole = "manager" | "skip_level" | "both";
+
 type ManagedEngineerLike = {
   id: string;
-  currentUserRole?: string | null;
+  currentUserRole?: ManagerRole | string | null;
   status?: string | null;
   isOutgoingDirectManagerInHandover?: boolean | null;
 };
+
+const isManagerRole = (value: string | null | undefined): value is ManagerRole =>
+  value === "manager" || value === "skip_level" || value === "both";
 
 export function deriveHomeWorkspaceScope(args: {
   activeView: string;
@@ -42,10 +47,11 @@ export function getSelectedEngineerRole(args: {
   selectedEngineerId: string | null;
   isManagerWorkspace: boolean;
   managedEngineers: ManagedEngineerLike[];
-}): string | null {
+}): ManagerRole | null {
   if (!args.selectedEngineerId || !args.isManagerWorkspace) return null;
   const selected = args.managedEngineers.find((engineer) => engineer.id === args.selectedEngineerId);
-  return selected?.currentUserRole ?? null;
+  const role = selected?.currentUserRole ?? null;
+  return isManagerRole(role) ? role : null;
 }
 
 export function shouldShowTeamTransitionCard(args: {

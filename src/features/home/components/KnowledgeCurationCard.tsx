@@ -24,20 +24,24 @@ export function KnowledgeCurationCard({ onSaveRefresh }: KnowledgeCurationCardPr
       const {
         data: { user },
       } = await supabase.auth.getUser();
+      if (!user?.id) throw new Error("No active session found.");
 
-      const { error: privateInsertError } = await supabase.from("manager_knowledge_base").insert({
-        manager_id: user?.id,
-        title: title.trim(),
-        content: content.trim(),
-        category: "coaching_playbook",
-      });
+      const { error: privateInsertError } = await (supabase as any)
+        .from("manager_knowledge_base")
+        .insert({
+          manager_id: user.id,
+          title: title.trim(),
+          content: content.trim(),
+          category: "coaching_playbook",
+        });
       if (privateInsertError) throw privateInsertError;
 
       if (shareToTeam) {
         const { error: sharedInsertError } = await supabase.from("team_shared_resources").insert({
-          author_id: user?.id,
+          author_id: user.id,
           title: `[Shared Resource] ${title.trim()}`,
           url_context: content.trim(),
+          kind: "resource",
         });
         if (sharedInsertError) throw sharedInsertError;
       }

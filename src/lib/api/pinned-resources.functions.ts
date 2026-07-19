@@ -53,7 +53,7 @@ export const pinResource = createServerFn({ method: "POST" })
       token: z.string().min(1),
       workspaceId: z.string().uuid(),
       title: z.string().trim().min(1),
-      url: z.string().url().optional(),
+      url: z.string().min(1).optional(),
       resourceType: z.enum(RESOURCE_TYPES),
       evidenceId: z.string().uuid().optional(),
       objectiveId: z.string().uuid().optional(),

@@ -25,6 +25,13 @@ import {
   Wrench,
   X,
 } from "lucide-react";
+import { toast } from "sonner";
+import { getSafeErrorMessage } from "@/lib/safe-error-message";
+import {
+  openObjectiveArtifactUrl,
+  uploadObjectiveArtifact,
+} from "@/lib/api/objective-artifacts";
+import { useAuth } from "@/lib/auth";
 import {
   Badge,
   C,
@@ -35,7 +42,7 @@ import {
   Select,
 } from "@/features/home/shared/ui-kit";
 import { Backdrop, ConfirmDialog, Textarea } from "@/features/home/shared/overlays";
-import { type Objective, type SuccessCriterion } from "@/features/home/shared/models";
+import { type Objective, type SuccessCriterion, getCriterionEvidenceLinks, withCriterionEvidenceLinks } from "@/features/home/shared/models";
 import {
   COMPETENCY_DESC,
   resolveCategoryFromFramework,
@@ -77,13 +84,13 @@ export function CreateObjectiveModal({
   const [r, setR] = useState("");
   const [timeboundDate, setTimeboundDate] = useState("");
   const [learn, setLearn] = useState<SuccessCriterion[]>([
-    { criteria: "", evidence: "", attachments: [] },
+    { criteria: "", evidence: "", evidenceLinks: [], attachments: [] },
   ]);
   const [demonstrate, setDemonstrate] = useState<SuccessCriterion[]>([
-    { criteria: "", evidence: "", attachments: [] },
+    { criteria: "", evidence: "", evidenceLinks: [], attachments: [] },
   ]);
   const [share, setShare] = useState<SuccessCriterion[]>([
-    { criteria: "", evidence: "", attachments: [] },
+    { criteria: "", evidence: "", evidenceLinks: [], attachments: [] },
   ]);
 
   function onCatChange(v: string) {
@@ -437,6 +444,18 @@ function SmartField({
   );
 }
 
+function formatEvidenceLinkLabel(url: string): string {
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.replace(/^www\./i, "");
+    const path = parsed.pathname === "/" ? "" : parsed.pathname.replace(/\/$/, "");
+    const label = `${host}${path}${parsed.search ? "…" : ""}`;
+    return label.length > 48 ? `${label.slice(0, 45)}…` : label;
+  } catch {
+    return url.length > 48 ? `${url.slice(0, 45)}…` : url;
+  }
+}
+
 function CriteriaSection({
   title,
   icon: Icon,
@@ -446,6 +465,9 @@ function CriteriaSection({
   rows,
   onChange,
   criteriaPlaceholder,
+  objectiveId,
+  userId,
+  allowUploads = false,
 }: {
   title: string;
   icon: React.ComponentType<{ size?: number; style?: React.CSSProperties }>;
@@ -455,11 +477,63 @@ function CriteriaSection({
   rows: SuccessCriterion[];
   onChange: (rows: SuccessCriterion[]) => void;
   criteriaPlaceholder: string;
+  objectiveId?: string;
+  userId?: string;
+  allowUploads?: boolean;
 }) {
+  const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
+  const [linkDrafts, setLinkDrafts] = useState<Record<number, string>>({});
   const update = (i: number, patch: Partial<SuccessCriterion>) =>
     onChange(rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
   const remove = (i: number) => onChange(rows.filter((_, idx) => idx !== i));
-  const add = () => onChange([...rows, { criteria: "", evidence: "", attachments: [] }]);
+  const add = () =>
+    onChange([...rows, { criteria: "", evidence: "", evidenceLinks: [], attachments: [] }]);
+
+  const addLink = (rowIndex: number) => {
+    const draft = (linkDrafts[rowIndex] ?? "").trim();
+    if (!draft) return;
+    if (!/^https?:\/\/\S+\.\S+/i.test(draft)) {
+      toast.error("Enter a valid URL starting with http:// or https://");
+      return;
+    }
+    const current = rows[rowIndex];
+    if (!current) return;
+    const nextLinks = [...getCriterionEvidenceLinks(current), draft];
+    update(rowIndex, withCriterionEvidenceLinks(current, nextLinks));
+    setLinkDrafts((prev) => ({ ...prev, [rowIndex]: "" }));
+  };
+
+  const removeLink = (rowIndex: number, linkToRemove: string) => {
+    const current = rows[rowIndex];
+    if (!current) return;
+    const nextLinks = getCriterionEvidenceLinks(current).filter((link) => link !== linkToRemove);
+    update(rowIndex, withCriterionEvidenceLinks(current, nextLinks));
+  };
+
+  const removeAttachment = (rowIndex: number, urlToRemove: string) => {
+    const current = rows[rowIndex];
+    if (!current) return;
+    update(rowIndex, {
+      attachments: (current.attachments ?? []).filter((item) => item.url !== urlToRemove),
+    });
+  };
+
+  const handleAttach = async (rowIndex: number, file: File | undefined) => {
+    if (!file || !allowUploads || !userId || !objectiveId) return;
+    setUploadingIndex(rowIndex);
+    try {
+      const uploaded = await uploadObjectiveArtifact({ userId, objectiveId, file });
+      const current = rows[rowIndex];
+      update(rowIndex, {
+        attachments: [...(current?.attachments ?? []), uploaded],
+      });
+      toast.success("Attachment uploaded.");
+    } catch (error) {
+      toast.error(getSafeErrorMessage(error, "Unable to upload attachment."));
+    } finally {
+      setUploadingIndex(null);
+    }
+  };
 
   return (
     <div>
@@ -477,37 +551,186 @@ function CriteriaSection({
         </GhostBtn>
       </div>
       <div className="space-y-3">
-        {rows.map((row, i) => (
-          <div
-            key={i}
-            className="p-3 rounded border space-y-2"
-            style={{ borderColor: C.border, background: "#FAFBFC" }}
-          >
-            <div className="flex items-start gap-2">
-              <div className="flex-1 space-y-2">
-                <Input
-                  value={row.criteria}
-                  onChange={(e) => update(i, { criteria: e.target.value })}
-                  placeholder={criteriaPlaceholder}
-                />
-                <Input
-                  value={row.evidence}
-                  onChange={(e) => update(i, { evidence: e.target.value })}
-                  placeholder={`${evidenceLabel}: ${evidencePlaceholder}`}
-                  icon={<LinkIcon size={12} />}
-                />
+        {rows.map((row, i) => {
+          const links = getCriterionEvidenceLinks(row);
+          return (
+            <div
+              key={i}
+              className="p-3 rounded border space-y-2"
+              style={{ borderColor: C.border, background: "#FAFBFC" }}
+            >
+              <div className="flex items-start gap-2">
+                <div className="flex-1 space-y-2 min-w-0">
+                  <Input
+                    value={row.criteria}
+                    onChange={(e) => update(i, { criteria: e.target.value })}
+                    placeholder={criteriaPlaceholder}
+                  />
+
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-[11px] font-semibold" style={{ color: C.subtle }}>
+                        {evidenceLabel} links
+                      </div>
+                      {links.length > 0 && (
+                        <div className="text-[10px] font-medium" style={{ color: C.subtle }}>
+                          {links.length} added
+                        </div>
+                      )}
+                    </div>
+
+                    {links.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {links.map((link) => (
+                          <span
+                            key={`${i}-${link}`}
+                            className="inline-flex max-w-full items-center gap-1.5 rounded border px-2 py-1 text-[11px] font-medium"
+                            style={{
+                              borderColor: "#B3D4FF",
+                              background: "#DEEBFF",
+                              color: C.primary,
+                            }}
+                          >
+                            <a
+                              href={link}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex min-w-0 items-center gap-1.5 hover:underline"
+                              title={link}
+                            >
+                              <ExternalLink size={11} className="shrink-0" />
+                              <span className="truncate max-w-[220px]">
+                                {formatEvidenceLinkLabel(link)}
+                              </span>
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => removeLink(i, link)}
+                              className="rounded p-0.5 hover:bg-[#B3D4FF] shrink-0"
+                              aria-label={`Remove link ${link}`}
+                            >
+                              <X size={11} />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    <div
+                      className="flex items-stretch rounded border overflow-hidden bg-white transition-[border-color,box-shadow] focus-within:border-[#0052CC] focus-within:shadow-[0_0_0_1px_#0052CC]"
+                      style={{ borderColor: C.border }}
+                    >
+                      <div className="relative flex-1 min-w-0">
+                        <span
+                          className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                          style={{ color: C.subtle }}
+                        >
+                          <LinkIcon size={13} />
+                        </span>
+                        <input
+                          value={linkDrafts[i] ?? ""}
+                          onChange={(e) =>
+                            setLinkDrafts((prev) => ({ ...prev, [i]: e.target.value }))
+                          }
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter") {
+                              event.preventDefault();
+                              addLink(i);
+                            }
+                          }}
+                          placeholder={evidencePlaceholder}
+                          className="h-9 w-full pl-8 pr-3 text-sm bg-transparent outline-none"
+                          style={{ color: C.navy }}
+                          aria-label={`Add ${evidenceLabel.toLowerCase()} link`}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => addLink(i)}
+                        disabled={!(linkDrafts[i] ?? "").trim()}
+                        className="inline-flex items-center gap-1.5 px-3 text-xs font-semibold border-l shrink-0 transition-colors disabled:opacity-45 disabled:cursor-not-allowed enabled:hover:bg-[#DEEBFF]"
+                        style={{
+                          borderColor: C.border,
+                          color: C.primary,
+                          background: "#F4F5F7",
+                        }}
+                      >
+                        <Plus size={12} />
+                        Add link
+                      </button>
+                    </div>
+                  </div>
+
+                  {allowUploads && userId && objectiveId && (
+                    <div className="space-y-1.5">
+                      <div className="text-[11px] font-semibold" style={{ color: C.subtle }}>
+                        File attachments
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label
+                          className="inline-flex items-center gap-1.5 rounded border px-2 py-1 text-[11px] font-semibold cursor-pointer hover:bg-[#DEEBFF]"
+                          style={{ borderColor: "#B3D4FF", color: C.primary }}
+                        >
+                          <Paperclip size={12} />
+                          {uploadingIndex === i ? "Uploading..." : "Attach file"}
+                          <input
+                            type="file"
+                            className="hidden"
+                            disabled={uploadingIndex === i}
+                            onChange={(event) => {
+                              const file = event.target.files?.[0];
+                              void handleAttach(i, file);
+                              event.target.value = "";
+                            }}
+                          />
+                        </label>
+                        {(row.attachments ?? []).map((attachment, attachmentIndex) => (
+                          <span
+                            key={`${attachment.url}-${attachmentIndex}`}
+                            className="inline-flex max-w-[200px] items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-semibold"
+                            style={{ borderColor: C.border, color: C.navy, background: "#FFFFFF" }}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void openObjectiveArtifactUrl(attachment.url).catch((error) => {
+                                  toast.error(
+                                    getSafeErrorMessage(error, "Unable to open attachment."),
+                                  );
+                                });
+                              }}
+                              className="inline-flex min-w-0 items-center gap-1 truncate hover:underline"
+                              title={attachment.label}
+                            >
+                              <ExternalLink size={10} />
+                              <span className="truncate">{attachment.label}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeAttachment(i, attachment.url)}
+                              className="rounded p-0.5 hover:bg-[#F4F5F7]"
+                              aria-label={`Remove attachment ${attachment.label}`}
+                            >
+                              <X size={10} />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+                <button
+                  onClick={() => remove(i)}
+                  className="p-1.5 rounded hover:bg-[#FFEBE6]"
+                  style={{ color: C.red }}
+                  title="Remove row"
+                >
+                  <Trash2 size={14} />
+                </button>
               </div>
-              <button
-                onClick={() => remove(i)}
-                className="p-1.5 rounded hover:bg-[#FFEBE6]"
-                style={{ color: C.red }}
-                title="Remove row"
-              >
-                <Trash2 size={14} />
-              </button>
             </div>
-          </div>
-        ))}
+          );
+        })}
         {rows.length === 0 && (
           <div
             className="text-xs px-3 py-4 rounded border border-dashed text-center"
@@ -542,6 +765,9 @@ export function ObjectiveSlideover({
   onChangeStatus: (o: Objective, next: Objective["status"]) => void;
   onArchive: (o: Objective) => void;
 }) {
+  const { userId } = useAuth();
+  const uploadUserId = userId ?? "";
+  const [isUploadingArtifact, setIsUploadingArtifact] = useState(false);
   const categoryMap = useMemo(
     () => resolveFrameworkCategoryMap(frameworkMatrix),
     [frameworkMatrix],
@@ -572,12 +798,23 @@ export function ObjectiveSlideover({
   const [criteria, setCriteria] = useState(
     objective.successCriteria ?? { learn: [], demonstrate: [], share: [] },
   );
-  const isTodo = objective.status === "Pending Approval";
+  const isEditableStatus =
+    objective.status === "Pending Approval" || objective.status === "In Progress";
   const locked = objective.status === "Completed";
-  const readOnly = !isTodo;
   const [editMode, setEditMode] = useState(false);
-  const isEditable = isTodo && editMode;
+  const isEditable = isEditableStatus && editMode;
   const [confirmArchive, setConfirmArchive] = useState(false);
+
+  const addLearningResourceLink = () => {
+    const draft = newLink.trim();
+    if (!draft) return;
+    if (!/^https?:\/\/\S+\.\S+/i.test(draft)) {
+      toast.error("Enter a valid URL starting with http:// or https://");
+      return;
+    }
+    setLinks((current) => [...current, { label: formatEvidenceLinkLabel(draft), url: draft }]);
+    setNewLink("");
+  };
 
   function onObjectiveCategoryChange(nextCategory: string) {
     setCompetency(nextCategory);
@@ -677,6 +914,14 @@ export function ObjectiveSlideover({
               >
                 {objective.title}
               </span>
+              {objective.isSample && (
+                <span
+                  className="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border"
+                  style={{ background: "#F4F5F7", color: C.subtle, borderColor: C.border }}
+                >
+                  Sample
+                </span>
+              )}
             </div>
             <div className="flex items-center gap-1">
               <button
@@ -687,7 +932,7 @@ export function ObjectiveSlideover({
               >
                 <Pin size={16} />
               </button>
-              {isTodo && (
+              {isEditableStatus && (
                 <button
                   onClick={() => setEditMode((v) => !v)}
                   title={editMode ? "Done editing" : "Edit"}
@@ -749,10 +994,9 @@ export function ObjectiveSlideover({
               </span>
               <CountdownBadge due={objective.due} />
             </div>
-            {readOnly && (
-              <span className="text-xs text-slate-500">
-                {locked ? "Locked - read only" : "Read only after moving out of To Do"}
-              </span>
+            {locked && <span className="text-xs text-slate-500">Locked - read only</span>}
+            {isEditableStatus && !editMode && (
+              <span className="text-xs text-slate-500">Enter edit mode to make changes</span>
             )}
           </div>
         </div>
@@ -964,6 +1208,9 @@ export function ObjectiveSlideover({
                             rows={rows}
                             onChange={(next) => setCriteria((c) => ({ ...c, [key]: next }))}
                             criteriaPlaceholder={criteriaPlaceholder}
+                            objectiveId={objective.id}
+                            userId={uploadUserId}
+                            allowUploads={Boolean(uploadUserId)}
                           />
                         </div>
                       );
@@ -987,7 +1234,9 @@ export function ObjectiveSlideover({
                           <Badge tone={tone}>{rows.length} criteria</Badge>
                         </div>
                         <div className="divide-y" style={{ borderColor: C.border }}>
-                          {rows.map((r, i) => (
+                          {rows.map((r, i) => {
+                            const links = getCriterionEvidenceLinks(r);
+                            return (
                             <div
                               key={i}
                               className="px-4 py-3 grid grid-cols-[1fr_auto] gap-3 items-start min-w-0"
@@ -1000,29 +1249,69 @@ export function ObjectiveSlideover({
                                 >
                                   {r.criteria}
                                 </div>
-                                <div
-                                  className="text-[11px] mt-1 flex items-center gap-1 break-all"
-                                  style={{ color: C.subtle }}
-                                >
-                                  <Paperclip size={11} />
-                                  Evidence: {r.evidence}
-                                </div>
+                                {links.length > 0 && (
+                                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                    {links.map((link) => (
+                                      <a
+                                        key={link}
+                                        href={/^https?:\/\//i.test(link) ? link : undefined}
+                                        target={/^https?:\/\//i.test(link) ? "_blank" : undefined}
+                                        rel="noreferrer"
+                                        className="inline-flex max-w-full items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-semibold truncate"
+                                        style={{
+                                          borderColor: C.border,
+                                          color: /^https?:\/\//i.test(link) ? C.primary : C.subtle,
+                                          background: "#FFFFFF",
+                                        }}
+                                        title={link}
+                                        onClick={(event) => {
+                                          if (!/^https?:\/\//i.test(link)) event.preventDefault();
+                                        }}
+                                      >
+                                        <Paperclip size={10} />
+                                        <span className="truncate max-w-[220px]">{link}</span>
+                                        {/^https?:\/\//i.test(link) && <ExternalLink size={10} />}
+                                      </a>
+                                    ))}
+                                  </div>
+                                )}
+                                {(r.attachments ?? []).length > 0 && (
+                                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                    {(r.attachments ?? []).map((attachment, attachmentIndex) => (
+                                      <button
+                                        key={`${attachment.url}-${attachmentIndex}`}
+                                        type="button"
+                                        onClick={() => {
+                                          void openObjectiveArtifactUrl(attachment.url).catch(
+                                            (error) => {
+                                              toast.error(
+                                                getSafeErrorMessage(
+                                                  error,
+                                                  "Unable to open attachment.",
+                                                ),
+                                              );
+                                            },
+                                          );
+                                        }}
+                                        className="inline-flex max-w-[200px] items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-semibold truncate"
+                                        style={{
+                                          borderColor: C.border,
+                                          color: C.primary,
+                                          background: "#DEEBFF",
+                                        }}
+                                        title={attachment.label}
+                                      >
+                                        <ExternalLink size={10} />
+                                        <span className="truncate">{attachment.label}</span>
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
                               </div>
-                              {r.evidence && /^https?:\/\//i.test(r.evidence) ? (
-                                <button
-                                  onClick={() => window.open(r.evidence, "_blank", "noopener")}
-                                  className="text-[11px] font-semibold px-2 py-1 rounded border inline-flex items-center gap-1 hover:bg-[#DEEBFF]"
-                                  style={{ borderColor: C.border, color: C.primary }}
-                                  title="Open evidence link"
-                                >
-                                  <ExternalLink size={11} />
-                                  Open
-                                </button>
-                              ) : r.done ? (
-                                <Badge tone="success">Done</Badge>
-                              ) : null}
+                              {r.done ? <Badge tone="success">Done</Badge> : null}
                             </div>
-                          ))}
+                            );
+                          })}
                           {rows.length === 0 && (
                             <div className="px-4 py-3 text-xs" style={{ color: C.subtle }}>
                               No criteria added.
@@ -1039,18 +1328,25 @@ export function ObjectiveSlideover({
 
           {/* Links */}
           <section>
-            <div className="flex items-center gap-2 mb-2">
-              <LinkIcon size={14} style={{ color: C.slate }} />
-              <div className="text-sm font-bold" style={{ color: C.navy }}>
-                Learning Resources
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <LinkIcon size={14} style={{ color: C.slate }} />
+                <div className="text-sm font-bold" style={{ color: C.navy }}>
+                  Learning Resources
+                </div>
               </div>
+              {links.length > 0 && (
+                <div className="text-[10px] font-medium shrink-0" style={{ color: C.subtle }}>
+                  {links.length} added
+                </div>
+              )}
             </div>
             <div className="space-y-2">
               {links.map((l, i) => (
                 <div
-                  key={i}
-                  className="flex items-center justify-between px-3 py-2 rounded border gap-2"
-                  style={{ borderColor: C.border }}
+                  key={`${l.url}-${i}`}
+                  className="rounded border px-2.5 py-2 space-y-1.5"
+                  style={{ borderColor: C.border, background: isEditable ? "#FAFBFC" : "#FFFFFF" }}
                 >
                   {isEditable ? (
                     <Input
@@ -1060,33 +1356,40 @@ export function ObjectiveSlideover({
                           arr.map((x, idx) => (idx === i ? { ...x, label: e.target.value } : x)),
                         )
                       }
-                      placeholder="Label"
+                      placeholder="Resource label"
                     />
                   ) : (
-                    <span
-                      className="text-sm truncate min-w-0 max-w-[360px]"
+                    <div
+                      className="text-sm font-semibold truncate"
                       style={{ color: C.navy }}
                       title={l.label}
                     >
                       {l.label}
-                    </span>
+                    </div>
                   )}
-                  <div className="flex items-center gap-1 ml-2">
+                  <div className="flex items-center gap-1.5">
                     <button
-                      onClick={() => window.open(l.url, "_blank", "noopener")}
-                      className="text-[11px] font-semibold px-2 py-1 rounded border inline-flex items-center gap-1 hover:bg-[#DEEBFF]"
-                      style={{ borderColor: C.border, color: C.primary }}
-                      title="Open link"
+                      type="button"
+                      onClick={() => {
+                        void openObjectiveArtifactUrl(l.url).catch((error) => {
+                          toast.error(getSafeErrorMessage(error, "Unable to open resource."));
+                        });
+                      }}
+                      className="inline-flex min-w-0 flex-1 items-center gap-1.5 rounded border px-2 py-1 text-[11px] font-medium hover:bg-[#DEEBFF]"
+                      style={{ borderColor: "#B3D4FF", background: "#DEEBFF", color: C.primary }}
+                      title={l.url}
                     >
-                      <ExternalLink size={11} />
-                      Open
+                      <ExternalLink size={11} className="shrink-0" />
+                      <span className="truncate">{formatEvidenceLinkLabel(l.url)}</span>
                     </button>
                     {isEditable && (
                       <button
+                        type="button"
                         onClick={() => setLinks((arr) => arr.filter((_, idx) => idx !== i))}
-                        className="p-1.5 rounded hover:bg-[#FFEBE6]"
-                        style={{ color: C.red }}
+                        className="p-1.5 rounded border shrink-0 hover:bg-[#FFEBE6]"
+                        style={{ borderColor: C.border, color: C.red }}
                         title="Remove"
+                        aria-label={`Remove resource ${l.label}`}
                       >
                         <Trash2 size={13} />
                       </button>
@@ -1100,25 +1403,45 @@ export function ObjectiveSlideover({
                 </div>
               )}
               {isEditable && (
-                <div className="flex items-center gap-2 pt-1">
-                  <Input
-                    value={newLink}
-                    onChange={(e) => setNewLink(e.target.value)}
-                    placeholder="Add URL..."
-                  />
-                  <GhostBtn
-                    onClick={() => {
-                      if (!newLink) return;
-                      setLinks((l) => [
-                        ...l,
-                        { label: newLink.replace(/^https?:\/\//, ""), url: newLink },
-                      ]);
-                      setNewLink("");
+                <div
+                  className="flex items-stretch rounded border overflow-hidden bg-white transition-[border-color,box-shadow] focus-within:border-[#0052CC] focus-within:shadow-[0_0_0_1px_#0052CC]"
+                  style={{ borderColor: C.border }}
+                >
+                  <div className="relative flex-1 min-w-0">
+                    <span
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      style={{ color: C.subtle }}
+                    >
+                      <LinkIcon size={13} />
+                    </span>
+                    <input
+                      value={newLink}
+                      onChange={(e) => setNewLink(e.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key !== "Enter") return;
+                        event.preventDefault();
+                        addLearningResourceLink();
+                      }}
+                      placeholder="https://docs.example.com/guide"
+                      className="h-9 w-full pl-8 pr-3 text-sm bg-transparent outline-none"
+                      style={{ color: C.navy }}
+                      aria-label="Add learning resource URL"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={addLearningResourceLink}
+                    disabled={!newLink.trim()}
+                    className="inline-flex items-center gap-1.5 px-3 text-xs font-semibold border-l shrink-0 transition-colors disabled:opacity-45 disabled:cursor-not-allowed enabled:hover:bg-[#DEEBFF]"
+                    style={{
+                      borderColor: C.border,
+                      color: C.primary,
+                      background: "#F4F5F7",
                     }}
                   >
-                    <Plus size={14} />
-                    Add
-                  </GhostBtn>
+                    <Plus size={12} />
+                    Add link
+                  </button>
                 </div>
               )}
             </div>
@@ -1136,13 +1459,63 @@ export function ObjectiveSlideover({
               <div
                 className="border-2 border-dashed rounded p-6 text-center cursor-pointer hover:border-[#0052CC] transition-colors"
                 style={{ borderColor: C.border }}
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  const file = event.dataTransfer.files?.[0];
+                  if (!file || !uploadUserId) return;
+                  setIsUploadingArtifact(true);
+                  void uploadObjectiveArtifact({
+                    userId: uploadUserId,
+                    objectiveId: objective.id,
+                    file,
+                  })
+                    .then((uploaded) => {
+                      setLinks((prev) => [
+                        ...prev,
+                        { label: uploaded.label, url: uploaded.url },
+                      ]);
+                      toast.success("Artifact uploaded.");
+                    })
+                    .catch((error) => {
+                      toast.error(getSafeErrorMessage(error, "Unable to upload artifact."));
+                    })
+                    .finally(() => setIsUploadingArtifact(false));
+                }}
+                onClick={() => {
+                  const input = document.createElement("input");
+                  input.type = "file";
+                  input.accept = ".pdf,image/*,.ppt,.pptx,.doc,.docx,.txt,.md,.json";
+                  input.onchange = () => {
+                    const file = input.files?.[0];
+                    if (!file || !uploadUserId) return;
+                    setIsUploadingArtifact(true);
+                    void uploadObjectiveArtifact({
+                      userId: uploadUserId,
+                      objectiveId: objective.id,
+                      file,
+                    })
+                      .then((uploaded) => {
+                        setLinks((prev) => [
+                          ...prev,
+                          { label: uploaded.label, url: uploaded.url },
+                        ]);
+                        toast.success("Artifact uploaded.");
+                      })
+                      .catch((error) => {
+                        toast.error(getSafeErrorMessage(error, "Unable to upload artifact."));
+                      })
+                      .finally(() => setIsUploadingArtifact(false));
+                  };
+                  input.click();
+                }}
               >
                 <UploadCloud size={28} className="mx-auto" style={{ color: C.primary }} />
                 <div className="text-sm font-semibold mt-2" style={{ color: C.navy }}>
-                  Drop files here or click to upload
+                  {isUploadingArtifact ? "Uploading..." : "Drop files here or click to upload"}
                 </div>
                 <div className="text-xs mt-1" style={{ color: C.subtle }}>
-                  PDF, images, or code snippets
+                  PDF, images, slides, or documents up to 10 MB
                 </div>
               </div>
             ) : (

@@ -99,10 +99,10 @@ export function PinnedResourcesPanel({
               className="inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors hover:bg-[#F4F5F7] cursor-pointer"
               style={{ borderColor: C.border, color: C.slate }}
               aria-expanded={isQuickAddOpen}
-              aria-label="Pin a link to this workspace"
+              aria-label="Pin a resource to this workspace"
             >
               <Plus size={15} />
-              Pin a link
+              Pin a resource
             </button>
 
             {isQuickAddOpen && (
@@ -113,10 +113,10 @@ export function PinnedResourcesPanel({
               >
                 <div>
                   <div className="text-sm font-semibold" style={{ color: C.navy }}>
-                    Pin a link
+                    Pin a resource
                   </div>
                   <p className="mt-0.5 text-xs leading-relaxed" style={{ color: C.subtle }}>
-                    Add a URL your team should find quickly from the dashboard.
+                    Add a named resource with a URL your team can open from the dashboard.
                   </p>
                 </div>
                 <input
@@ -177,11 +177,11 @@ export function PinnedResourcesPanel({
               </p>
               <p className="mt-1 text-xs leading-relaxed" style={{ color: C.subtle }}>
                 Pin important objectives, evidence, or knowledge cards from those views, or use
-                &ldquo;Pin a link&rdquo; for any external URL the team needs often.
+                &ldquo;Pin a resource&rdquo; for anything else the team needs often.
               </p>
             </div>
           ) : (
-            <ul className="flex flex-wrap gap-2.5">
+            <ul className="flex flex-wrap gap-2">
               {pins.map((pin) => {
                 const meta = getPinnedResourceTypeMeta(pin.resource_type);
                 const Icon = meta.Icon;
@@ -197,42 +197,40 @@ export function PinnedResourcesPanel({
                           onSelect(pin);
                         }
                       }}
-                      className="group inline-flex max-w-full cursor-pointer items-center gap-2.5 rounded-lg border bg-white py-2 pl-2.5 pr-2 shadow-sm transition-all hover:border-[#0052CC]/70 hover:bg-[#F4F5F7]"
+                      className="group inline-flex max-w-full cursor-pointer items-center gap-2 rounded-md border bg-white py-1.5 pl-2 pr-1.5 transition-colors hover:border-[#0052CC]/70 hover:bg-[#F4F5F7]"
                       style={{ borderColor: C.border }}
-                      title={pin.title}
+                      title={`${pin.title}${pin.isSample ? " (Sample)" : ""} · ${meta.label}`}
                     >
                       <div
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md"
+                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded"
                         style={{ background: "#F4F5F7" }}
                       >
-                        <Icon size={15} className={meta.iconClassName} />
+                        <Icon size={13} className={meta.iconClassName} />
                       </div>
-                      <div className="min-w-0 py-0.5">
+                      <div className="min-w-0">
                         <div
-                          className="max-w-[220px] truncate text-sm font-semibold sm:max-w-[280px]"
+                          className="max-w-[180px] truncate text-xs font-semibold sm:max-w-[220px]"
                           style={{ color: C.navy }}
                         >
                           {pin.title}
                         </div>
-                        <div className="mt-0.5 text-[11px] font-medium" style={{ color: C.subtle }}>
+                        <div className="text-[10px] font-medium leading-tight" style={{ color: C.subtle }}>
                           {meta.label}
                           {pin.isSample ? " · Sample" : ""}
                         </div>
                       </div>
-                      {!pin.isSample && (
-                        <button
-                          type="button"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            onUnpin(pin.id);
-                          }}
-                          className="ml-0.5 rounded-md p-1.5 text-slate-400 opacity-70 transition-colors hover:bg-rose-50 hover:text-rose-600 group-hover:opacity-100 cursor-pointer"
-                          aria-label={`Unpin ${pin.title}`}
-                          title="Unpin from workspace"
-                        >
-                          <X size={14} />
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onUnpin(pin.id);
+                        }}
+                        className="rounded p-1 text-slate-400 opacity-70 transition-colors hover:bg-rose-50 hover:text-rose-600 group-hover:opacity-100 cursor-pointer"
+                        aria-label={`Unpin ${pin.title}`}
+                        title="Unpin from workspace"
+                      >
+                        <X size={13} />
+                      </button>
                     </div>
                   </li>
                 );

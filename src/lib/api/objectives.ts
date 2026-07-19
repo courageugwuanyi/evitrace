@@ -60,209 +60,243 @@ function objectiveLinksToLogText(links?: { label: string; url: string }[]): stri
     .join(" | ");
 }
 
-function buildSampleObjectives(userId: string) {
-  const today = new Date();
-  const addDays = (days: number) => {
-    const d = new Date(today);
-    d.setDate(d.getDate() + days);
-    return toLocalDateString(d);
-  };
-  const authored = toLocalDateString(today);
+const demonstrateEvidence = "Link to examples of work done that demonstrates this skill";
 
-  return [
-    {
-      id: "00000000-0000-4000-8000-000000001001",
-      user_id: userId,
-      title: "Instrument checkout service with OpenTelemetry traces",
-      competency: "System Design",
-      due: addDays(21),
-      status: "In Progress",
-      statement:
-        "Add end-to-end tracing for checkout API, workers, and downstream billing calls to reduce incident triage time.",
-      date_authored: authored,
-      links: [{ label: "OTel spec", url: "https://opentelemetry.io/docs/" }],
-      success_criteria: {
-        sampleSeed: true,
-        targetSubcategory: "Designs systems with observability and operational maturity in mind",
-        learn: [],
-        demonstrate: [],
-        share: [],
-      },
-      is_archived: false,
+const buildSampleObjectives = (userId: string) => [
+  {
+    id: "00000000-0000-4000-8000-000000001011",
+    user_id: userId,
+    title: "Better solve customer painpoints through UX fundamentals",
+    competency: "Engineering for UX",
+    due: "2025-12-15",
+    status: "In Progress",
+    statement:
+      "Enable myself to better solve the main painpoints of our customers efficiently by understanding UX Personas, the goals of good UX, how UX impacts Customers, Design Systems and UX knowledge",
+    date_authored: "2025-09-24",
+    success_criteria: {
+      sampleSeed: true,
+      targetSubcategory: "Applies UX heuristics and accessibility standards to shipped features",
+      learn: [
+        {
+          criteria: "Use online / in-person / written resources to learn about UX Personas",
+          evidence:
+            "https://docs.google.com/document/d/1h_0CBwlhcvUVPZUnPFht4NmXJSwe3l1PsW5H4xzh3xg/edit",
+        },
+        {
+          criteria: "Use online / in-person / written resources to learn about goals of good UX",
+          evidence:
+            "https://docs.google.com/document/d/1XdAjX5VBNMUmeohWRfkGeNBa0Enl68a57fK0A4VJfXA/edit",
+        },
+        {
+          criteria:
+            "Use online / in-person / written resources to learn about how UX impacts customers",
+          evidence: "A documented list of high-level topics and concepts covered by the learning",
+        },
+        {
+          criteria: "Use online / in-person / written resources to learn about Design System",
+          evidence:
+            "https://docs.google.com/document/d/18sUhUN7q4cjHOU2RihDlJhuuB2YVgbK_7HkDwdwmXSw/edit",
+        },
+        {
+          criteria: "Use online / in-person / written resources to learn about UX knowledge",
+          evidence: "A documented list of high-level topics and concepts covered by the learning",
+        },
+      ],
+      demonstrate: [
+        {
+          criteria:
+            "Demonstrate the ability to utilize components of a design system to maintain consistency in UI across a full feature",
+          evidence: demonstrateEvidence,
+        },
+        {
+          criteria: "Demonstrates the understanding of UX Personas",
+          evidence: demonstrateEvidence,
+        },
+        {
+          criteria:
+            "Demonstrate the understanding of the attributes of a good UX and how they impact customers",
+          evidence: demonstrateEvidence,
+        },
+        {
+          criteria:
+            "Demonstrates the capability to implement a robust error handling/feedback system",
+          evidence: demonstrateEvidence,
+        },
+        {
+          criteria:
+            "Demonstrates the ability to create intuitive API endpoints that are designed around what users are trying to accomplish",
+          evidence: demonstrateEvidence,
+        },
+      ],
+      share: [
+        {
+          criteria:
+            "Create short (5 to 10) slides to share key points from the Learn section with the team",
+          evidence: "Link to Slides",
+        },
+        {
+          criteria: "Create videos (2 to 5 mins) for each Learn criterion",
+          evidence: "Link to videos",
+        },
+        {
+          criteria: "Create documentations where possible for each Demonstrate criterion",
+          evidence: "Link to documentation...",
+        },
+      ],
     },
-    {
-      id: "00000000-0000-4000-8000-000000001002",
-      user_id: userId,
-      title: "Define retry/idempotency policy for payment webhooks",
-      competency: "Technical Design",
-      due: addDays(35),
-      status: "Pending Approval",
-      statement:
-        "Publish and align on a robust idempotency and retry policy to prevent duplicate payment side effects.",
-      date_authored: authored,
-      success_criteria: {
-        sampleSeed: true,
-        targetSubcategory: "Designs systems with appropriate trade-off analysis",
-        learn: [],
-        demonstrate: [],
-        share: [],
-      },
-      is_archived: false,
+    is_archived: false,
+  },
+  {
+    id: "00000000-0000-4000-8000-000000001012",
+    user_id: userId,
+    title: "Increase confidence through rigorous testing strategies",
+    competency: "Code Quality",
+    due: "2025-01-31",
+    status: "Pending Approval",
+    statement:
+      "Increase my satisfaction in solutions I provide for customer needs by understanding and applying test strategies and methodologies for improved solutions",
+    date_authored: "2024-06-19",
+    success_criteria: {
+      sampleSeed: true,
+      targetSubcategory: "Writes meaningful unit, integration, and system tests",
+      learn: [
+        {
+          criteria:
+            "Use online / in-person / written resources to learn about testing strategies and methodologies",
+          evidence: "A documented list of high-level topics and concepts covered by the learning",
+        },
+      ],
+      demonstrate: [
+        {
+          criteria: "Consistently writes meaningful, broad-scope unit tests",
+          evidence: demonstrateEvidence,
+        },
+        {
+          criteria: "Consistently writes meaningful integration tests",
+          evidence: demonstrateEvidence,
+        },
+        {
+          criteria: "Consistently writes meaningful system and functional tests",
+          evidence: demonstrateEvidence,
+        },
+        {
+          criteria: "Demonstrate understanding of white box and black box testing",
+          evidence: demonstrateEvidence,
+        },
+        {
+          criteria: "Write automation for unit, integration, system, and functional tests",
+          evidence: demonstrateEvidence,
+        },
+        {
+          criteria: "Find security flaws using penetration testing techniques",
+          evidence: demonstrateEvidence,
+        },
+        {
+          criteria: "Perform or automate performance testing",
+          evidence: demonstrateEvidence,
+        },
+      ],
+      share: [
+        {
+          criteria: "Create short (5 to 10) slides to share key points from the Learn section",
+          evidence: "Link to Slides",
+        },
+        {
+          criteria: "Create videos (2 to 5 mins) for each Learn criterion",
+          evidence: "Link to videos",
+        },
+        {
+          criteria: "Create documentations where possible for each Demonstrate criterion",
+          evidence: "Link to documentation...",
+        },
+      ],
     },
-    {
-      id: "00000000-0000-4000-8000-000000001003",
-      user_id: userId,
-      title: "Raise auth service test coverage to 85%",
-      competency: "Code Quality",
-      due: addDays(45),
-      status: "In Progress",
-      statement:
-        "Increase confidence in auth service changes by expanding unit and integration test coverage and enforcing CI gates.",
-      date_authored: authored,
-      success_criteria: {
-        sampleSeed: true,
-        targetSubcategory: "Maintains adequate unit and integration test coverage",
-        learn: [],
-        demonstrate: [],
-        share: [],
-      },
-      is_archived: false,
+    is_archived: false,
+  },
+  {
+    id: "00000000-0000-4000-8000-000000001013",
+    user_id: userId,
+    title: "Deliver CI performance baseline dashboard",
+    competency: "Delivery",
+    due: "2025-07-10",
+    status: "Completed",
+    statement:
+      "Published weekly CI baseline dashboard covering runtime, flaky tests, and queue delays; shared with platform leads.",
+    date_authored: "2025-06-01",
+    success_criteria: {
+      sampleSeed: true,
+      targetSubcategory: "Ships reliably with a sustainable cadence",
+      learn: [],
+      demonstrate: [],
+      share: [],
     },
-    {
-      id: "00000000-0000-4000-8000-000000001004",
-      user_id: userId,
-      title: "Run incident retrospective facilitation for P1 outages",
-      competency: "Communication",
-      due: addDays(14),
-      status: "Pending Approval",
-      statement:
-        "Lead structured post-incident retrospectives and ensure action items are documented, assigned, and tracked.",
-      date_authored: authored,
-      success_criteria: {
-        sampleSeed: true,
-        targetSubcategory: "Communicates status and technical decisions clearly across teams",
-        learn: [],
-        demonstrate: [],
-        share: [],
-      },
-      is_archived: false,
+    is_archived: false,
+  },
+  {
+    id: "00000000-0000-4000-8000-000000001014",
+    user_id: userId,
+    title: "Define retry/idempotency policy for payment webhooks",
+    competency: "System Design",
+    due: "2026-08-21",
+    status: "Pending Approval",
+    statement:
+      "Publish and align on a robust idempotency and retry policy to prevent duplicate payment side effects.",
+    date_authored: "2025-09-24",
+    success_criteria: {
+      sampleSeed: true,
+      targetSubcategory: "Articulates trade-offs across consistency, availability, and cost",
+      learn: [],
+      demonstrate: [],
+      share: [],
     },
-    {
-      id: "00000000-0000-4000-8000-000000001005",
-      user_id: userId,
-      title: "Deliver CI performance baseline dashboard",
-      competency: "Delivery",
-      due: addDays(-7),
-      status: "Completed",
-      statement:
-        "Published weekly CI baseline dashboard covering runtime, flaky tests, and queue delays; shared with platform leads.",
-      date_authored: addDays(-40),
-      success_criteria: {
-        sampleSeed: true,
-        targetSubcategory: "Delivers work predictably with measurable operational outcomes",
-        learn: [],
-        demonstrate: [],
-        share: [],
-      },
-      is_archived: false,
-    },
-    {
-      id: "00000000-0000-4000-8000-000000001006",
-      user_id: userId,
-      title: "Complete secure coding refresher and threat model review",
-      competency: "Security",
-      due: addDays(-2),
-      status: "Completed",
-      statement:
-        "Completed internal secure coding refresher and reviewed threat model updates for auth and session boundaries.",
-      date_authored: addDays(-28),
-      success_criteria: {
-        sampleSeed: true,
-        targetSubcategory: "Identifies and mitigates common application security risks",
-        learn: [],
-        demonstrate: [],
-        share: [],
-      },
-      is_archived: false,
-    },
-    {
-      id: "00000000-0000-4000-8000-000000001007",
-      user_id: userId,
-      title: "Publish SLOs and alert policy for payment APIs",
-      competency: "Delivery",
-      due: addDays(18),
-      status: "In Progress",
-      statement:
-        "Define SLOs, error-budget policy, and actionable alert thresholds for checkout and settlement API endpoints.",
-      date_authored: authored,
-      success_criteria: {
-        sampleSeed: true,
-        targetSubcategory: "Turns reliability targets into measurable delivery outcomes",
-        learn: [],
-        demonstrate: [],
-        share: [],
-      },
-      is_archived: false,
-    },
-    {
-      id: "00000000-0000-4000-8000-000000001008",
-      user_id: userId,
-      title: "Draft migration plan for Redis session storage",
-      competency: "System Design",
-      due: addDays(32),
-      status: "Pending Approval",
-      statement:
-        "Create migration plan covering cutover, rollback, and consistency safeguards for moving sessions to Redis.",
-      date_authored: authored,
-      success_criteria: {
-        sampleSeed: true,
-        targetSubcategory: "Designs migration plans with rollback and risk controls",
-        learn: [],
-        demonstrate: [],
-        share: [],
-      },
-      is_archived: false,
-    },
-    {
-      id: "00000000-0000-4000-8000-000000001009",
-      user_id: userId,
-      title: "Automate dependency vulnerability triage workflow",
-      competency: "Security",
-      due: addDays(27),
-      status: "Pending Approval",
-      statement:
-        "Automate severity triage and ownership routing for dependency CVEs so remediation starts within 24 hours.",
-      date_authored: authored,
-      success_criteria: {
-        sampleSeed: true,
-        targetSubcategory: "Builds practical vulnerability response workflows",
-        learn: [],
-        demonstrate: [],
-        share: [],
-      },
-      is_archived: false,
-    },
-    {
-      id: "00000000-0000-4000-8000-000000001010",
-      user_id: userId,
-      title: "Complete postmortem template rollout across squads",
-      competency: "Communication",
-      due: addDays(-4),
-      status: "Completed",
-      statement:
-        "Rolled out standard incident postmortem template and trained three squads on consistent write-up quality.",
-      date_authored: addDays(-46),
-      success_criteria: {
-        sampleSeed: true,
-        targetSubcategory: "Leads clear technical communication rituals across teams",
-        learn: [],
-        demonstrate: [],
-        share: [],
-      },
-      is_archived: false,
-    },
-  ];
-}
+    is_archived: false,
+  },
+];
+
+const LEGACY_SAMPLE_OBJECTIVE_IDS = [
+  "00000000-0000-4000-8000-000000001001",
+  "00000000-0000-4000-8000-000000001002",
+  "00000000-0000-4000-8000-000000001003",
+  "00000000-0000-4000-8000-000000001004",
+  "00000000-0000-4000-8000-000000001005",
+  "00000000-0000-4000-8000-000000001006",
+  "00000000-0000-4000-8000-000000001007",
+  "00000000-0000-4000-8000-000000001008",
+  "00000000-0000-4000-8000-000000001009",
+  "00000000-0000-4000-8000-000000001010",
+] as const;
+
+const seedSampleObjectives = async (userId: string) => {
+  const sampleRows = buildSampleObjectives(userId);
+  const sampleIds = sampleRows.map((row) => row.id);
+  const { data: existing, error: fetchError } = await supabase
+    .from("objectives")
+    .select("id")
+    .eq("user_id", userId)
+    .in("id", sampleIds);
+  if (fetchError) {
+    console.warn("[objectives] sample seeding skipped:", fetchError.message);
+    return;
+  }
+  const existingIds = new Set((existing ?? []).map((row) => row.id));
+  const missingRows = sampleRows.filter((row) => !existingIds.has(row.id));
+  if (missingRows.length > 0) {
+    const { error: insertError } = await supabase.from("objectives").insert(missingRows);
+    if (insertError) {
+      console.warn("[objectives] sample seeding skipped:", insertError.message);
+    }
+  }
+
+  const { error: archiveLegacyError } = await supabase
+    .from("objectives")
+    .update({ is_archived: true, archived_date: toLocalDateString() })
+    .eq("user_id", userId)
+    .eq("is_archived", false)
+    .in("id", [...LEGACY_SAMPLE_OBJECTIVE_IDS]);
+  if (archiveLegacyError) {
+    console.warn("[objectives] legacy sample archive skipped:", archiveLegacyError.message);
+  }
+};
 
 // ── useObjectivesQuery ─────────────────────────────────────────────────────────
 
@@ -283,13 +317,7 @@ export function useObjectivesQuery(userId: string, opts: UseObjectivesQueryOpts 
     queryKey: objectivesKey(userId, archived, includeSamples),
     queryFn: async () => {
       if (!archived && includeSamples) {
-        const sampleRows = buildSampleObjectives(userId);
-        const { error: seedError } = await supabase
-          .from("objectives")
-          .upsert(sampleRows, { onConflict: "id", ignoreDuplicates: true });
-        if (seedError) {
-          console.warn("[objectives] sample seeding skipped:", seedError.message);
-        }
+        await seedSampleObjectives(userId);
       }
 
       const { data, error } = await supabase
@@ -481,11 +509,11 @@ export function useSaveObjective(userId: string) {
         .update(row)
         .eq("id", objective.id)
         .eq("user_id", userId)
-        .eq("status", "Pending Approval")
+        .in("status", ["Pending Approval", "In Progress"])
         .select("id");
       if (error) throw error;
       if (!data || data.length === 0) {
-        throw new Error("Only objectives in To Do (Pending Approval) can be edited.");
+        throw new Error("Only objectives in To Do or In Progress can be edited.");
       }
     },
 

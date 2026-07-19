@@ -600,7 +600,7 @@ describe('objectiveToRow()', () => {
   it('serializes successCriteria as JSONB-compatible value', () => {
     const row = objectiveToRow(objective, 'user-1')
     expect(row.success_criteria).toEqual({
-      learn: [{ criteria: 'Read', evidence: 'Done' }],
+      learn: [{ criteria: 'Read', evidence: 'Done', evidenceLinks: ['Done'] }],
       demonstrate: [],
       share: [],
     })

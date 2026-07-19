@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ReportRouteImport } from './routes/report'
+import { Route as ReadinessRouteImport } from './routes/readiness'
 import { Route as RadarRouteImport } from './routes/radar'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ObjectivesRouteImport } from './routes/objectives'
@@ -42,6 +43,11 @@ const SettingsRoute = SettingsRouteImport.update({
 const ReportRoute = ReportRouteImport.update({
   id: '/report',
   path: '/report',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReadinessRoute = ReadinessRouteImport.update({
+  id: '/readiness',
+  path: '/readiness',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RadarRoute = RadarRouteImport.update({
@@ -134,6 +140,7 @@ export interface FileRoutesByFullPath {
   '/objectives': typeof ObjectivesRoute
   '/privacy': typeof PrivacyRoute
   '/radar': typeof RadarRoute
+  '/readiness': typeof ReadinessRoute
   '/report': typeof ReportRoute
   '/settings': typeof SettingsRouteWithChildren
   '/terms': typeof TermsRoute
@@ -155,6 +162,7 @@ export interface FileRoutesByTo {
   '/objectives': typeof ObjectivesRoute
   '/privacy': typeof PrivacyRoute
   '/radar': typeof RadarRoute
+  '/readiness': typeof ReadinessRoute
   '/report': typeof ReportRoute
   '/settings': typeof SettingsRouteWithChildren
   '/terms': typeof TermsRoute
@@ -177,6 +185,7 @@ export interface FileRoutesById {
   '/objectives': typeof ObjectivesRoute
   '/privacy': typeof PrivacyRoute
   '/radar': typeof RadarRoute
+  '/readiness': typeof ReadinessRoute
   '/report': typeof ReportRoute
   '/settings': typeof SettingsRouteWithChildren
   '/terms': typeof TermsRoute
@@ -200,6 +209,7 @@ export interface FileRouteTypes {
     | '/objectives'
     | '/privacy'
     | '/radar'
+    | '/readiness'
     | '/report'
     | '/settings'
     | '/terms'
@@ -221,6 +231,7 @@ export interface FileRouteTypes {
     | '/objectives'
     | '/privacy'
     | '/radar'
+    | '/readiness'
     | '/report'
     | '/settings'
     | '/terms'
@@ -242,6 +253,7 @@ export interface FileRouteTypes {
     | '/objectives'
     | '/privacy'
     | '/radar'
+    | '/readiness'
     | '/report'
     | '/settings'
     | '/terms'
@@ -264,6 +276,7 @@ export interface RootRouteChildren {
   ObjectivesRoute: typeof ObjectivesRoute
   PrivacyRoute: typeof PrivacyRoute
   RadarRoute: typeof RadarRoute
+  ReadinessRoute: typeof ReadinessRoute
   ReportRoute: typeof ReportRoute
   SettingsRoute: typeof SettingsRouteWithChildren
   TermsRoute: typeof TermsRoute
@@ -291,6 +304,13 @@ declare module '@tanstack/react-router' {
       path: '/report'
       fullPath: '/report'
       preLoaderRoute: typeof ReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/readiness': {
+      id: '/readiness'
+      path: '/readiness'
+      fullPath: '/readiness'
+      preLoaderRoute: typeof ReadinessRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/radar': {
@@ -451,6 +471,7 @@ const rootRouteChildren: RootRouteChildren = {
   ObjectivesRoute: ObjectivesRoute,
   PrivacyRoute: PrivacyRoute,
   RadarRoute: RadarRoute,
+  ReadinessRoute: ReadinessRoute,
   ReportRoute: ReportRoute,
   SettingsRoute: SettingsRouteWithChildren,
   TermsRoute: TermsRoute,

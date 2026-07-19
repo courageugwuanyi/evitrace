@@ -47,7 +47,7 @@ export function useManagerRelationships(userId: string) {
           if (active) {
             setManagedEngineers([]);
           }
-          return acc;
+          return;
         }
 
         const relationshipRows = (relationships ?? []) as Array<{

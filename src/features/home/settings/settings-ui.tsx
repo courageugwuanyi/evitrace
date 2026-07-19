@@ -5,6 +5,7 @@ export type SampleContentVisibility = {
   dashboard: boolean;
   objectives: boolean;
   evidence: boolean;
+  knowledge: boolean;
   pinnedResources: boolean;
 };
 
@@ -92,8 +93,13 @@ export function DashboardSamplesSettings({
           right={<Toggle on={sampleContent.evidence} onChange={() => toggle("evidence")} />}
         />
         <SettingRow
+          title="Knowledge Hub Samples"
+          desc="Controls preloaded knowledge cards shown in the Knowledge Hub."
+          right={<Toggle on={sampleContent.knowledge} onChange={() => toggle("knowledge")} />}
+        />
+        <SettingRow
           title="Pinned Resources Samples"
-          desc="Controls sample pinned links and knowledge anchors shown in the dashboard pinned resources panel."
+          desc="Controls sample pinned resources and knowledge anchors shown in the dashboard pinned resources panel."
           right={
             <Toggle
               on={sampleContent.pinnedResources}

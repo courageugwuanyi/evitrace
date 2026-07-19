@@ -2,7 +2,7 @@ import type { Tab } from "@/features/home/shared/navigation";
 
 export const HOME_PAGE_TITLES: Record<Tab, string> = {
   dashboard: "Dashboard",
-  radar: "Promotion Readiness",
+  readiness: "Promotion Readiness",
   evidence: "Evidence Log",
   objectives: "Objectives",
   knowledge: "Knowledge Hub",

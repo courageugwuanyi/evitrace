@@ -1,3 +1,6 @@
+import { SAMPLE_KNOWLEDGE_IDS } from "@/features/home/knowledge/knowledge-samples";
+import { buildKnowledgePinUrl, buildReportPinUrl } from "@/features/home/shared/pinned-resource-targets";
+
 export type PinnedResourceRow = {
   id: string;
   title: string;
@@ -15,22 +18,10 @@ export function buildSamplePinnedResources(workspaceId: string): PinnedResourceR
   const now = new Date().toISOString();
   return [
     {
-      id: `sample-pin-objective-${workspaceId}`,
+      id: `sample-pin-report-${workspaceId}`,
       workspace_id: workspaceId,
-      title: "Q3 Reliability OKR: 99.95% API Availability",
-      url: "https://example.com/okr-reliability",
-      resource_type: "objective",
-      evidence_id: null,
-      objective_id: null,
-      pinned_by: workspaceId,
-      created_at: now,
-      isSample: true,
-    },
-    {
-      id: `sample-pin-playbook-${workspaceId}`,
-      workspace_id: workspaceId,
-      title: "P1 Incident Response Playbook",
-      url: "https://example.com/emergency-docs",
+      title: "Sample Review Report: Q2 2026",
+      url: buildReportPinUrl("REV-2026-Q2"),
       resource_type: "generic",
       evidence_id: null,
       objective_id: null,
@@ -39,13 +30,25 @@ export function buildSamplePinnedResources(workspaceId: string): PinnedResourceR
       isSample: true,
     },
     {
-      id: `sample-pin-evidence-${workspaceId}`,
+      id: `sample-pin-knowledge-${workspaceId}`,
       workspace_id: workspaceId,
-      title: "Milestone Evidence: Auth Migration Complete",
-      url: "https://example.com/evidence-milestone",
-      resource_type: "evidence",
+      title: "Sample Knowledge: Debugging N+1 queries",
+      url: buildKnowledgePinUrl(SAMPLE_KNOWLEDGE_IDS[0]),
+      resource_type: "generic",
       evidence_id: null,
       objective_id: null,
+      pinned_by: workspaceId,
+      created_at: now,
+      isSample: true,
+    },
+    {
+      id: `sample-pin-objective-${workspaceId}`,
+      workspace_id: workspaceId,
+      title: "Sample Objective: UX capability growth",
+      url: "https://example.com/okr-ux",
+      resource_type: "objective",
+      evidence_id: null,
+      objective_id: "00000000-0000-4000-8000-000000001011",
       pinned_by: workspaceId,
       created_at: now,
       isSample: true,

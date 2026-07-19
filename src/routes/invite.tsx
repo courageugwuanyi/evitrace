@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { preferManagerWorkspaceSession } from "@/features/home/context/WorkspaceContext";
 import {
   MANAGER_ONBOARDING_CONTEXT_KEY,
   PENDING_WORKSPACE_INVITE_HASH_KEY,
@@ -74,6 +75,8 @@ function InviteRedeemPage() {
             );
             toast.error(errorMessage);
           } else {
+            preferManagerWorkspaceSession();
+            window.sessionStorage.setItem(MANAGER_ONBOARDING_CONTEXT_KEY, "1");
             toast.success(
               String(
                 response?.message ??
@@ -87,6 +90,7 @@ function InviteRedeemPage() {
 
         window.localStorage.setItem(PENDING_WORKSPACE_INVITE_HASH_KEY, resolvedHash);
         window.sessionStorage.setItem(MANAGER_ONBOARDING_CONTEXT_KEY, "1");
+        preferManagerWorkspaceSession();
         toast.message("Workspace invitation detected", {
           description: "Please sign up or log in to complete your team connection setup.",
         });

@@ -1,6 +1,15 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, Loader2 } from "lucide-react";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  CheckCircle2,
+  ChevronDown,
+  Clock3,
+  Loader2,
+  Lock,
+  RefreshCw,
+  Send,
+  Sparkles,
+} from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth";
@@ -8,26 +17,22 @@ import {
   getEngineerFeedbackDossier,
   getIncomingFeedbackRequests,
   getOutgoingFeedbackRequests,
+  listFeedbackTeammates,
   requestPeerFeedback,
   submitPeerFeedback,
+  type FeedbackTeammate,
 } from "@/lib/api/feedback";
 import { notificationContent } from "@/lib/api/notification-copy";
 import { notifyUser } from "@/lib/api/notifications";
 import { getSafeErrorMessage } from "@/lib/safe-error-message";
-import { supabase } from "@/lib/supabase";
 import type { ThreeSixtyFeedback } from "@/lib/database.types";
-import { Card, PrimaryBtn, C, Select } from "@/features/home/shared/ui-kit";
+import { Badge, Card, Field, PrimaryBtn, C, Select } from "@/features/home/shared/ui-kit";
 
 type FeedbackViewMode = "my_insights" | "requests";
 type RelationshipType = ThreeSixtyFeedback["relationship_type"];
 type ExecutionVector = NonNullable<ThreeSixtyFeedback["execution_vector"]>;
 
-type TeamMember = {
-  id: string;
-  fullName: string;
-  jobTitle: string;
-  avatarUrl: string | null;
-};
+type TeamMember = FeedbackTeammate;
 
 type FormStateByRequest = Record<
   string,
@@ -47,58 +52,299 @@ const RELATION_OPTIONS: Array<{ value: RelationshipType; label: string }> = [
   { value: "quality_engineer", label: "Quality Engineer" },
 ];
 
-const EXECUTION_VECTOR_OPTIONS: Array<{ value: ExecutionVector; label: string }> = [
-  { value: "working_below", label: "Working below current level baseline" },
-  { value: "meeting_expectations", label: "Fully meeting level expectations" },
-  { value: "executing_above", label: "Actively executing at the next level up" },
-];
+const EXECUTION_VECTOR_OPTIONS: Array<{ value: ExecutionVector; label: string; shortLabel: string }> =
+  [
+    {
+      value: "working_below",
+      label: "Working below current level baseline",
+      shortLabel: "Below baseline",
+    },
+    {
+      value: "meeting_expectations",
+      label: "Fully meeting level expectations",
+      shortLabel: "Meeting expectations",
+    },
+    {
+      value: "executing_above",
+      label: "Actively executing at the next level up",
+      shortLabel: "Above level",
+    },
+  ];
 
-function EmptySlate({ message }: { message: string }) {
-  return (
-    <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-5 py-8 text-center text-sm text-slate-500">
-      {message}
-    </div>
-  );
-}
+const ANONYMITY_THRESHOLD = 3;
 
-function requestLabel(member: TeamMember | null): string {
-  if (!member) return "";
-  return member.jobTitle ? `${member.fullName} (${member.jobTitle})` : member.fullName;
-}
+export const summarizeExecutionVectors = (
+  rows: Array<{ execution_vector: ExecutionVector | null }>,
+): Array<{ value: ExecutionVector; label: string; shortLabel: string; count: number }> => {
+  const counts: Record<ExecutionVector, number> = {
+    working_below: 0,
+    meeting_expectations: 0,
+    executing_above: 0,
+  };
+  for (const row of rows) {
+    const vector = row.execution_vector;
+    if (vector && Object.prototype.hasOwnProperty.call(counts, vector)) {
+      counts[vector] += 1;
+    }
+  }
+  return EXECUTION_VECTOR_OPTIONS.map((option) => ({
+    ...option,
+    count: counts[option.value],
+  }));
+};
 
-function initialsFor(name: string): string {
+const EmptySlate = ({ message }: { message: string }) => (
+  <div
+    className="rounded-md border border-dashed px-5 py-10 text-center text-sm"
+    style={{ borderColor: C.border, color: C.subtle }}
+  >
+    {message}
+  </div>
+);
+
+const initialsFor = (name: string): string => {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "TM";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0] ?? ""}${parts[1][0] ?? ""}`.toUpperCase();
+};
+
+function MenuSelect({
+  value,
+  options,
+  placeholder,
+  onChange,
+}: {
+  value: string;
+  options: Array<{ value: string; label: string; description?: string }>;
+  placeholder: string;
+  onChange: (value: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const selected = options.find((option) => option.value === value) ?? null;
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className="relative w-full min-w-0 max-w-full">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className="flex w-full min-w-0 max-w-full items-center gap-2 min-h-10 rounded border bg-[#F4F5F7] hover:bg-white px-3 py-2 pr-8 text-left transition-colors"
+        style={{ borderColor: C.border, color: C.navy }}
+      >
+        {selected ? (
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold leading-snug wrap-break-word">
+              {selected.label}
+            </span>
+          </span>
+        ) : (
+          <span className="text-sm truncate" style={{ color: C.subtle }}>
+            {placeholder}
+          </span>
+        )}
+        <ChevronDown
+          size={14}
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none shrink-0"
+          style={{ color: C.subtle }}
+        />
+      </button>
+
+      {open ? (
+        <div
+          role="listbox"
+          className="absolute left-0 right-0 z-30 mt-1 max-h-60 overflow-y-auto rounded-md border bg-white shadow-lg"
+          style={{ borderColor: C.border }}
+        >
+          {options.map((option) => {
+            const active = option.value === value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="option"
+                aria-selected={active}
+                onClick={() => {
+                  onChange(option.value);
+                  setOpen(false);
+                }}
+                className="flex w-full min-w-0 items-start px-3 py-2.5 text-left transition-colors hover:bg-[#F4F5F7]"
+                style={{
+                  background: active ? C.primarySoft : undefined,
+                  color: C.navy,
+                }}
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold leading-snug wrap-break-word">
+                    {option.label}
+                  </span>
+                  {option.description ? (
+                    <span className="block text-[11px] mt-0.5 leading-snug" style={{ color: C.subtle }}>
+                      {option.description}
+                    </span>
+                  ) : null}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
-function shuffleStrings(values: string[]): string[] {
+function TeammateSelect({
+  teammates,
+  value,
+  pendingReviewerIds,
+  priorReviewerIds,
+  onChange,
+}: {
+  teammates: TeamMember[];
+  value: string;
+  pendingReviewerIds: Set<string>;
+  priorReviewerIds: Map<string, unknown>;
+  onChange: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const selected = teammates.find((member) => member.id === value) ?? null;
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className="relative w-full min-w-0 max-w-full">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className="flex w-full min-w-0 max-w-full items-center gap-2 h-10 rounded border bg-[#F4F5F7] hover:bg-white px-3 pr-8 text-left transition-colors"
+        style={{ borderColor: C.border, color: C.navy }}
+      >
+        {selected ? (
+          <>
+            <span
+              className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0"
+              style={{ background: C.primarySoft, color: C.primary }}
+            >
+              {initialsFor(selected.fullName)}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold truncate">{selected.fullName}</span>
+              {selected.jobTitle ? (
+                <span className="block text-[11px] truncate" style={{ color: C.subtle }}>
+                  {selected.jobTitle}
+                </span>
+              ) : null}
+            </span>
+          </>
+        ) : (
+          <span className="text-sm truncate" style={{ color: C.subtle }}>
+            Select a teammate
+          </span>
+        )}
+        <ChevronDown
+          size={14}
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none shrink-0"
+          style={{ color: C.subtle }}
+        />
+      </button>
+
+      {open ? (
+        <div
+          role="listbox"
+          className="absolute left-0 right-0 z-30 mt-1 max-h-60 overflow-y-auto rounded-md border bg-white shadow-lg"
+          style={{ borderColor: C.border }}
+        >
+          {teammates.map((member) => {
+            const pending = pendingReviewerIds.has(member.id);
+            const prior = priorReviewerIds.has(member.id);
+            const active = member.id === value;
+            return (
+              <button
+                key={member.id}
+                type="button"
+                role="option"
+                aria-selected={active}
+                onClick={() => {
+                  onChange(member.id);
+                  setOpen(false);
+                }}
+                className="flex w-full min-w-0 items-start gap-2 px-3 py-2.5 text-left transition-colors hover:bg-[#F4F5F7]"
+                style={{
+                  background: active ? C.primarySoft : undefined,
+                  color: C.navy,
+                }}
+              >
+                <span
+                  className="mt-0.5 w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0"
+                  style={{ background: active ? "#fff" : C.primarySoft, color: C.primary }}
+                >
+                  {initialsFor(member.fullName)}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold truncate">{member.fullName}</span>
+                  <span className="block text-[11px] truncate" style={{ color: C.subtle }}>
+                    {member.jobTitle?.trim() || "Teammate"}
+                    {pending ? " · pending" : prior ? " · requested before" : ""}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+const shuffleStrings = (values: string[]): string[] => {
   const shuffled = [...values];
   for (let i = shuffled.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1));
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
   return shuffled;
-}
+};
 
-function getErrorMessage(error: unknown, fallback: string): string {
-  return getSafeErrorMessage(error, fallback);
-}
-
-function formatDateLabel(isoDate: string): string {
-  return new Date(isoDate).toLocaleDateString(undefined, {
+const formatDateLabel = (isoDate: string): string =>
+  new Date(isoDate).toLocaleDateString(undefined, {
     year: "numeric",
     month: "short",
     day: "numeric",
   });
-}
 
-function addMonths(base: Date, months: number): Date {
+const addMonths = (base: Date, months: number): Date => {
   const next = new Date(base);
   next.setMonth(next.getMonth() + months);
   return next;
-}
+};
+
+const textareaClassName =
+  "w-full rounded-md border bg-[#F4F5F7] px-3 py-2 text-sm leading-relaxed outline-none transition-all focus:bg-white";
 
 export function FeedbackView() {
   const { userId } = useAuth();
@@ -120,31 +366,7 @@ export function FeedbackView() {
   const { data: teammates = [] } = useQuery({
     queryKey: ["three-sixty-team-members", activeUserId],
     enabled: Boolean(activeUserId),
-    queryFn: async (): Promise<TeamMember[]> => {
-      if (!activeUserId) return [];
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("id, full_name, job_title, avatar_url")
-        .neq("id", activeUserId)
-        .order("full_name", { ascending: true })
-        .limit(50);
-      if (error) throw error;
-      return (
-        (data ?? []) as Array<{
-          id: string;
-          full_name: string | null;
-          job_title: string | null;
-          avatar_url: string | null;
-        }>
-      )
-        .filter((row) => Boolean(row.id) && Boolean(row.full_name))
-        .map((row) => ({
-          id: row.id,
-          fullName: row.full_name ?? "Unknown teammate",
-          jobTitle: row.job_title ?? "",
-          avatarUrl: row.avatar_url ?? null,
-        }));
-    },
+    queryFn: (): Promise<TeamMember[]> => listFeedbackTeammates(),
   });
 
   const loadFeedbackData = useCallback(async () => {
@@ -166,7 +388,7 @@ export function FeedbackView() {
       setDossierRows(dossier);
       setOutgoingRequests(outgoing);
     } catch (error) {
-      toast.error(getErrorMessage(error, "Failed to load feedback data."));
+      toast.error(getSafeErrorMessage(error, "Failed to load feedback data."));
     } finally {
       setIsBootstrapping(false);
     }
@@ -177,15 +399,15 @@ export function FeedbackView() {
   }, [loadFeedbackData]);
 
   const submittedCount = dossierRows.length;
-  const thresholdMet = submittedCount >= 3;
+  const thresholdMet = submittedCount >= ANONYMITY_THRESHOLD;
   const pendingCount = incomingRequests.length;
-  const uniqueRequestedReviewerCount = useMemo(
-    () => new Set(outgoingRequests.map((row) => row.reviewer_id)).size,
+  const pendingReviewerIds = useMemo(
+    () =>
+      new Set(
+        outgoingRequests.filter((row) => row.status === "pending").map((row) => row.reviewer_id),
+      ),
     [outgoingRequests],
   );
-  const reviewersNeededForAnonymousCohort = Math.max(0, 3 - uniqueRequestedReviewerCount);
-  const hasMinimumAnonymousPool = uniqueRequestedReviewerCount >= 3;
-  const isSmallAvailableTeam = teammates.length > 0 && teammates.length < 3;
   const latestByReviewer = useMemo(() => {
     const byReviewer = new Map<string, ThreeSixtyFeedback>();
     for (const row of outgoingRequests) {
@@ -207,6 +429,8 @@ export function FeedbackView() {
     ? addMonths(new Date(selectedReviewerLatestRequest.created_at), requestCadenceMonths)
     : null;
   const canRequestSelectedReviewer = !nextEligibleDate || Date.now() >= nextEligibleDate.getTime();
+  const selectedHasPendingRequest =
+    Boolean(selectedReviewerId) && pendingReviewerIds.has(selectedReviewerId);
 
   const shuffledContinue = useMemo(
     () =>
@@ -235,6 +459,14 @@ export function FeedbackView() {
       ),
     [dossierRows],
   );
+  const executionSummary = useMemo(
+    () => summarizeExecutionVectors(dossierRows),
+    [dossierRows],
+  );
+  const executionVotes = useMemo(
+    () => executionSummary.reduce((sum, item) => sum + item.count, 0),
+    [executionSummary],
+  );
 
   async function handleRequestPeerFeedback() {
     if (!activeUserId) {
@@ -243,6 +475,10 @@ export function FeedbackView() {
     }
     if (!selectedReviewerId) {
       toast.error("Select a teammate first.");
+      return;
+    }
+    if (selectedHasPendingRequest) {
+      toast.error("This teammate already has a pending request from you.");
       return;
     }
     if (!canRequestSelectedReviewer && nextEligibleDate) {
@@ -261,10 +497,10 @@ export function FeedbackView() {
       });
       setSelectedReviewerId("");
       setSelectedRelationType("peer_engineer");
-      toast.success("Review request sent");
+      toast.success("Feedback request sent");
       await loadFeedbackData();
     } catch (error) {
-      toast.error(getErrorMessage(error, "Unable to send request."));
+      toast.error(getSafeErrorMessage(error, "Unable to send request."));
     } finally {
       setIsSubmittingRequest(false);
     }
@@ -306,244 +542,398 @@ export function FeedbackView() {
         return next;
       });
     } catch (error) {
-      toast.error(getErrorMessage(error, "Unable to submit evaluation."));
+      toast.error(getSafeErrorMessage(error, "Unable to submit evaluation."));
     } finally {
       setIsSubmittingEvaluation(false);
     }
   }
 
   return (
-    <div className="max-w-7xl mx-auto w-full mt-4 space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-semibold text-slate-900">360 Feedback</h2>
-          <p className="text-sm text-slate-500">
-            Confidential Start/Stop/Continue loops with threshold-gated anonymity.
-          </p>
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <div className="text-sm font-semibold" style={{ color: C.navy }}>
+            360 Feedback
+          </div>
+          <div className="text-xs mt-0.5" style={{ color: C.subtle }}>
+            Request peer input. Insights unlock after {ANONYMITY_THRESHOLD} submissions for anonymity.
+          </div>
         </div>
-        <div className="inline-flex items-center rounded-full border border-slate-200 bg-white p-1">
+        <div
+          className="inline-flex items-center rounded border overflow-hidden shrink-0 self-start"
+          style={{ borderColor: C.border }}
+          role="tablist"
+          aria-label="Feedback view"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={activeView === "my_insights"}
             onClick={() => setActiveView("my_insights")}
-            className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-              activeView === "my_insights"
-                ? "bg-slate-900 text-white"
-                : "text-slate-500 hover:text-slate-700"
-            }`}
+            className="px-3 h-8 text-xs font-semibold transition-colors"
+            style={{
+              background: activeView === "my_insights" ? C.primarySoft : "#fff",
+              color: activeView === "my_insights" ? C.primary : C.slate,
+            }}
           >
             My Insights
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeView === "requests"}
             onClick={() => setActiveView("requests")}
-            className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-              activeView === "requests"
-                ? "bg-slate-900 text-white"
-                : "text-slate-500 hover:text-slate-700"
-            }`}
+            className="px-3 h-8 text-xs font-semibold transition-colors border-l"
+            style={{
+              borderColor: C.border,
+              background: activeView === "requests" ? C.primarySoft : "#fff",
+              color: activeView === "requests" ? C.primary : C.slate,
+            }}
           >
-            Teammate Requests{pendingCount > 0 ? ` (${pendingCount})` : ""}
+            Requests{pendingCount > 0 ? ` (${pendingCount})` : ""}
           </button>
         </div>
       </div>
 
       {activeView === "my_insights" ? (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(280px,380px)_minmax(0,1fr)]">
-          <Card className="p-5 space-y-6">
-            <div>
-              <h3 className="text-sm font-semibold text-slate-900">Nominate Peer Pool</h3>
-              <p className="mt-1 text-xs text-slate-500">
-                Add cross-functional reviewers for this quarter feedback cycle.
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)] gap-5 items-start">
+          <Card className="p-6 space-y-5 min-w-0 overflow-visible">
+            <div className="min-w-0">
+              <h3 className="text-base font-bold tracking-tight" style={{ color: C.navy }}>
+                Request feedback
+              </h3>
+              <p className="text-xs mt-1" style={{ color: C.subtle }}>
+                Send a request to someone on your manager-linked team.
               </p>
             </div>
 
-            <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
-              <label className="space-y-1.5">
-                <span className="text-xs font-semibold text-slate-600">Teammate</span>
-                <Select
-                  value={selectedReviewerId}
-                  onChange={(event) => setSelectedReviewerId(event.target.value)}
-                >
-                  <option value="">Select teammate</option>
-                  {teammates.map((member) => (
-                    <option key={member.id} value={member.id}>
-                      {requestLabel(member)}
-                    </option>
-                  ))}
-                </Select>
-              </label>
-              {isSmallAvailableTeam ? (
-                <div className="mt-2 w-full rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-800">
-                  <p className="font-semibold text-amber-900">🔒 More Reviewers Needed for Anonymity</p>
-                  <p className="mt-1">
-                    To keep feedback strictly anonymous, you need a minimum of{" "}
-                    <strong>3 different reviewers</strong>.
-                  </p>
-                  <p className="mt-1">
-                    <strong>Next Step:</strong> Expand your list by adding cross-functional
-                    teammates, such as a PM, UX Designer, QA, or adjacent engineering partners.
-                  </p>
+            {teammates.length === 0 ? (
+              <EmptySlate message="No teammates yet. Connect to a manager, or have peers connect to the same manager, to request feedback." />
+            ) : (
+              <div className="space-y-4 min-w-0">
+                <Field label="Teammate">
+                  <TeammateSelect
+                    teammates={teammates}
+                    value={selectedReviewerId}
+                    pendingReviewerIds={pendingReviewerIds}
+                    priorReviewerIds={latestByReviewer}
+                    onChange={setSelectedReviewerId}
+                  />
+                </Field>
+
+                <div className="space-y-1.5">
+                  <div className="text-xs font-semibold" style={{ color: C.subtle }}>
+                    Working relationship
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {RELATION_OPTIONS.map((option) => {
+                      const active = selectedRelationType === option.value;
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          onClick={() => setSelectedRelationType(option.value)}
+                          className="rounded border px-2.5 py-1 text-xs font-semibold transition-colors"
+                          style={{
+                            borderColor: active ? C.primary : C.border,
+                            background: active ? C.primarySoft : "#fff",
+                            color: active ? C.primary : C.slate,
+                          }}
+                        >
+                          {option.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              ) : null}
-              <div className="space-y-1.5">
-                <span className="text-xs font-semibold text-slate-600">Relationship type</span>
-                <div className="flex flex-wrap gap-2">
-                  {RELATION_OPTIONS.map((option) => (
-                    <button
-                      key={option.value}
-                      type="button"
-                      onClick={() => setSelectedRelationType(option.value)}
-                      className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
-                        selectedRelationType === option.value
-                          ? "border-indigo-200 bg-indigo-50 text-indigo-700"
-                          : "border-slate-200 bg-white text-slate-500 hover:text-slate-700"
-                      }`}
+
+                {(selectedHasPendingRequest ||
+                  (selectedReviewerLatestRequest && !canRequestSelectedReviewer)) && (
+                  <div
+                    className="rounded-md border px-3 py-2 text-xs leading-relaxed"
+                    style={{ borderColor: "#FFE2A8", background: C.amberSoft, color: "#974F00" }}
+                  >
+                    {selectedHasPendingRequest
+                      ? "This teammate already has an open request from you."
+                      : nextEligibleDate
+                        ? `You can ask this teammate again after ${formatDateLabel(nextEligibleDate.toISOString())}.`
+                        : null}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 items-end">
+                  <Field label="Re-request cooldown">
+                    <Select
+                      value={String(requestCadenceMonths)}
+                      onChange={(event) =>
+                        setRequestCadenceMonths(Number(event.target.value) as 1 | 2 | 3 | 6)
+                      }
                     >
-                      {option.label}
-                    </button>
-                  ))}
+                      <option value="1">1 month</option>
+                      <option value="2">2 months</option>
+                      <option value="3">3 months</option>
+                      <option value="6">6 months</option>
+                    </Select>
+                  </Field>
+                  <PrimaryBtn
+                    type="button"
+                    onClick={handleRequestPeerFeedback}
+                    disabled={
+                      isSubmittingRequest ||
+                      !selectedReviewerId ||
+                      !canRequestSelectedReviewer ||
+                      selectedHasPendingRequest
+                    }
+                    className="justify-center disabled:opacity-60 sm:min-w-[140px]"
+                  >
+                    {isSubmittingRequest ? (
+                      <Loader2 size={14} className="animate-spin" />
+                    ) : (
+                      <Send size={14} />
+                    )}
+                    Send request
+                  </PrimaryBtn>
                 </div>
               </div>
-              <PrimaryBtn
-                type="button"
-                onClick={handleRequestPeerFeedback}
-                disabled={isSubmittingRequest || !selectedReviewerId || !canRequestSelectedReviewer}
-                className="w-full justify-center bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60"
-                style={{ background: "#4F46E5" }}
-              >
-                {isSubmittingRequest ? <Loader2 size={14} className="animate-spin" /> : null}
-                Request Review
-              </PrimaryBtn>
-            </div>
+            )}
 
-            <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-3">
-              <label className="space-y-1.5">
-                <span className="text-xs font-semibold text-slate-700">
-                  Request cadence guardrail
-                </span>
-                <p className="text-xs text-slate-500">
-                  Restrict how often this teammate can receive a new request from you.
-                </p>
-                <Select
-                  value={String(requestCadenceMonths)}
-                  onChange={(event) =>
-                    setRequestCadenceMonths(Number(event.target.value) as 1 | 2 | 3 | 6)
-                  }
-                >
-                  <option value="1">Every 1 month</option>
-                  <option value="2">Every 2 months</option>
-                  <option value="3">Every 3 months</option>
-                  <option value="6">Every 6 months</option>
-                </Select>
-              </label>
-              {selectedReviewerLatestRequest ? (
-                <div className="mt-2 w-full rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-800">
-                  Last request sent on {formatDateLabel(selectedReviewerLatestRequest.created_at)}.
-                  {nextEligibleDate
-                    ? ` Next eligible request date: ${formatDateLabel(nextEligibleDate.toISOString())}.`
-                    : ""}
+            <div className="pt-4 border-t space-y-3" style={{ borderColor: C.border }}>
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-semibold" style={{ color: C.navy }}>
+                  Sent requests
                 </div>
-              ) : null}
-            </div>
-
-            <div className="space-y-2">
-              <div className="rounded-lg bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600">
-                {submittedCount} of 3 reviews submitted
+                <div className="text-[11px]" style={{ color: C.subtle }}>
+                  {outgoingRequests.length}
+                </div>
               </div>
-              <div
-                className={`w-full rounded-lg px-3 py-2.5 text-xs leading-relaxed ${
-                  hasMinimumAnonymousPool
-                    ? "border border-emerald-200 bg-emerald-50 text-emerald-800"
-                    : "border border-slate-200 bg-white text-slate-700"
-                }`}
-              >
-                {hasMinimumAnonymousPool
-                  ? `Anonymous cohort ready: ${uniqueRequestedReviewerCount} distinct reviewers nominated.`
-                  : `Anonymous cohort incomplete: add ${reviewersNeededForAnonymousCohort} more distinct reviewer${reviewersNeededForAnonymousCohort === 1 ? "" : "s"} to reach the 3-person minimum.`}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <p className="text-xs font-semibold text-slate-600">Request activity</p>
               {outgoingRequests.length === 0 ? (
-                <p className="text-xs text-slate-500">No requests sent yet.</p>
+                <p className="text-xs" style={{ color: C.subtle }}>
+                  No requests sent yet.
+                </p>
               ) : (
-                <div className="max-h-40 space-y-2 overflow-y-auto pr-1">
-                  {outgoingRequests.slice(0, 8).map((row) => (
-                    <div
-                      key={row.id}
-                      className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600"
-                    >
-                      <div className="font-medium text-slate-800">
-                        {row.profiles?.full_name ?? "Teammate"}
+                <div className="max-h-52 space-y-2 overflow-y-auto">
+                  {outgoingRequests.slice(0, 10).map((row) => {
+                    const pending = row.status === "pending";
+                    return (
+                      <div
+                        key={row.id}
+                        className="flex items-center justify-between gap-3 rounded-md border px-3 py-2"
+                        style={{ borderColor: C.border }}
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold truncate" style={{ color: C.navy }}>
+                            {row.profiles?.full_name ?? "Teammate"}
+                          </div>
+                          <div className="text-[11px]" style={{ color: C.subtle }}>
+                            {formatDateLabel(row.created_at)}
+                          </div>
+                        </div>
+                        <span
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold shrink-0"
+                          style={{ color: pending ? "#974F00" : "#006644" }}
+                        >
+                          {pending ? <Clock3 size={12} /> : <CheckCircle2 size={12} />}
+                          {pending ? "Awaiting" : "Done"}
+                        </span>
                       </div>
-                      <div>
-                        Sent {formatDateLabel(row.created_at)} -{" "}
-                        {row.status === "pending" ? "Awaiting response" : "Submitted"}
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
           </Card>
 
-          <Card className="p-5 space-y-4">
+          <Card className="p-6 space-y-4 min-w-0">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900">My Insights</h3>
-              <p className="mt-1 text-xs text-slate-500">
-                Feedback is batch-released only when anonymity safeguards are satisfied.
+              <h3 className="text-base font-bold tracking-tight" style={{ color: C.navy }}>
+                Insights
+              </h3>
+              <p className="text-xs mt-1" style={{ color: C.subtle }}>
+                Anonymous execution signals and Continue / Change / Start themes from submitted
+                reviews.
               </p>
             </div>
+
             {isBootstrapping ? (
-              <div className="rounded-xl border border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-500">
-                Loading feedback pool...
+              <div className="py-12 text-center text-sm" style={{ color: C.subtle }}>
+                Loading feedback...
               </div>
             ) : !thresholdMet ? (
-              <div className="bg-white border border-slate-200 rounded-xl p-6 text-center max-w-md mx-auto my-8 space-y-4 font-sans">
-                <div className="h-9 w-9 bg-amber-50 border border-amber-200 rounded-lg flex items-center justify-center mx-auto">
-                  <span className="text-amber-600 font-bold text-xs">🔒</span>
+              <div className="py-10 px-4 text-center space-y-3">
+                <div
+                  className="mx-auto flex h-10 w-10 items-center justify-center rounded-md border"
+                  style={{ background: C.amberSoft, borderColor: "#FFE2A8" }}
+                >
+                  <Lock size={16} style={{ color: "#974F00" }} />
                 </div>
-
-                <div className="space-y-1">
-                  <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide">
-                    Calibration Threshold Active
-                  </h3>
-                  <p className="text-[11px] font-mono text-slate-500 font-bold">
-                    Evaluation Status: {submittedCount} of 3 reviews completed
-                  </p>
+                <div className="text-sm font-semibold" style={{ color: C.navy }}>
+                  Insights locked
                 </div>
-
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  To safeguard anonymity and ensure balanced cross-functional perspectives,
-                  performance feedback text blocks remain protected until at least three distinct
-                  teammates submit their reviews.
+                <p className="text-xs leading-relaxed max-w-sm mx-auto" style={{ color: C.subtle }}>
+                  {submittedCount} of {ANONYMITY_THRESHOLD} submissions received. Themes stay hidden
+                  until the minimum is met so no single voice can be identified.
                 </p>
               </div>
             ) : (
-              <div className="space-y-3">
-                <div className="space-y-2 rounded-xl border border-slate-200 bg-white px-4 py-3">
-                  <p className="text-xs font-semibold text-slate-500">What to Continue</p>
-                  {shuffledContinue.map((item, idx) => (
-                    <p key={`continue-${idx}`} className="text-sm text-slate-700">
-                      {item}
-                    </p>
-                  ))}
+              <div className="space-y-5">
+                <div className="text-[11px] font-medium" style={{ color: C.subtle }}>
+                  Based on {submittedCount} anonymous submissions
                 </div>
-                <div className="space-y-2 rounded-xl border border-slate-200 bg-white px-4 py-3">
-                  <p className="text-xs font-semibold text-slate-500">What to Stop</p>
-                  {shuffledStop.map((item, idx) => (
-                    <p key={`stop-${idx}`} className="text-sm text-slate-700">
-                      {item}
+
+                <div className="space-y-3 rounded-md border p-4" style={{ borderColor: C.border }}>
+                  <div className="flex items-center justify-between gap-2">
+                    <div
+                      className="text-xs font-semibold uppercase tracking-wide"
+                      style={{ color: C.subtle }}
+                    >
+                      Overall execution level
+                    </div>
+                    <Badge tone="neutral">{executionVotes} votes</Badge>
+                  </div>
+                  {executionVotes === 0 ? (
+                    <p className="text-sm" style={{ color: C.subtle }}>
+                      No execution ratings were included in submitted reviews yet.
                     </p>
-                  ))}
+                  ) : (
+                    <div className="space-y-3">
+                      {executionSummary.map((item) => {
+                        const pct =
+                          executionVotes > 0
+                            ? Math.round((item.count / executionVotes) * 100)
+                            : 0;
+                        return (
+                          <div key={item.value} className="space-y-1.5 min-w-0">
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <span className="font-semibold truncate" style={{ color: C.navy }}>
+                                {item.shortLabel}
+                              </span>
+                              <span className="shrink-0" style={{ color: C.subtle }}>
+                                {item.count} ({pct}%)
+                              </span>
+                            </div>
+                            <div
+                              className="h-1.5 w-full rounded-full overflow-hidden"
+                              style={{ background: "#F4F5F7" }}
+                            >
+                              <div
+                                className="h-full rounded-full transition-all"
+                                style={{
+                                  width: `${pct}%`,
+                                  background:
+                                    item.value === "executing_above"
+                                      ? C.green
+                                      : item.value === "working_below"
+                                        ? C.amber
+                                        : C.primary,
+                                }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-                <div className="space-y-2 rounded-xl border border-slate-200 bg-white px-4 py-3">
-                  <p className="text-xs font-semibold text-slate-500">What to Start</p>
-                  {shuffledStart.map((item, idx) => (
-                    <p key={`start-${idx}`} className="text-sm text-slate-700">
-                      {item}
-                    </p>
+
+                <div className="space-y-3">
+                  {(
+                    [
+                      {
+                        key: "continue",
+                        title: "Continue",
+                        subtitle: "Strengths to keep reinforcing",
+                        items: shuffledContinue,
+                        icon: <CheckCircle2 size={14} />,
+                        tone: {
+                          bg: C.greenSoft,
+                          fg: "#006644",
+                          accent: C.green,
+                          badge: "success" as const,
+                        },
+                      },
+                      {
+                        key: "change",
+                        title: "Change",
+                        subtitle: "Adjustments that would help most",
+                        items: shuffledStop,
+                        icon: <RefreshCw size={14} />,
+                        tone: {
+                          bg: C.amberSoft,
+                          fg: "#974F00",
+                          accent: C.amber,
+                          badge: "warning" as const,
+                        },
+                      },
+                      {
+                        key: "start",
+                        title: "Start",
+                        subtitle: "New focus areas to grow into",
+                        items: shuffledStart,
+                        icon: <Sparkles size={14} />,
+                        tone: {
+                          bg: C.primarySoft,
+                          fg: C.primary,
+                          accent: C.primary,
+                          badge: "info" as const,
+                        },
+                      },
+                    ] as const
+                  ).map((section) => (
+                    <div
+                      key={section.key}
+                      className="rounded-md border overflow-hidden"
+                      style={{ borderColor: C.border }}
+                    >
+                      <div
+                        className="flex items-start justify-between gap-3 px-4 py-3 border-b"
+                        style={{
+                          borderColor: C.border,
+                          background: section.tone.bg,
+                        }}
+                      >
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <span
+                            className="mt-0.5 flex h-7 w-7 items-center justify-center rounded shrink-0"
+                            style={{ background: "#fff", color: section.tone.fg }}
+                          >
+                            {section.icon}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="text-sm font-bold" style={{ color: C.navy }}>
+                              {section.title}
+                            </div>
+                            <div className="text-[11px] mt-0.5" style={{ color: C.subtle }}>
+                              {section.subtitle}
+                            </div>
+                          </div>
+                        </div>
+                        <Badge tone={section.tone.badge}>{section.items.length}</Badge>
+                      </div>
+                      <div className="px-4 py-3 bg-white">
+                        {section.items.length === 0 ? (
+                          <p className="text-sm py-2" style={{ color: C.subtle }}>
+                            No themes in this area yet.
+                          </p>
+                        ) : (
+                          <ul className="space-y-2.5">
+                            {section.items.map((item, idx) => (
+                              <li
+                                key={`${section.key}-${idx}`}
+                                className="flex gap-3 text-sm leading-relaxed"
+                                style={{ color: C.slate }}
+                              >
+                                <span
+                                  className="mt-2 h-1.5 w-1.5 rounded-full shrink-0"
+                                  style={{ background: section.tone.accent }}
+                                  aria-hidden
+                                />
+                                <span className="min-w-0">{item}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    </div>
                   ))}
                 </div>
               </div>
@@ -551,19 +941,22 @@ export function FeedbackView() {
           </Card>
         </div>
       ) : (
-        <Card className="p-5 space-y-4">
+        <Card className="p-6 space-y-4">
           <div>
-            <h3 className="text-sm font-semibold text-slate-900">Teammate Requests</h3>
-            <p className="mt-1 text-xs text-slate-500">
-              Complete incoming review requests to support your peers.
+            <h3 className="text-base font-bold tracking-tight" style={{ color: C.navy }}>
+              Requests for you
+            </h3>
+            <p className="text-xs mt-1" style={{ color: C.subtle }}>
+              Respond to teammates who asked for your feedback.
             </p>
           </div>
+
           {isBootstrapping ? (
-            <div className="rounded-xl border border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-500">
+            <div className="py-12 text-center text-sm" style={{ color: C.subtle }}>
               Loading requests...
             </div>
           ) : incomingRequests.length === 0 ? (
-            <EmptySlate message="Your request queue is clear. Teammates' feedback invitations will appear here." />
+            <EmptySlate message="Nothing waiting for you. New requests will show up here." />
           ) : (
             <div className="space-y-3">
               {incomingRequests.map((request) => {
@@ -581,15 +974,26 @@ export function FeedbackView() {
                 const requesterName = request.profiles?.full_name || "Teammate";
 
                 return (
-                  <div key={request.id} className="rounded-xl border border-slate-200 bg-white">
-                    <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-50 text-xs font-semibold text-indigo-700">
+                  <div
+                    key={request.id}
+                    className="rounded-md border"
+                    style={{ borderColor: C.border }}
+                  >
+                    <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className="flex h-9 w-9 items-center justify-center rounded-full text-xs font-semibold shrink-0"
+                          style={{ background: C.primarySoft, color: C.primary }}
+                        >
                           {initialsFor(requesterName)}
                         </div>
-                        <div className="text-sm font-semibold text-slate-900">
-                          {requesterName} requested your performance feedback for their quarter
-                          review.
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold truncate" style={{ color: C.navy }}>
+                            {requesterName}
+                          </div>
+                          <div className="text-[11px]" style={{ color: C.subtle }}>
+                            Asked for your feedback
+                          </div>
                         </div>
                       </div>
                       <button
@@ -599,28 +1003,34 @@ export function FeedbackView() {
                             previous === request.id ? null : request.id,
                           )
                         }
-                        className="inline-flex h-9 items-center justify-center rounded-md bg-indigo-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-indigo-500"
+                        className="inline-flex h-8 items-center justify-center rounded border px-3 text-xs font-semibold transition-colors shrink-0"
+                        style={{
+                          borderColor: C.border,
+                          background: expanded ? C.primarySoft : "#fff",
+                          color: expanded ? C.primary : C.slate,
+                        }}
                       >
-                        Complete Review (Takes 4m)
+                        {expanded ? "Hide" : "Respond"}
                         <ChevronDown
                           size={14}
-                          className={`ml-2 transition-transform ${expanded ? "rotate-180" : ""}`}
+                          className={`ml-1.5 transition-transform ${expanded ? "rotate-180" : ""}`}
                         />
                       </button>
                     </div>
+
                     <AnimatePresence initial={false}>
                       {expanded && (
                         <motion.div
                           initial={{ height: 0, opacity: 0 }}
                           animate={{ height: "auto", opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}
-                          className="overflow-hidden border-t border-slate-100"
+                          className="overflow-hidden border-t"
+                          style={{ borderColor: C.border }}
                         >
-                          <div className="space-y-4 px-4 py-4">
-                            <label className="space-y-1.5">
-                              <span className="text-xs font-semibold text-slate-600">
-                                What does this person do exceptionally well that they should
-                                CONTINUE doing?
+                          <div className="space-y-4 px-4 py-4 min-w-0">
+                            <label className="space-y-1.5 block">
+                              <span className="text-xs font-semibold" style={{ color: C.slate }}>
+                                Continue - what should they keep doing?
                               </span>
                               <textarea
                                 value={currentForm.continueText}
@@ -633,14 +1043,14 @@ export function FeedbackView() {
                                     },
                                   }))
                                 }
-                                rows={4}
-                                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+                                rows={3}
+                                className={textareaClassName}
+                                style={{ borderColor: C.border, color: C.navy }}
                               />
                             </label>
-                            <label className="space-y-1.5">
-                              <span className="text-xs font-semibold text-slate-600">
-                                What should this person STOP doing or adjust to reduce team
-                                friction?
+                            <label className="space-y-1.5 block">
+                              <span className="text-xs font-semibold" style={{ color: C.slate }}>
+                                Change - what should they adjust?
                               </span>
                               <textarea
                                 value={currentForm.stopText}
@@ -653,14 +1063,14 @@ export function FeedbackView() {
                                     },
                                   }))
                                 }
-                                rows={4}
-                                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+                                rows={3}
+                                className={textareaClassName}
+                                style={{ borderColor: C.border, color: C.navy }}
                               />
                             </label>
-                            <label className="space-y-1.5">
-                              <span className="text-xs font-semibold text-slate-600">
-                                What is one concrete skill or focus area they should START learning
-                                next?
+                            <label className="space-y-1.5 block">
+                              <span className="text-xs font-semibold" style={{ color: C.slate }}>
+                                Start - what should they focus on next?
                               </span>
                               <textarea
                                 value={currentForm.startText}
@@ -673,45 +1083,41 @@ export function FeedbackView() {
                                     },
                                   }))
                                 }
-                                rows={4}
-                                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+                                rows={3}
+                                className={textareaClassName}
+                                style={{ borderColor: C.border, color: C.navy }}
                               />
                             </label>
-                            <label className="space-y-1.5">
-                              <span className="text-xs font-semibold text-slate-600">
-                                Workspace Execution Vector
-                              </span>
-                              <Select
+                            <Field label="Overall execution level">
+                              <MenuSelect
                                 value={currentForm.vector}
-                                onChange={(event) =>
+                                placeholder="Select execution level"
+                                options={EXECUTION_VECTOR_OPTIONS.map((option) => ({
+                                  value: option.value,
+                                  label: option.label,
+                                }))}
+                                onChange={(nextValue) =>
                                   setFormState((previous) => ({
                                     ...previous,
                                     [request.id]: {
                                       ...currentForm,
-                                      vector: event.target.value as ExecutionVector,
+                                      vector: nextValue as ExecutionVector,
                                     },
                                   }))
                                 }
-                              >
-                                {EXECUTION_VECTOR_OPTIONS.map((option) => (
-                                  <option key={option.value} value={option.value}>
-                                    {option.label}
-                                  </option>
-                                ))}
-                              </Select>
-                            </label>
-                            <div className="flex justify-end pt-2">
+                              />
+                            </Field>
+                            <div className="flex justify-end">
                               <PrimaryBtn
                                 type="button"
                                 onClick={() => void handleSubmitEvaluation(request)}
                                 disabled={!canSubmit || isSubmittingEvaluation}
-                                className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60"
-                                style={{ background: C.green }}
+                                className="disabled:opacity-60"
                               >
                                 {isSubmittingEvaluation ? (
                                   <Loader2 size={14} className="animate-spin" />
                                 ) : null}
-                                Submit Evaluation
+                                Submit feedback
                               </PrimaryBtn>
                             </div>
                           </div>

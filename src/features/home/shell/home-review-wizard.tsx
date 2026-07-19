@@ -30,6 +30,12 @@ import {
 import { formatDisplayDate } from "@/features/home/shared/formatters";
 import { generateSafeId } from "@/lib/utils/generateSafeId";
 
+const truncateEvidenceTitle = (title: string, max = 36): string => {
+  const trimmed = title.trim();
+  if (!trimmed) return "Untitled evidence";
+  return trimmed.length > max ? `${trimmed.slice(0, max - 1)}…` : trimmed;
+};
+
 export function ReviewWizard({
   evidence,
   onClose,
@@ -399,11 +405,11 @@ export function ReviewWizard({
                                   key={id}
                                   type="button"
                                   onClick={() => onOpenEvidence(ev)}
-                                  title={`${ev.id} - ${ev.title}`}
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-100 text-blue-800 hover:bg-blue-200 transition-colors cursor-pointer"
+                                  title={ev.title}
+                                  className="inline-flex max-w-[220px] items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-100 text-blue-800 hover:bg-blue-200 transition-colors cursor-pointer"
                                 >
-                                  <ExternalLink size={10} />
-                                  {ev.id}
+                                  <ExternalLink size={10} className="shrink-0" />
+                                  <span className="truncate">{truncateEvidenceTitle(ev.title)}</span>
                                 </button>
                               );
                             })}
@@ -460,7 +466,7 @@ export function ReviewWizard({
                                         {ev.title}
                                       </div>
                                       <div className="text-[11px]" style={{ color: C.subtle }}>
-                                        {ev.id} · {ev.source} · {formatDisplayDate(ev.date)}
+                                        {ev.source} · {formatDisplayDate(ev.date)}
                                       </div>
                                     </div>
                                   </label>

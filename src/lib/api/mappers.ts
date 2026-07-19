@@ -71,6 +71,7 @@ export type EvidenceRecord = {
 export type SuccessCriterion = {
   criteria: string
   evidence: string
+  evidenceLinks?: string[]
   attachments?: { label: string; url: string }[]
   done?: boolean
 }
@@ -395,28 +396,63 @@ export function objectiveRowToObjective(row: ObjectiveRow): Objective {
   type RawSuccessCriteria = {
     targetSubcategory?: string
     sampleSeed?: boolean
-    learn?: Array<{ criteria?: string; evidence?: string; attachments?: Array<{ label: string; url: string }>; done?: boolean }>
-    demonstrate?: Array<{ criteria?: string; evidence?: string; attachments?: Array<{ label: string; url: string }>; done?: boolean }>
-    share?: Array<{ criteria?: string; evidence?: string; attachments?: Array<{ label: string; url: string }>; done?: boolean }>
+    learn?: Array<{
+      criteria?: string
+      evidence?: string
+      evidenceLinks?: string[]
+      attachments?: Array<{ label: string; url: string }>
+      done?: boolean
+    }>
+    demonstrate?: Array<{
+      criteria?: string
+      evidence?: string
+      evidenceLinks?: string[]
+      attachments?: Array<{ label: string; url: string }>
+      done?: boolean
+    }>
+    share?: Array<{
+      criteria?: string
+      evidence?: string
+      evidenceLinks?: string[]
+      attachments?: Array<{ label: string; url: string }>
+      done?: boolean
+    }>
   }
 
   const parseSuccessCriterionArray = (
-    arr: Array<{ criteria?: string; evidence?: string; attachments?: Array<{ label: string; url: string }>; done?: boolean }> | undefined
+    arr:
+      | Array<{
+          criteria?: string
+          evidence?: string
+          evidenceLinks?: string[]
+          attachments?: Array<{ label: string; url: string }>
+          done?: boolean
+        }>
+      | undefined
   ): SuccessCriterion[] => {
     if (!Array.isArray(arr)) return []
-    return arr.map((item) => ({
-      criteria: String(item.criteria ?? ''),
-      evidence: String(item.evidence ?? ''),
-      ...(item.attachments != null
-        ? {
-            attachments: item.attachments.map((a) => ({
-              label: String(a.label ?? ''),
-              url: String(a.url ?? ''),
-            })),
-          }
-        : {}),
-      ...(item.done != null ? { done: Boolean(item.done) } : {}),
-    }))
+    return arr.map((item) => {
+      const evidenceLinks = Array.isArray(item.evidenceLinks)
+        ? item.evidenceLinks.map((link) => String(link ?? '').trim()).filter(Boolean)
+        : []
+      const legacyEvidence = String(item.evidence ?? '').trim()
+      const normalizedLinks =
+        evidenceLinks.length > 0 ? evidenceLinks : legacyEvidence ? [legacyEvidence] : []
+      return {
+        criteria: String(item.criteria ?? ''),
+        evidence: normalizedLinks[0] ?? '',
+        ...(normalizedLinks.length > 0 ? { evidenceLinks: normalizedLinks } : {}),
+        ...(item.attachments != null
+          ? {
+              attachments: item.attachments.map((a) => ({
+                label: String(a.label ?? ''),
+                url: String(a.url ?? ''),
+              })),
+            }
+          : {}),
+        ...(item.done != null ? { done: Boolean(item.done) } : {}),
+      }
+    })
   }
 
   let successCriteria:
@@ -664,6 +700,23 @@ export function evidenceRecordToRow(r: EvidenceRecord, userId: string): Evidence
  */
 export function objectiveToRow(o: Objective, userId: string): ObjectiveInsert {
   const existingCriteria = o.successCriteria ?? { learn: [], demonstrate: [], share: [] }
+  const normalizeCriterion = (item: SuccessCriterion) => {
+    const links = Array.isArray(item.evidenceLinks)
+      ? item.evidenceLinks.map((link) => link.trim()).filter(Boolean)
+      : item.evidence?.trim()
+        ? [item.evidence.trim()]
+        : []
+    return {
+      ...item,
+      evidenceLinks: links,
+      evidence: links[0] ?? '',
+    }
+  }
+  const normalizedCriteria = {
+    learn: (existingCriteria.learn ?? []).map(normalizeCriterion),
+    demonstrate: (existingCriteria.demonstrate ?? []).map(normalizeCriterion),
+    share: (existingCriteria.share ?? []).map(normalizeCriterion),
+  }
   return {
     id: o.id,
     user_id: userId,
@@ -683,7 +736,7 @@ export function objectiveToRow(o: Objective, userId: string): ObjectiveInsert {
     links: (o.links ?? []) as unknown as ObjectiveInsert['links'],
     notes: o.notes ?? null,
     success_criteria: {
-      ...existingCriteria,
+      ...normalizedCriteria,
       ...(o.targetSubcategory ? { targetSubcategory: o.targetSubcategory } : {}),
     } as unknown as ObjectiveInsert['success_criteria'],
   }

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import {
   AlertCircle,
@@ -14,6 +14,7 @@ import {
   ExternalLink,
   Filter,
   Pin,
+  RotateCcw,
   Search,
   TableProperties,
   Trash2,
@@ -34,6 +35,7 @@ export function EvidenceView({
   readOnly,
   managerReviewEnabled = false,
   onOpenRow,
+  focusedEvidenceId = null,
   pinnedEvidenceIds,
   onTogglePin,
   onArchive,
@@ -44,6 +46,7 @@ export function EvidenceView({
   readOnly: boolean;
   managerReviewEnabled?: boolean;
   onOpenRow: (r: EvidenceItem) => void;
+  focusedEvidenceId?: string | null;
   pinnedEvidenceIds: Set<string>;
   onTogglePin: (r: EvidenceItem) => void;
   onArchive: (id: string) => void;
@@ -52,14 +55,23 @@ export function EvidenceView({
 }) {
   const { categories: frameworkCategories } = useFramework();
   const [q, setQ] = useState("");
+  const [dateRange, setDateRange] = useState("all");
   const [comp, setComp] = useState("All");
   const [status, setStatus] = useState("All");
   const [source, setSource] = useState("All");
   const [showArchived, setShowArchived] = useState(false);
+  const filtersAtDefault =
+    q === "" &&
+    dateRange === "all" &&
+    comp === "All" &&
+    status === "All" &&
+    source === "All" &&
+    !showArchived;
   const [confirmDelete, setConfirmDelete] = useState<EvidenceItem | null>(null);
   const [confirmBulkDeleteIds, setConfirmBulkDeleteIds] = useState<string[] | null>(null);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
+  const [highlightedEvidenceId, setHighlightedEvidenceId] = useState<string | null>(null);
 
   const safeRows = useMemo(() => (Array.isArray(rows) ? rows : []), [rows]);
   const visible = safeRows.filter((r) => (showArchived ? r.isArchived : !r.isArchived));
@@ -70,6 +82,19 @@ export function EvidenceView({
       (status === "All" || r.status === status) &&
       (source === "All" || r.source === source),
   );
+
+  useEffect(() => {
+    if (!focusedEvidenceId) return;
+    const target = document.getElementById(`evidence-row-${focusedEvidenceId}`);
+    if (!target) return;
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    setHighlightedEvidenceId(focusedEvidenceId);
+    const timer = window.setTimeout(() => {
+      setHighlightedEvidenceId((current) => (current === focusedEvidenceId ? null : current));
+    }, 2200);
+    return () => window.clearTimeout(timer);
+  }, [focusedEvidenceId, filtered]);
+
   const filteredIds = filtered.map((row) => row.id);
   const competencyOptions = useMemo(() => {
     if (frameworkCategories.length > 0) return frameworkCategories;
@@ -138,6 +163,15 @@ export function EvidenceView({
     });
   }
 
+  function resetFiltersToDefault() {
+    setQ("");
+    setDateRange("all");
+    setComp("All");
+    setStatus("All");
+    setSource("All");
+    setShowArchived(false);
+  }
+
   return (
     <>
       <div className="flex items-center justify-end mb-3">
@@ -180,11 +214,15 @@ export function EvidenceView({
               />
             </div>
             <div className="w-40">
-              <Select icon={<Calendar size={14} />} defaultValue="all">
+              <Select
+                icon={<Calendar size={14} />}
+                value={dateRange}
+                onChange={(e) => setDateRange(e.target.value)}
+              >
                 <option value="all">All dates</option>
-                <option>Last 7 days</option>
-                <option>Last 30 days</option>
-                <option>This quarter</option>
+                <option value="Last 7 days">Last 7 days</option>
+                <option value="Last 30 days">Last 30 days</option>
+                <option value="This quarter">This quarter</option>
               </Select>
             </div>
             <div className="w-48">
@@ -226,6 +264,10 @@ export function EvidenceView({
                 <option>Confluence</option>
               </Select>
             </div>
+            <GhostBtn onClick={resetFiltersToDefault} disabled={filtersAtDefault}>
+              <RotateCcw size={14} />
+              Reset to default
+            </GhostBtn>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <div className="text-xs" style={{ color: C.subtle }}>
@@ -334,7 +376,7 @@ export function EvidenceView({
                     }
                   />
                 </Th>
-                <Th className="w-10" />
+                <Th className="w-10">{""}</Th>
                 <Th className="w-32">Date</Th>
                 <Th className="w-36">Source</Th>
                 <Th className="w-40">Category</Th>
@@ -358,12 +400,13 @@ export function EvidenceView({
                 return (
                   <React.Fragment key={r.id}>
                     <tr
+                      id={`evidence-row-${r.id}`}
                       onClick={() =>
                         !showArchived && (!readOnly || managerReviewEnabled) && onOpenRow(r)
                       }
                       className={`group relative border-t hover:bg-[#FAFBFC] transition-colors ${
                         showArchived || (readOnly && !managerReviewEnabled) ? "" : "cursor-pointer"
-                      }`}
+                      } ${highlightedEvidenceId === r.id ? "bg-indigo-50/60 ring-1 ring-indigo-200" : ""}`}
                       style={{ borderColor: C.border }}
                     >
                       <Td className="w-10">

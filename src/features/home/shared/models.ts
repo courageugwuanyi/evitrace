@@ -139,9 +139,34 @@ export const initialInbox = [
 
 export type SuccessCriterion = {
   criteria: string;
+  /** @deprecated Prefer evidenceLinks. Kept for backward-compatible JSONB rows. */
   evidence: string;
+  evidenceLinks?: string[];
   attachments?: { label: string; url: string }[];
   done?: boolean;
+};
+
+export const getCriterionEvidenceLinks = (row: SuccessCriterion): string[] => {
+  const fromLinks = Array.isArray(row.evidenceLinks)
+    ? row.evidenceLinks.map((link) => link.trim()).filter(Boolean)
+    : [];
+  if (fromLinks.length > 0) return Array.from(new Set(fromLinks));
+  const legacy = row.evidence?.trim();
+  return legacy ? [legacy] : [];
+};
+
+export const withCriterionEvidenceLinks = (
+  row: SuccessCriterion,
+  links: string[],
+): SuccessCriterion => {
+  const normalized = Array.from(
+    new Set(links.map((link) => link.trim()).filter(Boolean)),
+  );
+  return {
+    ...row,
+    evidenceLinks: normalized,
+    evidence: normalized[0] ?? "",
+  };
 };
 
 export type Objective = {

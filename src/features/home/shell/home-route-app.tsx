@@ -74,8 +74,11 @@ import { CountdownBadge, ObjectivesView } from "@/features/home/views/objectives
 import {
   type KnowledgeHubItem,
   type KnowledgeItemRow,
+  type KnowledgeReferenceLink,
+  defaultDisplayModeForUrl,
   parseKnowledgeItemRow,
 } from "@/features/home/knowledge/knowledge";
+import { seedSampleKnowledgeItems } from "@/features/home/knowledge/knowledge-samples";
 import { KnowledgeEditorModal, KnowledgeHubView } from "@/features/home/knowledge/knowledge-view";
 import { CaptureModal } from "@/features/home/capture/capture-modal";
 import { type SettingsSection, type Tab } from "@/features/home/shared/navigation";
@@ -85,11 +88,18 @@ import type {
   InboxConfirmPayload,
   InboxViewItem,
 } from "@/features/home/shell/home-route-contracts";
-import { HOME_PAGE_TITLES } from "@/features/home/shell/home-route-view-model";
+import {
+  getWorkspaceMemberInitials,
+  HOME_PAGE_TITLES,
+} from "@/features/home/shell/home-route-view-model";
 import { SettingsView } from "@/features/home/settings/settings-view";
 import { WorkspaceProvider, useWorkspace } from "@/features/home/context/WorkspaceContext";
 import { type PinnedResourceRow } from "@/features/home/shared/pinned-resource-samples";
-import { isHttpUrl, parsePinnedKnowledgeId } from "@/features/home/shared/pinned-resource-targets";
+import {
+  isHttpUrl,
+  parsePinnedKnowledgeId,
+  parsePinnedReportId,
+} from "@/features/home/shared/pinned-resource-targets";
 import { PinnedResourcesPanel } from "@/features/home/shared/pinned-resources-panel";
 import {
   buildHomeGlobalSearchResults,
@@ -102,6 +112,7 @@ import { useHomeNavigationActions } from "@/features/home/shell/actions/use-home
 import { useHomeAssessmentActions } from "@/features/home/shell/actions/use-home-assessment-actions";
 import { useHomeAssessmentDraft } from "@/features/home/shell/hooks/use-home-assessment-draft";
 import { useHomeSampleContentVisibility } from "@/features/home/shell/hooks/use-home-sample-content-visibility";
+import { useDismissedSamplePinnedIds } from "@/features/home/shell/hooks/use-dismissed-sample-pinned-ids";
 import { useHomeCaptureOnLoad } from "@/features/home/shell/hooks/use-home-capture-on-load";
 import { useHomePinnedQuickAddDismiss } from "@/features/home/shell/hooks/use-home-pinned-quick-add-dismiss";
 import {
@@ -126,9 +137,8 @@ import {
 } from "@/features/home/shared/framework-taxonomy";
 import { formatDisplayDate, formatObjectiveCode } from "@/features/home/shared/formatters";
 import { Sidebar, TopHeader } from "@/features/home/shell/home-shell";
-import { BusinessCaseTab } from "@/features/home/components/BusinessCaseTab";
-import { OneOnOneWorkspace } from "@/features/home/components/OneOnOneWorkspace";
 import { ManagerDashboardView } from "@/features/home/components/ManagerDashboardView";
+import { TeamSharePanel } from "@/features/home/components/TeamSharePanel";
 import {
   CreateObjectiveModal,
   ObjectiveSlideover,
@@ -261,7 +271,7 @@ import {
 } from "recharts";
 
 const MANAGER_ENGINEER_LAST_TAB_STORAGE_KEY = "evitrace.manager.engineerLastTab";
-const MANAGER_ENGINEER_ALLOWED_TABS: Tab[] = ["evidence", "objectives", "radar", "report"];
+const MANAGER_ENGINEER_ALLOWED_TABS: Tab[] = ["evidence", "objectives", "readiness", "report"];
 
 function readManagerEngineerLastTabMap(): Record<string, Tab> {
   if (typeof window === "undefined") return {};
@@ -322,9 +332,10 @@ function EvitraceApp({
   openCaptureOnLoad: boolean;
   routedEngineerId: string | null;
 }) {
-  const { user, userId: authUserId, signout } = useAuth();
+  const { user, userId: authUserId } = useAuth();
   const {
     mode,
+    setMode,
     isManagerAccount,
     selectedEngineerId: workspaceSelectedEngineerId,
     setSelectedEngineerId: setWorkspaceSelectedEngineerId,
@@ -400,18 +411,15 @@ function EvitraceApp({
   );
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const [managerProfileSubTab, setManagerProfileSubTab] = useState<
-    "tracking_workspace" | "compilation_dossier" | "one_on_one_sync"
-  >("tracking_workspace");
   const managerEngineerLastTabRef = useRef<Record<string, Tab>>(readManagerEngineerLastTabMap());
   const [globalSearchQuery, setGlobalSearchQuery] = useState("");
   const hasProcessedPendingInviteRef = useRef(false);
   const { sampleContent, setSampleContent } = useHomeSampleContentVisibility();
+  const { dismissedSamplePinnedIds, dismissSamplePinnedId } = useDismissedSamplePinnedIds();
 
   useEffect(() => {
     if (!managerWorkspaceEnabled) {
       setActiveView("profile");
-      setManagerProfileSubTab("tracking_workspace");
       return;
     }
     if (
@@ -427,7 +435,6 @@ function EvitraceApp({
     }
     if (managedEngineersInScope.length === 0) {
       setWorkspaceSelectedEngineerId(null);
-      setManagerProfileSubTab("tracking_workspace");
     }
   }, [
     isLoadingManagedEngineers,
@@ -438,12 +445,6 @@ function EvitraceApp({
     setActiveView,
     setWorkspaceSelectedEngineerId,
   ]);
-
-  useEffect(() => {
-    if (!selectedEngineerId || activeView !== "profile") {
-      setManagerProfileSubTab("tracking_workspace");
-    }
-  }, [activeView, selectedEngineerId]);
 
   useEffect(() => {
     if (!isManagerMode || !selectedEngineerId || activeView !== "profile") return;
@@ -467,7 +468,7 @@ function EvitraceApp({
       const managerNeedsEngineerContext =
         tab === "evidence" ||
         tab === "objectives" ||
-        tab === "radar" ||
+        tab === "readiness" ||
         tab === "report" ||
         tab === "knowledge";
 
@@ -513,6 +514,10 @@ function EvitraceApp({
           response?.message ??
             "Teammate profile successfully added to your organization hierarchy.",
         );
+        window.sessionStorage.setItem(MANAGER_ONBOARDING_CONTEXT_KEY, "1");
+        setMode("manager");
+        setWorkspaceSelectedEngineerId(null);
+        setActiveView("directory");
         await refreshWorkspace();
         setManagerRelationshipsRefreshNonce((prev) => prev + 1);
       } catch {
@@ -523,7 +528,14 @@ function EvitraceApp({
     }
 
     void acceptPendingWorkspaceInvite();
-  }, [refreshWorkspace, userId, setManagerRelationshipsRefreshNonce]);
+  }, [
+    refreshWorkspace,
+    setActiveView,
+    setMode,
+    setManagerRelationshipsRefreshNonce,
+    setWorkspaceSelectedEngineerId,
+    userId,
+  ]);
 
   const { data: evidence = [] } = useEvidenceQuery(userId, {
     includeSamples: sampleContent.evidence,
@@ -627,9 +639,12 @@ function EvitraceApp({
   const updateTopicsMutation = useUpdateOneOnOneTopics(assessmentWorkspaceUserId);
   const queryClient = useQueryClient();
   const { data: knowledgeRows = [] } = useQuery({
-    queryKey: ["knowledge_items", userId],
+    queryKey: ["knowledge_items", userId, sampleContent.knowledge],
     queryFn: async () => {
       if (!userId) return [];
+      if (sampleContent.knowledge) {
+        await seedSampleKnowledgeItems(userId);
+      }
       const { data, error } = await (supabase as any)
         .from("knowledge_items")
         .select("*")
@@ -677,13 +692,13 @@ function EvitraceApp({
       return (fallbackFramework?.matrix as unknown) ?? null;
     },
   });
-  const knowledgeQueryKey = ["knowledge_items", userId] as const;
+  const knowledgeQueryKey = ["knowledge_items", userId, sampleContent.knowledge] as const;
   const addKnowledgeMutation = useMutation({
     mutationFn: async (payload: {
       user_id: string;
       title: string;
       description: string;
-      reference_links: string[];
+      reference_links: KnowledgeReferenceLink[];
     }) => {
       const { error } = await (supabase as any).from("knowledge_items").insert(payload);
       if (error) throw error;
@@ -697,7 +712,7 @@ function EvitraceApp({
       id: string;
       title: string;
       description: string;
-      reference_links: string[];
+      reference_links: KnowledgeReferenceLink[];
     }) => {
       const { error } = await (supabase as any)
         .from("knowledge_items")
@@ -765,7 +780,7 @@ function EvitraceApp({
     },
   });
   const [sampleAssessments, setSampleAssessments] = useState<Assessment[]>(() =>
-    initialAssessments.slice(0, 3),
+    initialAssessments.slice(0, 2),
   );
   const { wizardDraft, setWizardDraft } = useHomeAssessmentDraft(assessmentWorkspaceUserId);
 
@@ -822,6 +837,7 @@ function EvitraceApp({
   const pinnedQuickAddPopoverRef = useRef<HTMLDivElement | null>(null);
   const pinnedQuickAddTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [focusedKnowledgeId, setFocusedKnowledgeId] = useState<string | null>(null);
+  const [focusedEvidenceId, setFocusedEvidenceId] = useState<string | null>(null);
 
   useHomeCaptureOnLoad({ openCaptureOnLoad, setShowCapture });
 
@@ -845,14 +861,14 @@ function EvitraceApp({
         : archivedObjectives.filter((item) => !item.isSample),
     [archivedObjectives, sampleContent.objectives],
   );
-  const knowledgeItems = useMemo(
-    () =>
-      knowledgeRows
-        .map(parseKnowledgeItemRow)
-        .filter((item): item is KnowledgeHubItem => Boolean(item))
-        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
-    [knowledgeRows],
-  );
+  const knowledgeItems = useMemo(() => {
+    const parsed = knowledgeRows
+      .map(parseKnowledgeItemRow)
+      .filter((item): item is KnowledgeHubItem => Boolean(item))
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    if (sampleContent.knowledge) return parsed;
+    return parsed.filter((item) => !item.isSample);
+  }, [knowledgeRows, sampleContent.knowledge]);
   const globalSearchResults = useMemo(
     () =>
       buildHomeGlobalSearchResults({
@@ -988,16 +1004,19 @@ function EvitraceApp({
         activeWorkspaceId,
         pinnedResources,
         includeSamplePinnedResources: sampleContent.pinnedResources,
+        dismissedSamplePinnedIds,
       }),
-    [activeWorkspaceId, pinnedResources, sampleContent.pinnedResources],
+    [activeWorkspaceId, dismissedSamplePinnedIds, pinnedResources, sampleContent.pinnedResources],
   );
   const {
     pinnedObjectiveIdToPinId,
     pinnedEvidenceIdToPinId,
     pinnedKnowledgeIdToPinId,
+    pinnedReportIdToPinId,
     pinnedObjectiveIds,
     pinnedEvidenceIds,
     pinnedKnowledgeIds,
+    pinnedReportIds,
   } = useMemo(() => buildPinnedResourceLookups(pinnedResources), [pinnedResources]);
 
   function flash(msg: string) {
@@ -1011,6 +1030,7 @@ function EvitraceApp({
     handleToggleObjectivePin,
     handleToggleEvidencePin,
     handleToggleKnowledgePin,
+    handleToggleReportPin,
   } = useHomePinnedResourcesActions({
     activeWorkspaceId,
     notificationTargetUserId,
@@ -1027,7 +1047,9 @@ function EvitraceApp({
     pinnedObjectiveIdToPinId,
     pinnedEvidenceIdToPinId,
     pinnedKnowledgeIdToPinId,
+    pinnedReportIdToPinId,
     onFlash: flash,
+    onDismissSamplePinnedId: dismissSamplePinnedId,
   });
   const { approveInbox, dismissInbox } = useHomeInboxActions({
     userId,
@@ -1057,6 +1079,18 @@ function EvitraceApp({
         return;
       }
 
+      const reportId = parsePinnedReportId(pin.url);
+      if (reportId) {
+        const reportTarget = contextHistoryAssessments.find((item) => item.id === reportId);
+        if (reportTarget) {
+          setReview(assessmentToSession(reportTarget));
+        }
+        if (tab !== "report") {
+          void navigate({ to: getTabPathForCurrentScope("report") });
+        }
+        return;
+      }
+
       if (pin.resource_type === "evidence" && pin.evidence_id) {
         const evidenceTarget = [...contextEvidence, ...contextArchivedEvidence].find(
           (item) => item.id === pin.evidence_id,
@@ -1079,7 +1113,7 @@ function EvitraceApp({
         }
       }
 
-      if (isHttpUrl(pin.url)) {
+      if (isHttpUrl(pin.url) && pin.url) {
         window.open(pin.url, "_blank", "noopener,noreferrer");
         return;
       }
@@ -1100,6 +1134,7 @@ function EvitraceApp({
       contextArchivedEvidence,
       contextArchivedObjectives,
       contextEvidence,
+      contextHistoryAssessments,
       contextObjectives,
       navigate,
       tab,
@@ -1114,18 +1149,10 @@ function EvitraceApp({
       !isManagerTeamOverviewLoading &&
       !isManagerTeamOverviewError &&
       managerTeamOverview.length === 0);
-  const showManagerProfileSubNavigation =
-    managerWorkspaceEnabled && activeView === "profile" && Boolean(selectedEngineerId);
   const getManagerEngineerLandingTab = useCallback(
     (engineerId: string): Tab => managerEngineerLastTabRef.current[engineerId] ?? "evidence",
     [],
   );
-
-  async function handleSignOutForWorkspaceReset() {
-    await signout();
-    sessionStorage.removeItem(MANAGER_ONBOARDING_CONTEXT_KEY);
-    window.location.assign("/");
-  }
 
   const { handleTabChange, handleSettingsSectionChange, handleGlobalSearchSelect } =
     useHomeNavigationActions({
@@ -1174,30 +1201,11 @@ function EvitraceApp({
         onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
         mobileOpen={mobileSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}
-        managedEngineers={managedEngineersInScope}
         selectedEngineerId={selectedEngineerId}
-        managerDirectoryActive={managerWorkspaceEnabled && !selectedEngineerId}
         onOpenTeamOverview={() => {
           setWorkspaceSelectedEngineerId(null);
           setActiveView("directory");
           void navigate({ to: getTabPath("dashboard") });
-        }}
-        onSelectEngineer={(engineerId) => {
-          const landingTab = getManagerEngineerLandingTab(engineerId);
-          const isAlreadyFocused = selectedEngineerId === engineerId && activeView === "profile";
-          if (isAlreadyFocused) {
-            void navigate({
-              to: getTabPath(landingTab, { mode: "manager", engineerId }),
-            });
-            return;
-          }
-          setWorkspaceSelectedEngineerId(engineerId);
-          if (activeView !== "profile") {
-            setActiveView("profile");
-          }
-          void navigate({
-            to: getTabPath(landingTab, { mode: "manager", engineerId }),
-          });
         }}
       />
 
@@ -1205,7 +1213,9 @@ function EvitraceApp({
         className={`${sidebarCollapsed ? "lg:ml-16" : "lg:ml-64"} flex flex-col min-h-screen min-w-0 transition-[margin] duration-200 print:ml-0`}
       >
         <TopHeader
-          title={HOME_PAGE_TITLES[tab]}
+          title={
+            mode === "manager" && !selectedEngineerId ? "Team" : HOME_PAGE_TITLES[tab]
+          }
           onCapture={() => {
             if (managerWorkspaceEnabled) {
               setShowCapture(true);
@@ -1321,32 +1331,13 @@ function EvitraceApp({
                 </div>
               </div>
             )}
-            {showWorkspaceConnectionFallback ? (
-              <div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-                <h2 className="text-xl font-semibold text-slate-900">
-                  Awaiting Workspace Connection
-                </h2>
-                <p className="mt-3 text-sm text-slate-600">
-                  You don&apos;t have any active engineer tracking lines assigned to your profile
-                  yet. Please request a secure single-use invitation link from your engineer to sync
-                  metrics.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void handleSignOutForWorkspaceReset();
-                  }}
-                  className="mt-6 inline-flex h-10 items-center justify-center rounded-lg bg-black px-4 text-sm font-medium text-white transition-colors hover:bg-slate-800"
-                >
-                  Sign Out / Switch Accounts
-                </button>
-              </div>
-            ) : mode === "manager" && !selectedEngineerId ? (
+            {mode === "manager" && !selectedEngineerId ? (
               <ManagerDashboardView
                 linkedEngineers={managedEngineersInScope}
                 teamOverview={managerTeamOverview}
                 isLoading={isManagerTeamOverviewLoading}
                 isError={isManagerTeamOverviewError}
+                reportEngineerIds={managedEngineersInScope.map((engineer) => engineer.id)}
                 onInspectEngineer={(engineerId) => {
                   const landingTab = getManagerEngineerLandingTab(engineerId);
                   const isAlreadyFocused =
@@ -1368,52 +1359,78 @@ function EvitraceApp({
               />
             ) : (
               <>
-                {showManagerProfileSubNavigation && (
-                  <div className="mb-4 space-y-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-                    <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                        Reviewing Engineer
-                      </p>
-                      <p className="text-sm font-semibold text-slate-900">
-                        {selectedManagedEngineer?.fullName ?? "Selected engineer"}
-                      </p>
-                      <p className="text-xs text-slate-600">
-                        {selectedManagedEngineer?.status === "in_handover"
-                          ? "Transitioning handover"
-                          : "Active reporting line"}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {[
-                        { id: "tracking_workspace" as const, label: "Tracking Workspace" },
-                        { id: "compilation_dossier" as const, label: "Compilation Dossier" },
-                        { id: "one_on_one_sync" as const, label: "1-on-1 Sync Agenda" },
-                      ].map((subTab) => (
+                {managerWorkspaceEnabled && selectedEngineerId && (
+                  <Card className="mb-4 p-4">
+                    <div className="flex flex-col lg:flex-row lg:items-center gap-3 lg:justify-between">
+                      <div className="flex items-center gap-3 min-w-0">
                         <button
-                          key={subTab.id}
                           type="button"
-                          onClick={() => setManagerProfileSubTab(subTab.id)}
-                          className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                            managerProfileSubTab === subTab.id
-                              ? "border-slate-300 bg-slate-100 text-slate-900"
-                              : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
-                          }`}
+                          onClick={() => {
+                            setWorkspaceSelectedEngineerId(null);
+                            setActiveView("directory");
+                            void navigate({ to: getTabPath("dashboard") });
+                          }}
+                          className="text-xs font-semibold shrink-0 hover:underline"
+                          style={{ color: C.primary }}
                         >
-                          {subTab.label}
+                          Back to Team
                         </button>
-                      ))}
+                        <div
+                          className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
+                          style={{ background: C.primarySoft, color: C.primary }}
+                        >
+                          {getWorkspaceMemberInitials(
+                            selectedManagedEngineer?.fullName ?? "Selected engineer",
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold truncate" style={{ color: C.navy }}>
+                            {selectedManagedEngineer?.fullName ?? "Selected engineer"}
+                          </div>
+                          <div className="text-xs" style={{ color: C.subtle }}>
+                            {selectedManagedEngineer?.status === "in_handover"
+                              ? "Handover in progress"
+                              : "Active reporting line"}
+                          </div>
+                        </div>
+                        <Badge
+                          tone={
+                            selectedManagedEngineer?.status === "in_handover"
+                              ? "warning"
+                              : "success"
+                          }
+                        >
+                          {selectedManagedEngineer?.status === "in_handover"
+                            ? "Handover"
+                            : "Active"}
+                        </Badge>
+                      </div>
+                      <label className="flex items-center gap-2 text-xs shrink-0" style={{ color: C.subtle }}>
+                        <span className="font-semibold uppercase tracking-wide">Switch report</span>
+                        <select
+                          value={selectedEngineerId}
+                          onChange={(event) => {
+                            const engineerId = event.target.value;
+                            const landingTab = getManagerEngineerLandingTab(engineerId);
+                            setWorkspaceSelectedEngineerId(engineerId);
+                            setActiveView("profile");
+                            void navigate({
+                              to: getTabPath(landingTab, { mode: "manager", engineerId }),
+                            });
+                          }}
+                          className="h-9 min-w-[180px] rounded-md border bg-white px-2.5 text-sm font-semibold outline-none"
+                          style={{ borderColor: C.border, color: C.navy }}
+                        >
+                          {managedEngineersInScope.map((engineer) => (
+                            <option key={engineer.id} value={engineer.id}>
+                              {engineer.fullName}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
                     </div>
-                  </div>
+                  </Card>
                 )}
-                {showManagerProfileSubNavigation &&
-                managerProfileSubTab === "compilation_dossier" &&
-                selectedEngineerId ? (
-                  <BusinessCaseTab engineerId={selectedEngineerId} />
-                ) : showManagerProfileSubNavigation &&
-                  managerProfileSubTab === "one_on_one_sync" &&
-                  selectedEngineerId ? (
-                  <OneOnOneWorkspace engineerId={selectedEngineerId} />
-                ) : (
                   <AnimatePresence mode="wait">
                     <motion.div
                       key={tab}
@@ -1423,17 +1440,26 @@ function EvitraceApp({
                       transition={{ duration: 0.18 }}
                     >
                       {!isManagerScopedToEngineer && tab === "dashboard" && (
-                        <DashboardView
-                          workspaceUserId={selectedEngineerId ?? userId}
-                          inbox={contextInbox}
-                          showSampleData={sampleContent.dashboard}
-                          dismissedSampleInboxIds={dismissedSampleInboxIds}
-                          onOpenInbox={isManagerWorkspace ? () => {} : setOpenInbox}
-                          onOpenObjective={setOpenObjective}
-                          onOpenEvidence={setOpenEvidence}
-                        />
+                        <div className="space-y-6">
+                          <TeamSharePanel mode="engineer" />
+                          <DashboardView
+                            workspaceUserId={selectedEngineerId ?? userId}
+                            inbox={contextInbox}
+                            showSampleData={sampleContent.dashboard}
+                            dismissedSampleInboxIds={dismissedSampleInboxIds}
+                            onOpenInbox={isManagerWorkspace ? () => {} : setOpenInbox}
+                            onOpenObjective={setOpenObjective}
+                            onOpenEvidence={(ev) => {
+                              setFocusedEvidenceId(null);
+                              window.requestAnimationFrame(() => {
+                                setFocusedEvidenceId(ev.id);
+                              });
+                              void navigate({ to: getTabPathForCurrentScope("evidence") });
+                            }}
+                          />
+                        </div>
                       )}
-                      {tab === "radar" && (
+                      {tab === "readiness" && (
                         <RadarView
                           data={radarData}
                           assessments={contextAssessments}
@@ -1458,6 +1484,7 @@ function EvitraceApp({
                           readOnly={!isManagerWorkspace ? false : true}
                           managerReviewEnabled={isManagerWorkspace}
                           onOpenRow={setOpenEvidence}
+                          focusedEvidenceId={focusedEvidenceId}
                           pinnedEvidenceIds={pinnedEvidenceIds}
                           onTogglePin={(item) => {
                             void handleToggleEvidencePin(item);
@@ -1620,6 +1647,10 @@ function EvitraceApp({
                           onClearReview={() => setReview(null)}
                           onStartReview={() => setShowWizard(true)}
                           onOpenHistory={() => setShowHistory(true)}
+                          pinnedReportIds={pinnedReportIds}
+                          onToggleReportPin={(assessment) => {
+                            void handleToggleReportPin(assessment);
+                          }}
                         />
                       )}
                       {!isManagerScopedToEngineer && tab === "feedback" && <FeedbackView />}
@@ -1633,7 +1664,7 @@ function EvitraceApp({
                       )}
                       {selectedEngineerId &&
                         selectedEngineerRole &&
-                        (tab === "dashboard" || tab === "radar" || tab === "report") && (
+                        (tab === "dashboard" || tab === "readiness" || tab === "report") && (
                           <ManagerActionsPanel
                             engineerId={selectedEngineerId}
                             currentUserRole={selectedEngineerRole}
@@ -1641,7 +1672,6 @@ function EvitraceApp({
                         )}
                     </motion.div>
                   </AnimatePresence>
-                )}
               </>
             )}
           </div>
@@ -1685,12 +1715,16 @@ function EvitraceApp({
                 toast.error("Please sign in before saving knowledge.");
                 return;
               }
+              const normalizedLinks: KnowledgeReferenceLink[] = referenceLinks.map((url) => ({
+                url,
+                displayMode: defaultDisplayModeForUrl(url),
+              }));
               addKnowledgeMutation.mutate(
                 {
                   user_id: userId,
                   title: challenge.trim(),
                   description: lesson.trim(),
-                  reference_links: referenceLinks,
+                  reference_links: normalizedLinks,
                 },
                 {
                   onSuccess: () => {
@@ -1902,7 +1936,14 @@ function EvitraceApp({
         {showWizard && (
           <ReviewWizard
             evidence={contextEvidence}
-            onOpenEvidence={setOpenEvidence}
+            onOpenEvidence={(ev) => {
+              setShowWizard(false);
+              setFocusedEvidenceId(null);
+              window.requestAnimationFrame(() => {
+                setFocusedEvidenceId(ev.id);
+              });
+              void navigate({ to: getTabPathForCurrentScope("evidence") });
+            }}
             onClose={() => setShowWizard(false)}
             latestAssessment={contextAssessments[0]}
             initialDraft={wizardDraft}

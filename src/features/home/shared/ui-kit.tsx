@@ -309,10 +309,11 @@ export function PasswordInput({
 export function Select({
   icon,
   children,
+  className = "",
   ...rest
 }: React.SelectHTMLAttributes<HTMLSelectElement> & { icon?: React.ReactNode }) {
   return (
-    <div className="relative flex items-center w-full">
+    <div className="relative flex items-center w-full min-w-0 max-w-full">
       {icon && (
         <span className="absolute left-2.5 pointer-events-none" style={{ color: C.subtle }}>
           {icon}
@@ -320,14 +321,14 @@ export function Select({
       )}
       <select
         {...rest}
-        className={`h-9 w-full ${icon ? "pl-8" : "pl-3"} pr-8 text-sm rounded border bg-[#F4F5F7] hover:bg-white outline-none appearance-none cursor-pointer transition-all`}
+        className={`h-9 w-full min-w-0 max-w-full ${icon ? "pl-8" : "pl-3"} pr-8 text-sm rounded border bg-[#F4F5F7] hover:bg-white outline-none appearance-none cursor-pointer transition-all truncate ${className}`}
         style={{ borderColor: C.border, color: C.navy }}
       >
         {children}
       </select>
       <ChevronDown
         size={14}
-        className="absolute right-2.5 pointer-events-none"
+        className="absolute right-2.5 pointer-events-none shrink-0"
         style={{ color: C.subtle }}
       />
     </div>
@@ -416,9 +417,9 @@ export function Field({
   hint?: string;
 }) {
   return (
-    <label className="block">
-      <div className="flex items-baseline justify-between mb-1.5">
-        <div className="text-xs font-semibold" style={{ color: C.slate }}>
+    <label className="block w-full min-w-0 max-w-full">
+      <div className="flex items-baseline justify-between mb-1.5 gap-2 min-w-0">
+        <div className="text-xs font-semibold truncate" style={{ color: C.slate }}>
           {label}
           {required && (
             <span className="ml-0.5" style={{ color: "#DE350B" }}>
@@ -427,7 +428,7 @@ export function Field({
           )}
         </div>
         {optional && (
-          <span className="text-[10px] tracking-wide" style={{ color: C.subtle }}>
+          <span className="text-[10px] tracking-wide shrink-0" style={{ color: C.subtle }}>
             (optional)
           </span>
         )}

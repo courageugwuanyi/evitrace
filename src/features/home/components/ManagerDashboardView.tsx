@@ -1,15 +1,30 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
+import { ArrowRight, Calendar, Search, ShieldAlert, Users } from "lucide-react";
+
 import type { ManagerTeamOverviewItem } from "@/lib/api/manager-invites.functions";
 import {
-  ShieldAlertIcon,
-  CheckCircleIcon,
-  CalendarIcon,
-  ArrowRightIcon,
-} from "lucide-react";
+  formatWorkspaceActivityStatus,
+  getWorkspaceMemberInitials,
+} from "@/features/home/shell/home-route-view-model";
+import { Badge, C, Card } from "@/features/home/shared/ui-kit";
+import { TeamSharePanel } from "@/features/home/components/TeamSharePanel";
 
 type ManagedEngineerLite = {
   id: string;
 };
+
+export function deriveEngineerStatus(engineer: ManagerTeamOverviewItem): {
+  label: string;
+  tone: "success" | "warning" | "neutral";
+} {
+  if (engineer.promotionReadinessIndex >= 70) {
+    return { label: "Calibration ready", tone: "success" };
+  }
+  if (engineer.pendingReviewsCount > 0) {
+    return { label: "Needs review", tone: "warning" };
+  }
+  return { label: "Tracking", tone: "neutral" };
+}
 
 export function ManagerDashboardView({
   linkedEngineers,
@@ -17,19 +32,23 @@ export function ManagerDashboardView({
   isLoading,
   isError,
   onInspectEngineer,
+  reportEngineerIds = [],
 }: {
   linkedEngineers: ManagedEngineerLite[];
   teamOverview: ManagerTeamOverviewItem[];
   isLoading: boolean;
   isError: boolean;
   onInspectEngineer: (engineerId: string) => void;
+  reportEngineerIds?: string[];
 }) {
+  const [query, setQuery] = useState("");
+
   const pendingReviewLogs = useMemo(
     () =>
       teamOverview.reduce((sum, engineer) => sum + Math.max(engineer.pendingReviewsCount, 0), 0),
     [teamOverview],
   );
-  const objectiveApprovals = useMemo(
+  const reportsNeedingAttention = useMemo(
     () => teamOverview.filter((engineer) => engineer.pendingReviewsCount > 0).length,
     [teamOverview],
   );
@@ -38,172 +57,224 @@ export function ManagerDashboardView({
     [teamOverview],
   );
 
+  const overviewById = useMemo(() => {
+    const map = new Map<string, ManagerTeamOverviewItem>();
+    teamOverview.forEach((item) => map.set(item.engineerId, item));
+    return map;
+  }, [teamOverview]);
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredRows = useMemo(() => {
+    const rows =
+      teamOverview.length > 0
+        ? teamOverview
+        : linkedEngineers.map(
+            (engineer) =>
+              ({
+                engineerId: engineer.id,
+                fullName: "Connected Engineer",
+                currentTitle: null,
+                avatarUrl: null,
+                pendingReviewsCount: 0,
+                lastActivityAt: null,
+                completedObjectivesCount: 0,
+                totalObjectivesCount: 0,
+                promotionReadinessIndex: 0,
+                relationshipStatus: "active" as const,
+              }) satisfies ManagerTeamOverviewItem,
+          );
+
+    if (!normalizedQuery) return rows;
+    return rows.filter((row) => {
+      const name = row.fullName.toLowerCase();
+      const title = (row.currentTitle ?? "").toLowerCase();
+      return name.includes(normalizedQuery) || title.includes(normalizedQuery);
+    });
+  }, [linkedEngineers, normalizedQuery, teamOverview]);
+
   return (
-    <div className="p-6 max-w-6xl mx-auto w-full space-y-6 font-sans animate-fadeIn">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 border-b border-slate-200 pb-4">
-        <div>
-          <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-            Lead Operations Dashboard
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Continuous overview of team performance, artifact approvals, and promotion horizons.
-          </p>
-        </div>
-      </div>
-
+    <div className="space-y-6">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-center gap-3 shadow-2xs">
-          <div className="h-8 w-8 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shrink-0">
-            <ShieldAlertIcon className="h-4 w-4" />
-          </div>
-          <div className="min-w-0">
-            <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-              Pending Review Logs
-            </span>
-            <span className="text-base font-extrabold text-slate-800 block mt-0.5">
-              {pendingReviewLogs} Submissions Waiting
-            </span>
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-center gap-3 shadow-2xs">
-          <div className="h-8 w-8 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
-            <CheckCircleIcon className="h-4 w-4" />
-          </div>
-          <div className="min-w-0">
-            <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-              Objective Approvals
-            </span>
-            <span className="text-base font-extrabold text-slate-800 block mt-0.5">
-              {objectiveApprovals} Authorizations Queue
-            </span>
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-center gap-3 shadow-2xs">
-          <div className="h-8 w-8 rounded-lg bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600 shrink-0">
-            <CalendarIcon className="h-4 w-4" />
-          </div>
-          <div className="min-w-0">
-            <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-              Calibration Windows
-            </span>
-            <span className="text-base font-extrabold text-slate-800 block mt-0.5">
-              {calibrationReadyCount > 0 ? `${calibrationReadyCount} Ready` : "Q2 Review Sync Open"}
-            </span>
-          </div>
-        </div>
+        <StatCard
+          icon={<ShieldAlert size={18} />}
+          label="Pending reviews"
+          value={String(pendingReviewLogs)}
+          helperText="Evidence and objective items waiting across your reports."
+          tone="warning"
+        />
+        <StatCard
+          icon={<Users size={18} />}
+          label="Reports needing attention"
+          value={String(reportsNeedingAttention)}
+          helperText="Engineers with at least one item still awaiting review."
+          tone="info"
+        />
+        <StatCard
+          icon={<Calendar size={18} />}
+          label="Calibration ready"
+          value={String(calibrationReadyCount)}
+          helperText="Reports at or above the readiness threshold."
+          tone="success"
+        />
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
-          <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wide">
-            Direct Reports Progress Matrix
-          </h3>
-          <span className="text-[10px] bg-slate-100 border text-slate-500 px-2 py-0.5 rounded font-mono font-bold">
-            Total Managed: {linkedEngineers.length}
-          </span>
-        </div>
+      <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">
+        <div className="xl:col-span-3 space-y-4">
+          <Card className="p-5">
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-sm font-bold" style={{ color: C.navy }}>
+                  Direct reports
+                </div>
+                <div className="text-xs mt-0.5" style={{ color: C.subtle }}>
+                  Open a workspace to review evidence, objectives, and readiness.
+                </div>
+              </div>
+              <Badge tone="neutral">{linkedEngineers.length} total</Badge>
+            </div>
 
-        {linkedEngineers.length === 0 ? (
-          <div className="p-8 text-center space-y-2">
-            <p className="text-xs font-semibold text-slate-600">
-              No active engineer connections established.
-            </p>
-            <p className="text-[11px] text-slate-400 max-w-xs mx-auto leading-normal">
-              Share an onboarding invitation link from your developer settings workspace to link a
-              direct report profile onto this performance grid.
-            </p>
-          </div>
-        ) : isLoading ? (
-          <div className="p-8 text-center text-sm text-slate-500">Loading team overview...</div>
-        ) : isError ? (
-          <div className="p-8 text-center text-sm text-slate-500">
-            Team connection is active, but detailed profile metrics are still syncing.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="bg-slate-50/30 border-b border-slate-100 text-slate-400 font-bold text-[10px] uppercase tracking-wider select-none">
-                  <th className="py-3 px-5 font-bold">Engineer Profile</th>
-                  <th className="py-3 px-5 font-bold">Current Grade Baseline</th>
-                  <th className="py-3 px-5 font-bold">Evidence Logging Track</th>
-                  <th className="py-3 px-5 font-bold">Promotion Status Marker</th>
-                  <th className="py-3 px-5 font-bold text-right">Operational Link</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {teamOverview.map((eng) => {
-                  const totalObjectives = Math.max(eng.totalObjectivesCount, 0);
-                  const completedObjectives = Math.max(eng.completedObjectivesCount, 0);
-                  const completionPct =
-                    totalObjectives > 0
-                      ? Math.min(100, Math.round((completedObjectives / totalObjectives) * 100))
-                      : 0;
-                  const statusLabel =
-                    eng.promotionReadinessIndex >= 70
-                      ? "Calibration Ready"
-                      : eng.pendingReviewsCount > 0
-                        ? "Needs Review"
-                        : "Tracking";
-                  const statusToneClass =
-                    eng.promotionReadinessIndex >= 70
-                      ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                      : eng.pendingReviewsCount > 0
-                        ? "bg-amber-50 border-amber-200 text-amber-800"
-                        : "bg-slate-100 border-slate-200 text-slate-700";
+            <div className="relative mt-4">
+              <Search
+                size={14}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+                style={{ color: C.subtle }}
+              />
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search by name or title"
+                className="h-9 w-full rounded-md border bg-white pl-9 pr-3 text-sm outline-none focus:ring-2"
+                style={{ borderColor: C.border, color: C.navy }}
+              />
+            </div>
 
+            {linkedEngineers.length === 0 ? (
+              <div className="py-10 text-center space-y-2">
+                <Users size={28} className="mx-auto" style={{ color: C.subtle }} />
+                <p className="text-sm font-semibold" style={{ color: C.navy }}>
+                  No engineers linked yet
+                </p>
+                <p className="text-xs max-w-sm mx-auto" style={{ color: C.subtle }}>
+                  Ask a report to send you a manager invite link from their Settings Team page.
+                </p>
+              </div>
+            ) : isLoading ? (
+              <div className="py-10 text-center text-sm" style={{ color: C.subtle }}>
+                Loading team overview...
+              </div>
+            ) : isError ? (
+              <div className="py-10 text-center text-sm" style={{ color: C.subtle }}>
+                Team connection is active, but detailed metrics are still syncing.
+              </div>
+            ) : filteredRows.length === 0 ? (
+              <div className="py-10 text-center text-sm" style={{ color: C.subtle }}>
+                No matching reports for that search.
+              </div>
+            ) : (
+              <ul className="mt-4 divide-y" style={{ borderColor: C.border }}>
+                {filteredRows.map((engineer) => {
+                  const resolved = overviewById.get(engineer.engineerId) ?? engineer;
+                  const status = deriveEngineerStatus(resolved);
+                  const initials = getWorkspaceMemberInitials(resolved.fullName);
                   return (
-                    <tr key={eng.engineerId} className="hover:bg-slate-50/60 transition-colors group">
-                      <td className="py-3.5 px-5 font-bold text-slate-800">{eng.fullName}</td>
-                      <td className="py-3.5 px-5 text-slate-500 font-medium">
-                        {eng.currentTitle || "Software Engineer"}
-                      </td>
-                      <td className="py-3.5 px-5">
-                        <div className="flex items-center gap-2 max-w-xs">
-                          <div className="w-24 bg-slate-100 h-1.5 rounded-full overflow-hidden shrink-0 border border-slate-200/40">
-                            <div
-                              className="bg-indigo-600 h-full rounded-full"
-                              style={{ width: `${completionPct}%` }}
-                            />
+                    <li key={resolved.engineerId}>
+                      <button
+                        type="button"
+                        onClick={() => onInspectEngineer(resolved.engineerId)}
+                        className="w-full flex items-center gap-3 py-3 px-1 text-left rounded hover:bg-[#F4F5F7] transition-colors"
+                      >
+                        {resolved.avatarUrl ? (
+                          <img
+                            src={resolved.avatarUrl}
+                            alt=""
+                            className="w-9 h-9 rounded-full object-cover shrink-0 border"
+                            style={{ borderColor: C.border }}
+                          />
+                        ) : (
+                          <div
+                            className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
+                            style={{ background: C.primarySoft, color: C.primary }}
+                          >
+                            {initials}
                           </div>
-                          <span className="text-[10px] font-mono text-slate-400 font-bold">
-                            {completionPct}% density
-                          </span>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="text-sm font-semibold truncate" style={{ color: C.navy }}>
+                              {resolved.fullName}
+                            </span>
+                            <Badge tone={status.tone}>{status.label}</Badge>
+                          </div>
+                          <div className="mt-0.5 text-xs truncate" style={{ color: C.subtle }}>
+                            {resolved.currentTitle?.trim() || "Software Engineer"}
+                            {" · "}
+                            {formatWorkspaceActivityStatus(resolved.lastActivityAt)}
+                          </div>
                         </div>
-                      </td>
-                      <td className="py-3.5 px-5">
                         <span
-                          className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-md border ${statusToneClass}`}
+                          className="inline-flex items-center gap-1 text-xs font-semibold shrink-0"
+                          style={{ color: C.primary }}
                         >
-                          {statusLabel}
+                          Open workspace
+                          <ArrowRight size={14} />
                         </span>
-                      </td>
-                      <td className="py-3.5 px-5 text-right">
-                        <button
-                          type="button"
-                          onClick={() => onInspectEngineer(eng.engineerId)}
-                          className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer group-hover:translate-x-0.5 transition-transform"
-                        >
-                          Inspect Profiles <ArrowRightIcon className="h-3 w-3" />
-                        </button>
-                      </td>
-                    </tr>
+                      </button>
+                    </li>
                   );
                 })}
-                {teamOverview.length === 0 && (
-                  <tr>
-                    <td colSpan={5} className="py-8 px-5 text-center text-sm text-slate-500">
-                      No linked profiles are available yet.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
+              </ul>
+            )}
+          </Card>
+        </div>
+
+        <div className="xl:col-span-2">
+          <TeamSharePanel mode="manager" reportEngineerIds={reportEngineerIds} />
+        </div>
       </div>
     </div>
+  );
+}
+
+function StatCard({
+  icon,
+  label,
+  value,
+  helperText,
+  tone,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  helperText?: string;
+  tone: "info" | "success" | "warning";
+}) {
+  const toneMap = {
+    info: { bg: C.primarySoft, fg: C.primary },
+    success: { bg: C.greenSoft, fg: "#006644" },
+    warning: { bg: C.amberSoft, fg: "#974F00" },
+  } as const;
+  const t = toneMap[tone];
+  return (
+    <Card className="p-5">
+      <div className="flex items-center justify-between">
+        <div className="text-xs font-semibold uppercase tracking-wide" style={{ color: C.subtle }}>
+          {label}
+        </div>
+        <div
+          className="w-8 h-8 rounded flex items-center justify-center"
+          style={{ background: t.bg, color: t.fg }}
+        >
+          {icon}
+        </div>
+      </div>
+      <div className="mt-3 text-3xl font-bold tracking-tight" style={{ color: C.navy }}>
+        {value}
+      </div>
+      {helperText && (
+        <div className="text-xs mt-1 leading-snug" style={{ color: C.subtle }}>
+          {helperText}
+        </div>
+      )}
+    </Card>
   );
 }

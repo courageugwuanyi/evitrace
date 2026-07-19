@@ -1,12 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { HomeRouteApp } from "@/features/home/shell/home-route-app";
-import { homeRouteHead } from "@/features/home/shell/route-config";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+// Legacy path from when this page was chart-first. Prefer /readiness.
 export const Route = createFileRoute("/radar")({
-  head: homeRouteHead,
-  component: RouteComponent,
+  beforeLoad: () => {
+    throw redirect({
+      to: "/readiness",
+      replace: true,
+    });
+  },
 });
-
-function RouteComponent() {
-  return <HomeRouteApp activeTab="radar" />;
-}

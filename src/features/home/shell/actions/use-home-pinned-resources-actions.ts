@@ -6,7 +6,8 @@ import { supabase } from "@/lib/supabase";
 import type { EvidenceRecord, Objective } from "@/features/home/shared/models";
 import type { PinnedResourceRow } from "@/features/home/shared/pinned-resource-samples";
 import type { KnowledgeHubItem } from "@/features/home/knowledge/knowledge";
-import { buildKnowledgePinUrl } from "@/features/home/shared/pinned-resource-targets";
+import { buildKnowledgePinUrl, buildReportPinUrl } from "@/features/home/shared/pinned-resource-targets";
+import type { Assessment } from "@/features/home/assessment/assessment-domain";
 
 type UseHomePinnedResourcesActionsParams = {
   activeWorkspaceId: string;
@@ -24,7 +25,9 @@ type UseHomePinnedResourcesActionsParams = {
   pinnedObjectiveIdToPinId: Map<string, string>;
   pinnedEvidenceIdToPinId: Map<string, string>;
   pinnedKnowledgeIdToPinId: Map<string, string>;
+  pinnedReportIdToPinId: Map<string, string>;
   onFlash: (message: string) => void;
+  onDismissSamplePinnedId?: (pinId: string) => void;
 };
 
 export function useHomePinnedResourcesActions({
@@ -43,7 +46,9 @@ export function useHomePinnedResourcesActions({
   pinnedObjectiveIdToPinId,
   pinnedEvidenceIdToPinId,
   pinnedKnowledgeIdToPinId,
+  pinnedReportIdToPinId,
   onFlash,
+  onDismissSamplePinnedId,
 }: UseHomePinnedResourcesActionsParams) {
   const loadPinnedResources = useCallback(async () => {
     if (!activeWorkspaceId) {
@@ -71,7 +76,12 @@ export function useHomePinnedResourcesActions({
   const handleUnpin = useCallback(
     async (pinId: string) => {
       const existing = pinnedResources.find((pin) => pin.id === pinId);
-      if (!existing || existing.isSample) return true;
+      if (existing?.isSample || (!existing && pinId.startsWith("sample-pin-"))) {
+        onDismissSamplePinnedId?.(pinId);
+        onFlash("Sample pin removed");
+        return true;
+      }
+      if (!existing) return true;
 
       setPinnedResources((prev) => prev.filter((pin) => pin.id !== pinId));
 
@@ -97,7 +107,7 @@ export function useHomePinnedResourcesActions({
         return false;
       }
     },
-    [pinnedResources, setPinnedResources],
+    [onDismissSamplePinnedId, onFlash, pinnedResources, setPinnedResources],
   );
 
   const handlePinResource = useCallback(
@@ -297,6 +307,37 @@ export function useHomePinnedResourcesActions({
     [handlePinKnowledgeResource, handleUnpin, onFlash, pinnedKnowledgeIdToPinId],
   );
 
+  const handlePinReportResource = useCallback(
+    async (assessment: Assessment) => {
+      const title = `Review Report: ${assessment.reviewPeriod}`.trim();
+      try {
+        await handlePinResource({
+          title,
+          url: buildReportPinUrl(assessment.id),
+          resourceType: "generic",
+        });
+        onFlash("Review report pinned to workspace");
+      } catch (error) {
+        const message = getSafeErrorMessage(error, "Failed to pin review report.");
+        toast.error(message);
+      }
+    },
+    [handlePinResource, onFlash],
+  );
+
+  const handleToggleReportPin = useCallback(
+    async (assessment: Assessment) => {
+      const existingPinId = pinnedReportIdToPinId.get(assessment.id);
+      if (existingPinId) {
+        const didUnpin = await handleUnpin(existingPinId);
+        if (didUnpin) onFlash("Review report unpinned from workspace");
+        return;
+      }
+      await handlePinReportResource(assessment);
+    },
+    [handlePinReportResource, handleUnpin, onFlash, pinnedReportIdToPinId],
+  );
+
   return {
     loadPinnedResources,
     handleUnpin,
@@ -304,5 +345,6 @@ export function useHomePinnedResourcesActions({
     handleToggleObjectivePin,
     handleToggleEvidencePin,
     handleToggleKnowledgePin,
+    handleToggleReportPin,
   };
 }

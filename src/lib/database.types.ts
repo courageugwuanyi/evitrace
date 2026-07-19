@@ -753,6 +753,45 @@ export type Database = {
           }
         ]
       }
+
+      // ── team_shared_resources ─────────────────────────────────────────────────
+      team_shared_resources: {
+        Row: {
+          id: string
+          author_id: string
+          title: string
+          url_context: string | null
+          body: string | null
+          kind: 'resource' | 'idea' | 'review' | 'feedback'
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          author_id: string
+          title: string
+          url_context?: string | null
+          body?: string | null
+          kind?: 'resource' | 'idea' | 'review' | 'feedback'
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          author_id?: string
+          title?: string
+          url_context?: string | null
+          body?: string | null
+          kind?: 'resource' | 'idea' | 'review' | 'feedback'
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'team_shared_resources_author_id_fkey'
+            columns: ['author_id']
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          }
+        ]
+      }
     }
 
     Views: {
@@ -760,7 +799,12 @@ export type Database = {
     }
 
     Functions: {
-      [_ in never]: never
+      is_feedback_teammate: {
+        Args: {
+          target_user_id: string
+        }
+        Returns: boolean
+      }
     }
 
     Enums: {

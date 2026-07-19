@@ -13,9 +13,12 @@ import {
   PrimaryBtn,
   Field,
 } from "@/features/home/shared/ui-kit";
+import { preferManagerWorkspaceSession } from "@/features/home/context/WorkspaceContext";
 import {
+  MANAGER_ONBOARDING_CONTEXT_KEY,
   PENDING_INVITE_CODE_KEY,
   PENDING_WORKSPACE_INVITE_HASH_KEY,
+  POST_AUTH_REDIRECT_KEY,
 } from "@/features/home/shared/constants";
 import { LandingPage } from "@/features/marketing/landing-page";
 
@@ -28,22 +31,62 @@ function hasPendingWorkspaceInviteHash(): boolean {
 function isManagerOnboardingContext(): boolean {
   return (
     hasPendingWorkspaceInviteHash() ||
-    Boolean(sessionStorage.getItem(PENDING_INVITE_CODE_KEY))
+    Boolean(sessionStorage.getItem(PENDING_INVITE_CODE_KEY)) ||
+    sessionStorage.getItem(MANAGER_ONBOARDING_CONTEXT_KEY) === "1"
   );
 }
 
+function isSafeAppReturnPath(path: string): boolean {
+  if (!path.startsWith("/") || path.startsWith("//")) return false;
+  if (path === "/" || path.startsWith("/?")) return false;
+  const pathname = path.split(/[?#]/)[0] ?? "";
+  if (pathname === "/privacy" || pathname === "/terms" || pathname === "/invite") return false;
+  return true;
+}
+
+function readPostAuthRedirect(): string | null {
+  if (typeof window === "undefined") return null;
+  const value = sessionStorage.getItem(POST_AUTH_REDIRECT_KEY)?.trim() ?? "";
+  if (!value || !isSafeAppReturnPath(value)) return null;
+  return value;
+}
+
+function clearPostAuthRedirect() {
+  if (typeof window === "undefined") return;
+  sessionStorage.removeItem(POST_AUTH_REDIRECT_KEY);
+}
+
+function rememberPostAuthRedirect(pathWithSearch: string) {
+  if (!isSafeAppReturnPath(pathWithSearch)) return;
+  sessionStorage.setItem(POST_AUTH_REDIRECT_KEY, pathWithSearch);
+}
+
+function shouldOpenSignInDirectly(): boolean {
+  if (typeof window === "undefined") return false;
+  if (hasPendingWorkspaceInviteHash()) return true;
+  if (readPostAuthRedirect()) return true;
+  const authParam = new URLSearchParams(window.location.search).get("auth");
+  return authParam === "signin" || authParam === "login";
+}
+
 function redirectAfterAuthSuccess() {
-  if (hasPendingWorkspaceInviteHash()) {
+  if (hasPendingWorkspaceInviteHash() || sessionStorage.getItem(MANAGER_ONBOARDING_CONTEXT_KEY) === "1") {
+    preferManagerWorkspaceSession();
+    window.sessionStorage.setItem(MANAGER_ONBOARDING_CONTEXT_KEY, "1");
     window.location.href = "/";
     return;
   }
   const pendingInvite = sessionStorage.getItem(PENDING_INVITE_CODE_KEY);
   if (pendingInvite) {
     sessionStorage.removeItem(PENDING_INVITE_CODE_KEY);
+    preferManagerWorkspaceSession();
+    window.sessionStorage.setItem(MANAGER_ONBOARDING_CONTEXT_KEY, "1");
     window.location.href = `/invite?code=${encodeURIComponent(pendingInvite)}`;
-  } else {
-    window.location.href = "/";
+    return;
   }
+  const returnTo = readPostAuthRedirect();
+  clearPostAuthRedirect();
+  window.location.href = returnTo ?? "/";
 }
 
 function SsoButton({ provider }: { provider: "Google" | "Microsoft" }) {
@@ -772,7 +815,7 @@ function ProfileOnboardingForm({
 }
 
 function AuthScreens() {
-  const [showLanding, setShowLanding] = useState(() => !hasPendingWorkspaceInviteHash());
+  const [showLanding, setShowLanding] = useState(() => !shouldOpenSignInDirectly());
   const [mode, setMode] = useState<"signin" | "signup" | "forgot">(() =>
     hasPendingWorkspaceInviteHash() ? "signup" : "signin",
   );
@@ -847,25 +890,45 @@ function AppGate({ EvitraceApp }: { EvitraceApp: React.ComponentType }) {
   const { user, loading, passwordRecoveryPending } = useAuth();
   const managerOnboarding = isManagerOnboardingContext();
   const profileComplete = user ? isProfileComplete(user, { managerOnboarding }) : false;
+  const isProtectedDeepLink =
+    typeof window !== "undefined" &&
+    window.location.pathname !== "/" &&
+    !window.location.pathname.startsWith("/privacy") &&
+    !window.location.pathname.startsWith("/terms") &&
+    !window.location.pathname.startsWith("/invite");
 
   useEffect(() => {
     if (loading || user || passwordRecoveryPending) return;
-    if (window.location.pathname === "/") return;
-    window.location.replace("/");
-  }, [loading, passwordRecoveryPending, user]);
+    if (!isProtectedDeepLink) return;
+    const returnTo = `${window.location.pathname}${window.location.search}`;
+    rememberPostAuthRedirect(returnTo);
+    window.location.replace("/?auth=signin");
+  }, [isProtectedDeepLink, loading, passwordRecoveryPending, user]);
 
   useEffect(() => {
     if (!user || !profileComplete || passwordRecoveryPending) return;
     if (hasPendingWorkspaceInviteHash()) return;
     const pendingInvite = sessionStorage.getItem(PENDING_INVITE_CODE_KEY);
-    if (!pendingInvite) return;
-    sessionStorage.removeItem(PENDING_INVITE_CODE_KEY);
-    window.location.href = `/invite?code=${encodeURIComponent(pendingInvite)}`;
+    if (pendingInvite) {
+      sessionStorage.removeItem(PENDING_INVITE_CODE_KEY);
+      window.location.href = `/invite?code=${encodeURIComponent(pendingInvite)}`;
+      return;
+    }
+    const returnTo = readPostAuthRedirect();
+    if (!returnTo) return;
+    clearPostAuthRedirect();
+    if (returnTo !== `${window.location.pathname}${window.location.search}`) {
+      window.location.href = returnTo;
+    }
   }, [user, profileComplete, passwordRecoveryPending]);
 
   if (loading) return null;
   if (passwordRecoveryPending) return <PasswordRecoveryForm />;
-  if (!user) return <AuthScreens />;
+  if (!user) {
+    // Avoid flashing the landing page on protected deep links while we redirect to sign-in.
+    if (isProtectedDeepLink) return null;
+    return <AuthScreens />;
+  }
   if (!profileComplete) {
     return (
       <ProfileOnboardingForm

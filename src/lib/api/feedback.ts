@@ -7,6 +7,13 @@ import type { ThreeSixtyFeedback } from '../database.types'
 type FeedbackRelation = ThreeSixtyFeedback['relationship_type']
 type ExecutionVector = NonNullable<ThreeSixtyFeedback['execution_vector']>
 
+export type FeedbackTeammate = {
+  id: string
+  fullName: string
+  jobTitle: string
+  avatarUrl: string | null
+}
+
 function assertFeedbackRelation(relation: string): asserts relation is FeedbackRelation {
   if (
     relation === 'peer_engineer' ||
@@ -30,6 +37,49 @@ async function requireAuthUserId() {
   return user.id
 }
 
+async function assertFeedbackTeammate(reviewerId: string) {
+  const { data, error } = await supabase.rpc('is_feedback_teammate', {
+    target_user_id: reviewerId,
+  })
+  if (error) throw error
+  if (data !== true) {
+    throw new Error(
+      'You can only request feedback from people on your manager-linked team.',
+    )
+  }
+}
+
+/**
+ * Teammates available for 360 requests: direct manager, reportees, and peers
+ * who share the same direct manager (indirect connection via that manager).
+ */
+export async function listFeedbackTeammates(): Promise<FeedbackTeammate[]> {
+  const authUserId = await requireAuthUserId()
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, full_name, job_title, avatar_url')
+    .neq('id', authUserId)
+    .order('full_name', { ascending: true })
+    .limit(100)
+  if (error) throw error
+
+  return (
+    (data ?? []) as Array<{
+      id: string
+      full_name: string | null
+      job_title: string | null
+      avatar_url: string | null
+    }>
+  )
+    .filter((row) => Boolean(row.id) && Boolean(row.full_name))
+    .map((row) => ({
+      id: row.id,
+      fullName: row.full_name ?? 'Unknown teammate',
+      jobTitle: row.job_title ?? '',
+      avatarUrl: row.avatar_url ?? null,
+    }))
+}
+
 export async function requestPeerFeedback(
   engineerId: string,
   reviewerId: string,
@@ -49,6 +99,8 @@ export async function requestPeerFeedback(
   if (normalizedReviewerId === ownerEngineerId) {
     throw new Error('You cannot request feedback from yourself.')
   }
+
+  await assertFeedbackTeammate(normalizedReviewerId)
 
   const { data: existingPending, error: existingPendingError } = await supabase
     .from('three_sixty_feedback')

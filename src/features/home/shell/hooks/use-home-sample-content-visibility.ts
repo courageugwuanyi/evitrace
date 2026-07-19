@@ -7,6 +7,7 @@ const DEFAULT_SAMPLE_CONTENT_VISIBILITY: SampleContentVisibility = {
   dashboard: true,
   objectives: true,
   evidence: true,
+  knowledge: true,
   pinnedResources: true,
 };
 
@@ -22,6 +23,7 @@ function mergeSampleContentVisibility(
     dashboard: parsed.dashboard ?? DEFAULT_SAMPLE_CONTENT_VISIBILITY.dashboard,
     objectives: parsed.objectives ?? DEFAULT_SAMPLE_CONTENT_VISIBILITY.objectives,
     evidence: parsed.evidence ?? DEFAULT_SAMPLE_CONTENT_VISIBILITY.evidence,
+    knowledge: parsed.knowledge ?? DEFAULT_SAMPLE_CONTENT_VISIBILITY.knowledge,
     pinnedResources: parsed.pinnedResources ?? DEFAULT_SAMPLE_CONTENT_VISIBILITY.pinnedResources,
   };
 }

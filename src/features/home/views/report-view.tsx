@@ -60,6 +60,8 @@ type ReportViewProps = {
   onClearReview: () => void;
   onStartReview: () => void;
   onOpenHistory: () => void;
+  pinnedReportIds?: Set<string>;
+  onToggleReportPin?: (assessment: Assessment) => void;
 };
 
 export function ReportView({
@@ -77,6 +79,8 @@ export function ReportView({
   onClearReview,
   onStartReview,
   onOpenHistory,
+  pinnedReportIds,
+  onToggleReportPin,
 }: ReportViewProps) {
   const { categories, getQuestionsForCategory } = useFramework();
   const frameworkCategoryMap = useMemo(
@@ -191,6 +195,8 @@ export function ReportView({
           assessments={historyAssessments}
           onOpen={onOpenAssessment}
           onDelete={onDeleteHistoryAssessment}
+          pinnedReportIds={pinnedReportIds}
+          onTogglePin={onToggleReportPin}
         />
 
         {historyAssessments.length === 0 && (

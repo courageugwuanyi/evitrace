@@ -5,7 +5,7 @@ import {
   buildSamplePinnedResources,
   type PinnedResourceRow,
 } from "@/features/home/shared/pinned-resource-samples";
-import { parsePinnedKnowledgeId } from "@/features/home/shared/pinned-resource-targets";
+import { parsePinnedKnowledgeId, parsePinnedReportId } from "@/features/home/shared/pinned-resource-targets";
 
 type HomeGlobalSearchResults = {
   objectives: GlobalSearchResultItem[];
@@ -70,11 +70,15 @@ export function buildVisiblePinnedResources(args: {
   activeWorkspaceId: string;
   pinnedResources: PinnedResourceRow[];
   includeSamplePinnedResources: boolean;
+  dismissedSamplePinnedIds?: string[];
 }): PinnedResourceRow[] {
   if (!args.activeWorkspaceId) return args.pinnedResources;
   if (!args.includeSamplePinnedResources) return args.pinnedResources;
 
-  const samples = buildSamplePinnedResources(args.activeWorkspaceId);
+  const dismissed = new Set(args.dismissedSamplePinnedIds ?? []);
+  const samples = buildSamplePinnedResources(args.activeWorkspaceId).filter(
+    (pin) => !dismissed.has(pin.id),
+  );
   return [...samples, ...args.pinnedResources];
 }
 
@@ -82,6 +86,7 @@ export function buildPinnedResourceLookups(pinnedResources: PinnedResourceRow[])
   const pinnedObjectiveIdToPinId = new Map<string, string>();
   const pinnedEvidenceIdToPinId = new Map<string, string>();
   const pinnedKnowledgeIdToPinId = new Map<string, string>();
+  const pinnedReportIdToPinId = new Map<string, string>();
 
   pinnedResources.forEach((pin) => {
     if (pin.resource_type === "objective" && pin.objective_id) {
@@ -93,6 +98,8 @@ export function buildPinnedResourceLookups(pinnedResources: PinnedResourceRow[])
     if (pin.resource_type === "generic") {
       const knowledgeId = parsePinnedKnowledgeId(pin.url);
       if (knowledgeId) pinnedKnowledgeIdToPinId.set(knowledgeId, pin.id);
+      const reportId = parsePinnedReportId(pin.url);
+      if (reportId) pinnedReportIdToPinId.set(reportId, pin.id);
     }
   });
 
@@ -100,8 +107,10 @@ export function buildPinnedResourceLookups(pinnedResources: PinnedResourceRow[])
     pinnedObjectiveIdToPinId,
     pinnedEvidenceIdToPinId,
     pinnedKnowledgeIdToPinId,
+    pinnedReportIdToPinId,
     pinnedObjectiveIds: new Set(Array.from(pinnedObjectiveIdToPinId.keys())),
     pinnedEvidenceIds: new Set(Array.from(pinnedEvidenceIdToPinId.keys())),
     pinnedKnowledgeIds: new Set(Array.from(pinnedKnowledgeIdToPinId.keys())),
+    pinnedReportIds: new Set(Array.from(pinnedReportIdToPinId.keys())),
   };
 }

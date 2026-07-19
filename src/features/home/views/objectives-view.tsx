@@ -350,8 +350,13 @@ function ObjectiveCard({
         <div className="text-sm font-semibold mt-1 leading-snug" style={{ color: C.navy }}>
           {o.title}
         </div>
-        <div className="mt-3">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <Badge tone="info">{o.competency}</Badge>
+          {o.isSample && (
+            <span className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: C.subtle }}>
+              Sample
+            </span>
+          )}
         </div>
         <div
           className="mt-3 pt-3 border-t flex items-center justify-between text-[11px]"

@@ -80,13 +80,13 @@ export const notificationContent = {
   peerFeedbackRequested: (): NotificationContent => ({
     type: "feedback",
     title: "Peer feedback requested",
-    description: "A teammate requested your Start/Stop/Continue feedback.",
+    description: "A teammate asked for your feedback.",
   }),
 
   peerFeedbackSubmitted: (): NotificationContent => ({
     type: "feedback",
     title: "Peer feedback submitted",
-    description: "A teammate submitted Start/Stop/Continue feedback for you.",
+    description: "A teammate submitted feedback for you.",
   }),
 
   resourcePinned: (resourceTitle: string): NotificationContent => ({
@@ -121,5 +121,11 @@ export const notificationContent = {
     type: "business_case",
     title: "Business case commented",
     description: "A skip-level manager commented on a team business case.",
+  }),
+
+  teamUpdateShared: (title: string, kindLabel: string): NotificationContent => ({
+    type: "team",
+    title: "Team update shared",
+    description: `Your manager shared a ${kindLabel}: ${quoted(title)}.`,
   }),
 } as const;

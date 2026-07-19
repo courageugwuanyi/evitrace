@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { MANAGER_ONBOARDING_CONTEXT_KEY } from "@/features/home/shared/constants";
 import { supabase } from "@/lib/supabase";
 
 type WorkspaceMode = "engineer" | "manager";
@@ -24,6 +25,19 @@ function readStoredSelectedEngineerId(): string | null {
 function hasWorkspaceBootstrapped(): boolean {
   if (typeof window === "undefined") return false;
   return window.sessionStorage.getItem(WORKSPACE_BOOTSTRAPPED_STORAGE_KEY) === "1";
+}
+
+function hasManagerOnboardingContext(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.sessionStorage.getItem(MANAGER_ONBOARDING_CONTEXT_KEY) === "1";
+}
+
+/** Persist manager-directory workspace for invite / onboarding entry points. */
+export function preferManagerWorkspaceSession() {
+  if (typeof window === "undefined") return;
+  window.sessionStorage.setItem(WORKSPACE_MODE_STORAGE_KEY, "manager");
+  window.sessionStorage.removeItem(WORKSPACE_ACTIVE_ENGINEER_STORAGE_KEY);
+  window.sessionStorage.removeItem(WORKSPACE_SELECTED_ENGINEER_STORAGE_KEY);
 }
 
 interface WorkspaceContextType {
@@ -100,6 +114,11 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
       if (!isManager) {
         setModeState("engineer");
+        setSelectedEngineerIdState(null);
+      } else if (hasManagerOnboardingContext()) {
+        // Invite / manager onboarding: land in the manager workspace, not personal engineer mode.
+        preferManagerWorkspaceSession();
+        setModeState("manager");
         setSelectedEngineerIdState(null);
       }
     } catch (error) {

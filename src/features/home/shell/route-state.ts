@@ -6,7 +6,7 @@ type TabPathOptions = {
   engineerId?: string | null;
 };
 
-const MANAGER_SCOPED_TABS: Tab[] = ["evidence", "objectives", "radar", "report"];
+const MANAGER_SCOPED_TABS: Tab[] = ["evidence", "objectives", "readiness", "report"];
 
 export function getManagerTabPath(engineerId: string, tab: Tab): string {
   if (!MANAGER_SCOPED_TABS.includes(tab)) {
@@ -23,8 +23,8 @@ export function getTabPath(tab: Tab, options?: TabPathOptions): string {
   switch (tab) {
     case "dashboard":
       return "/";
-    case "radar":
-      return "/radar";
+    case "readiness":
+      return "/readiness";
     case "evidence":
       return "/evidence";
     case "objectives":
@@ -73,6 +73,10 @@ export function resolveLegacyHomePath(input: {
   if (!input.tab) return null;
   if (input.tab === "settings") {
     return getSettingsSectionPath((input.section as SettingsSection) || "profile");
+  }
+  // Legacy chart-first route id.
+  if (input.tab === "radar") {
+    return getTabPath("readiness");
   }
 
   return getTabPath(input.tab as Tab);

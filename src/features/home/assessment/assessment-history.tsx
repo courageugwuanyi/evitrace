@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { ChevronRight, Download, Trash2, X } from "lucide-react";
+import { ChevronRight, Download, Pin, Trash2, X } from "lucide-react";
 import { Badge, C, Card, GhostBtn } from "@/features/home/shared/ui-kit";
 import { formatDisplayDate } from "@/features/home/shared/formatters";
 import { type Assessment, triggerAssessmentPdfDownload } from "@/features/home/assessment/assessment-domain";
@@ -8,6 +8,8 @@ type AssessmentsArchiveTableProps = {
   assessments: Assessment[];
   onOpen: (assessment: Assessment) => void;
   onDelete: (assessmentId: string) => void;
+  pinnedReportIds?: Set<string>;
+  onTogglePin?: (assessment: Assessment) => void;
 };
 
 type AssessmentHistoryModalProps = {
@@ -42,7 +44,10 @@ export function AssessmentsArchiveTable({
   assessments,
   onOpen,
   onDelete,
+  pinnedReportIds,
+  onTogglePin,
 }: AssessmentsArchiveTableProps) {
+  const hasSamples = assessments.some((assessment) => assessment.isSample);
   return (
     <Card className="p-0 overflow-hidden">
       <div className="p-5 border-b" style={{ borderColor: C.border }}>
@@ -52,6 +57,11 @@ export function AssessmentsArchiveTable({
         <p className="text-xs mt-1" style={{ color: C.subtle }}>
           All historical performance assessments. Click a row to open the full report.
         </p>
+        {hasSamples && (
+          <p className="text-xs mt-2" style={{ color: C.subtle }}>
+            Showing sample reports - delete samples you do not need.
+          </p>
+        )}
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
@@ -96,7 +106,17 @@ export function AssessmentsArchiveTable({
                   style={{ borderColor: C.border }}
                 >
                   <TableCell className="font-semibold" style={{ color: C.navy }}>
-                    {assessment.reviewPeriod}
+                    <div className="flex items-center gap-2">
+                      <span>{assessment.reviewPeriod}</span>
+                      {assessment.isSample && (
+                        <span
+                          className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border"
+                          style={{ background: "#F4F5F7", color: C.subtle, borderColor: C.border }}
+                        >
+                          Sample
+                        </span>
+                      )}
+                    </div>
                     <div className="text-[11px] font-normal" style={{ color: C.subtle }}>
                       {assessment.id}
                     </div>
@@ -124,6 +144,29 @@ export function AssessmentsArchiveTable({
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center justify-end gap-1">
+                      {onTogglePin && (
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            onTogglePin(assessment);
+                          }}
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold border transition-colors ${
+                            pinnedReportIds?.has(assessment.id)
+                              ? "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100"
+                              : "hover:border-[#0052CC]"
+                          }`}
+                          style={
+                            pinnedReportIds?.has(assessment.id)
+                              ? undefined
+                              : { borderColor: C.border, color: C.primary }
+                          }
+                          aria-label={`Pin ${assessment.reviewPeriod} report`}
+                        >
+                          <Pin size={12} />
+                          {pinnedReportIds?.has(assessment.id) ? "Pinned" : "Pin"}
+                        </button>
+                      )}
                       {assessment.status === "Finalized" && (
                         <button
                           type="button"

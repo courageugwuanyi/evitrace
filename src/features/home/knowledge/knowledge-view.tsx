@@ -13,13 +13,15 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatUtcToLocal } from "@/lib/datetime";
-import { C, Card, Field, GhostBtn, Input, PrimaryBtn } from "@/features/home/shared/ui-kit";
+import { C, Card, Field, GhostBtn, PrimaryBtn } from "@/features/home/shared/ui-kit";
+import { firstUrlInText, resolveEmbeddableMedia } from "@/features/home/shared/text-utils";
 import {
-  extractYouTubeVideoId,
-  firstUrlInText,
-  normalizeReferenceLinks,
-} from "@/features/home/shared/text-utils";
-import type { KnowledgeHubItem } from "@/features/home/knowledge/knowledge";
+  defaultDisplayModeForUrl,
+  normalizeKnowledgeReferenceLinks,
+  type KnowledgeHubItem,
+  type KnowledgeLinkDisplayMode,
+  type KnowledgeReferenceLink,
+} from "@/features/home/knowledge/knowledge";
 
 function Backdrop({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
   return (
@@ -63,6 +65,80 @@ function SectionHeader({ title, sub }: { title: string; sub?: string }) {
     </div>
   );
 }
+
+const truncateLabel = (value: string, max = 36): string =>
+  value.length > max ? `${value.slice(0, max - 1)}…` : value;
+
+const formatReferenceLinkLabel = (url: string): string => {
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.replace(/^www\./i, "");
+    const path = parsed.pathname === "/" ? "" : parsed.pathname.replace(/\/$/, "");
+    const label = `${host}${path}${parsed.search ? "…" : ""}`;
+    return label.length > 48 ? `${label.slice(0, 45)}…` : label;
+  } catch {
+    return truncateLabel(url, 48);
+  }
+};
+
+function DisplayModeToggle({
+  value,
+  onChange,
+  ariaLabel,
+  size = "md",
+}: {
+  value: KnowledgeLinkDisplayMode;
+  onChange: (mode: KnowledgeLinkDisplayMode) => void;
+  ariaLabel: string;
+  size?: "sm" | "md";
+}) {
+  const heightClass = size === "sm" ? "h-7 text-[11px] px-2.5" : "h-9 text-xs px-3";
+  return (
+    <div
+      role="group"
+      aria-label={ariaLabel}
+      className="inline-flex rounded border overflow-hidden shrink-0"
+      style={{ borderColor: C.border }}
+    >
+      {([
+        { mode: "embed", label: "Embed" },
+        { mode: "link", label: "Link" },
+      ] as const).map(({ mode, label }, index) => {
+        const active = value === mode;
+        return (
+          <button
+            key={mode}
+            type="button"
+            onClick={() => onChange(mode)}
+            className={`${heightClass} font-semibold transition-colors ${
+              index > 0 ? "border-l" : ""
+            }`}
+            style={{
+              borderColor: C.border,
+              background: active ? C.primarySoft : "#FFFFFF",
+              color: active ? C.primary : C.slate,
+            }}
+            aria-pressed={active}
+          >
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+const mergeCardReferenceLinks = (item: KnowledgeHubItem): KnowledgeReferenceLink[] => {
+  const fallbackUrl = firstUrlInText(`${item.challenge} ${item.lesson}`);
+  const fallbackLinks = fallbackUrl
+    ? [{ url: fallbackUrl, displayMode: defaultDisplayModeForUrl(fallbackUrl) }]
+    : [];
+  const byUrl = new Map<string, KnowledgeReferenceLink>();
+  for (const link of [...(item.referenceLinks ?? []), ...fallbackLinks]) {
+    if (!byUrl.has(link.url)) byUrl.set(link.url, link);
+  }
+  return Array.from(byUrl.values());
+};
 
 export function KnowledgeHubView({
   items,
@@ -108,22 +184,26 @@ export function KnowledgeHubView({
           Manual Capture or the Extension popup to populate this hub.
         </div>
       ) : (
-        <div className="mt-4 grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch">
+        <div className="mt-4 columns-1 xl:columns-2 gap-4">
           {items.map((item) => {
-            const fallbackUrl = firstUrlInText(`${item.challenge} ${item.lesson}`);
-            const allReferenceLinks = normalizeReferenceLinks([
-              ...(item.referenceLinks ?? []),
-              ...(fallbackUrl ? [fallbackUrl] : []),
-            ]);
-            const youtubeIds = allReferenceLinks
-              .map((link) => extractYouTubeVideoId(link))
-              .filter((id): id is string => Boolean(id));
-            const uniqueYoutubeIds = Array.from(new Set(youtubeIds));
+            const allReferenceLinks = mergeCardReferenceLinks(item);
+            const linkOnly = allReferenceLinks.filter((link) => link.displayMode === "link");
+            const embedLinks = allReferenceLinks.filter((link) => link.displayMode === "embed");
+            const embeds = embedLinks
+              .map((link) => {
+                const media = resolveEmbeddableMedia(link.url);
+                return media ? { url: link.url, media } : null;
+              })
+              .filter((entry): entry is { url: string; media: NonNullable<ReturnType<typeof resolveEmbeddableMedia>> } =>
+                Boolean(entry),
+              );
+            const failedEmbeds = embedLinks.filter((link) => !resolveEmbeddableMedia(link.url));
+
             return (
               <div
                 key={item.id}
                 id={`knowledge-card-${item.id}`}
-                className={`min-w-0 rounded-xl border p-4 space-y-3 flex flex-col overflow-hidden transition-colors ${
+                className={`mb-4 break-inside-avoid inline-block w-full min-w-0 rounded-xl border p-4 space-y-3 overflow-hidden transition-colors ${
                   highlightedItemId === item.id
                     ? "ring-2 ring-indigo-300 border-indigo-300 bg-indigo-50/20"
                     : ""
@@ -158,6 +238,14 @@ export function KnowledgeHubView({
                     >
                       Knowledge
                     </span>
+                    {item.isSample && (
+                      <span
+                        className="inline-flex items-center px-2 py-1 rounded-md text-[11px] font-semibold border"
+                        style={{ background: "#F4F5F7", color: C.subtle, borderColor: C.border }}
+                      >
+                        Sample
+                      </span>
+                    )}
                     <button
                       type="button"
                       onClick={() => onEdit(item)}
@@ -199,12 +287,12 @@ export function KnowledgeHubView({
                 >
                   {item.lesson || "No lesson text provided."}
                 </div>
-                {allReferenceLinks.length > 0 && (
+                {(linkOnly.length > 0 || failedEmbeds.length > 0) && (
                   <div className="flex flex-wrap gap-2 min-w-0">
-                    {allReferenceLinks.map((link) => (
+                    {[...linkOnly, ...failedEmbeds].map((link) => (
                       <a
-                        key={`${item.id}-${link}`}
-                        href={link}
+                        key={`${item.id}-${link.url}`}
+                        href={link.url}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex min-w-0 items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold break-words whitespace-pre-wrap [overflow-wrap:break-word]"
@@ -216,17 +304,17 @@ export function KnowledgeHubView({
                     ))}
                   </div>
                 )}
-                {uniqueYoutubeIds.length > 0 && (
+                {embeds.length > 0 && (
                   <div className="space-y-2">
-                    {uniqueYoutubeIds.map((youtubeId) => (
+                    {embeds.map(({ url, media }) => (
                       <div
-                        key={`${item.id}-${youtubeId}`}
+                        key={`${item.id}-${url}`}
                         className="rounded-lg overflow-hidden border"
                         style={{ borderColor: C.border, background: "#F4F5F7" }}
                       >
                         <iframe
-                          title={`Knowledge video ${item.id}-${youtubeId}`}
-                          src={`https://www.youtube.com/embed/${youtubeId}`}
+                          title={`Knowledge embed ${item.id}-${media.kind}`}
+                          src={media.embedUrl}
                           className="w-full aspect-video"
                           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                           allowFullScreen
@@ -253,37 +341,59 @@ export function KnowledgeEditorModal({
   item: KnowledgeHubItem;
   isSaving?: boolean;
   onClose: () => void;
-  onSave: (payload: { challenge: string; lesson: string; referenceLinks: string[] }) => void;
+  onSave: (payload: {
+    challenge: string;
+    lesson: string;
+    referenceLinks: KnowledgeReferenceLink[];
+  }) => void;
 }) {
   const [challenge, setChallenge] = useState(item.challenge ?? "");
   const [lesson, setLesson] = useState(item.lesson ?? "");
   const [referenceInput, setReferenceInput] = useState("");
-  const [referenceLinks, setReferenceLinks] = useState<string[]>(
-    normalizeReferenceLinks(item.referenceLinks ?? []),
+  const [referenceLinks, setReferenceLinks] = useState<KnowledgeReferenceLink[]>(
+    normalizeKnowledgeReferenceLinks(item.referenceLinks ?? []),
   );
+  const [pendingDisplayMode, setPendingDisplayMode] = useState<KnowledgeLinkDisplayMode>("embed");
   const referenceInputValid = !referenceInput || /^https?:\/\/\S+\.\S+/i.test(referenceInput);
 
   useEffect(() => {
     setChallenge(item.challenge ?? "");
     setLesson(item.lesson ?? "");
     setReferenceInput("");
-    setReferenceLinks(normalizeReferenceLinks(item.referenceLinks ?? []));
+    setReferenceLinks(normalizeKnowledgeReferenceLinks(item.referenceLinks ?? []));
+    setPendingDisplayMode("embed");
   }, [item.id, item.challenge, item.lesson, item.referenceLinks]);
 
-  function addReferenceLink() {
+  useEffect(() => {
+    const trimmed = referenceInput.trim();
+    if (!trimmed || !/^https?:\/\/\S+\.\S+/i.test(trimmed)) return;
+    setPendingDisplayMode(defaultDisplayModeForUrl(trimmed));
+  }, [referenceInput]);
+
+  const addReferenceLink = () => {
     const trimmed = referenceInput.trim();
     if (!trimmed) return;
     if (!/^https?:\/\/\S+\.\S+/i.test(trimmed)) {
       toast.error("Enter a valid URL starting with http:// or https://");
       return;
     }
-    setReferenceLinks((previous) => normalizeReferenceLinks([...previous, trimmed]));
+    setReferenceLinks((previous) => {
+      const without = previous.filter((link) => link.url !== trimmed);
+      return [...without, { url: trimmed, displayMode: pendingDisplayMode }];
+    });
     setReferenceInput("");
-  }
+    setPendingDisplayMode("embed");
+  };
 
-  function removeReferenceLink(linkToRemove: string) {
-    setReferenceLinks((previous) => previous.filter((link) => link !== linkToRemove));
-  }
+  const removeReferenceLink = (linkToRemove: string) => {
+    setReferenceLinks((previous) => previous.filter((link) => link.url !== linkToRemove));
+  };
+
+  const setLinkDisplayMode = (url: string, displayMode: KnowledgeLinkDisplayMode) => {
+    setReferenceLinks((previous) =>
+      previous.map((link) => (link.url === url ? { ...link, displayMode } : link)),
+    );
+  };
 
   return (
     <Backdrop onClose={onClose}>
@@ -339,69 +449,109 @@ export function KnowledgeEditorModal({
             />
           </Field>
           <Field label="External Reference Links" optional>
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1">
-                <LinkIcon
-                  size={14}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                  style={{ color: C.subtle }}
-                />
-                <Input
-                  value={referenceInput}
-                  onChange={(e) => setReferenceInput(e.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      event.preventDefault();
-                      addReferenceLink();
-                    }
-                  }}
-                  placeholder="https://www.youtube.com/watch?v=..."
-                  className="pl-8"
-                />
-              </div>
-              <GhostBtn
-                type="button"
-                className="border h-9 px-2.5 whitespace-nowrap"
-                onClick={addReferenceLink}
+            <div className="space-y-2">
+              <div
+                className="flex flex-col gap-2 rounded border bg-white p-2 sm:flex-row sm:items-stretch"
+                style={{ borderColor: C.border }}
               >
-                <Plus size={13} />
-                Add Reference Link
-              </GhostBtn>
-            </div>
-            {!referenceInputValid && (
-              <div className="text-[11px] mt-1" style={{ color: C.red }}>
-                Enter a valid URL starting with http:// or https://
-              </div>
-            )}
-            {referenceLinks.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {referenceLinks.map((link) => (
+                <div className="relative min-w-0 flex-1">
                   <span
-                    key={link}
-                    className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px]"
-                    style={{ borderColor: "#B3D4FF", background: "#DEEBFF", color: C.primary }}
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    style={{ color: C.subtle }}
                   >
-                    <a
-                      href={link}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 hover:underline"
-                    >
-                      Link
-                      <ExternalLink size={11} />
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => removeReferenceLink(link)}
-                      className="rounded-full p-0.5 hover:bg-[#B3D4FF]"
-                      aria-label={`Remove reference link ${link}`}
-                    >
-                      <X size={10} />
-                    </button>
+                    <LinkIcon size={13} />
                   </span>
-                ))}
+                  <input
+                    value={referenceInput}
+                    onChange={(e) => setReferenceInput(e.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        addReferenceLink();
+                      }
+                    }}
+                    placeholder="https://www.youtube.com/watch?v=..."
+                    className="h-9 w-full rounded border pl-8 pr-3 text-sm bg-[#F4F5F7] outline-none transition-all focus:bg-white focus:border-[#0052CC] focus:shadow-[0_0_0_1px_#0052CC]"
+                    style={{ borderColor: C.border, color: C.navy }}
+                    aria-label="External reference URL"
+                  />
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <DisplayModeToggle
+                    value={pendingDisplayMode}
+                    onChange={setPendingDisplayMode}
+                    ariaLabel="Display mode for new link"
+                  />
+                  <button
+                    type="button"
+                    onClick={addReferenceLink}
+                    disabled={!referenceInput.trim() || !referenceInputValid}
+                    className="inline-flex h-9 items-center gap-1.5 rounded border px-3 text-xs font-semibold transition-colors disabled:opacity-45 disabled:cursor-not-allowed enabled:hover:bg-[#DEEBFF]"
+                    style={{
+                      borderColor: C.border,
+                      color: C.primary,
+                      background: "#F4F5F7",
+                    }}
+                  >
+                    <Plus size={12} />
+                    Add link
+                  </button>
+                </div>
               </div>
-            )}
+
+              {!referenceInputValid && (
+                <div className="text-[11px]" style={{ color: C.red }}>
+                  Enter a valid URL starting with http:// or https://
+                </div>
+              )}
+
+              {referenceLinks.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-[11px] font-semibold" style={{ color: C.subtle }}>
+                      Added references
+                    </div>
+                    <div className="text-[10px] font-medium" style={{ color: C.subtle }}>
+                      {referenceLinks.length} added
+                    </div>
+                  </div>
+                  {referenceLinks.map((link) => (
+                    <div
+                      key={link.url}
+                      className="flex flex-wrap items-center gap-2 rounded border bg-[#FAFBFC] px-2.5 py-2"
+                      style={{ borderColor: C.border }}
+                    >
+                      <a
+                        href={link.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex min-w-0 flex-1 items-center gap-1.5 text-[12px] font-semibold hover:underline"
+                        style={{ color: C.primary }}
+                        title={link.url}
+                      >
+                        <ExternalLink size={12} className="shrink-0" />
+                        <span className="truncate">{formatReferenceLinkLabel(link.url)}</span>
+                      </a>
+                      <DisplayModeToggle
+                        value={link.displayMode}
+                        onChange={(mode) => setLinkDisplayMode(link.url, mode)}
+                        ariaLabel={`Display mode for ${link.url}`}
+                        size="sm"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeReferenceLink(link.url)}
+                        className="rounded border p-1.5 shrink-0 hover:bg-[#FFEBE6]"
+                        style={{ borderColor: C.border, color: C.red }}
+                        aria-label={`Remove reference link ${link.url}`}
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </Field>
         </div>
         <div

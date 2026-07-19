@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
@@ -39,7 +39,7 @@ import type { NotificationType } from "@/lib/api/notifications";
 
 export type HomeTab =
   | "dashboard"
-  | "radar"
+  | "readiness"
   | "evidence"
   | "objectives"
   | "knowledge"
@@ -55,7 +55,6 @@ export type HomeGlobalSearchResultItem = {
 };
 
 type WorkspaceMode = "engineer" | "manager";
-const RECENT_ENGINEERS_STORAGE_KEY = "evitrace.manager.recentEngineerIds";
 
 export function Sidebar({
   tab,
@@ -64,11 +63,8 @@ export function Sidebar({
   onToggleCollapse,
   mobileOpen,
   onCloseMobile,
-  managedEngineers = [],
   selectedEngineerId = null,
-  onSelectEngineer,
   onOpenTeamOverview,
-  managerDirectoryActive = false,
 }: {
   tab: HomeTab;
   setTab: (t: HomeTab) => void;
@@ -76,16 +72,8 @@ export function Sidebar({
   onToggleCollapse: () => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
-  managedEngineers?: Array<{
-    id: string;
-    fullName: string;
-    email: string;
-    status: "active" | "in_handover";
-  }>;
   selectedEngineerId?: string | null;
-  onSelectEngineer?: (id: string) => void;
   onOpenTeamOverview?: () => void;
-  managerDirectoryActive?: boolean;
 }) {
   const { user, signout } = useAuth();
   const { mode, setMode, isManagerAccount, loading } = useWorkspace();
@@ -115,7 +103,7 @@ export function Sidebar({
   }[] = [
     {
       id: "dashboard",
-      label: "Dashboard",
+      label: mode === "manager" ? "Team" : "Dashboard",
       icon: LayoutDashboard,
       visibleIn: "all",
     },
@@ -144,7 +132,7 @@ export function Sidebar({
       visibleIn: "engineer",
     },
     {
-      id: "radar",
+      id: "readiness",
       label: "Promotion Readiness",
       icon: TrendingUp,
       visibleIn: "all",
@@ -162,44 +150,26 @@ export function Sidebar({
     sub: "App & Profile",
     icon: SettingsIcon,
   };
-  const [engineerQuery, setEngineerQuery] = useState("");
-  const [recentEngineerIds, setRecentEngineerIds] = useState<string[]>(() => {
-    if (typeof window === "undefined") return [];
-    try {
-      const raw = window.sessionStorage.getItem(RECENT_ENGINEERS_STORAGE_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return [];
-      return parsed.filter((value): value is string => typeof value === "string");
-    } catch {
-      return [];
-    }
-  });
-  const normalizedEngineerQuery = engineerQuery.trim().toLowerCase();
-  const filteredEngineers = useMemo(() => {
-    if (!normalizedEngineerQuery) return managedEngineers;
-    return managedEngineers.filter((engineer) => {
-      const fullName = engineer.fullName.toLowerCase();
-      const email = engineer.email.toLowerCase();
-      return fullName.includes(normalizedEngineerQuery) || email.includes(normalizedEngineerQuery);
-    });
-  }, [managedEngineers, normalizedEngineerQuery]);
-  function rememberRecentEngineer(engineerId: string) {
-    setRecentEngineerIds((prev) => {
-      const next = [engineerId, ...prev.filter((id) => id !== engineerId)].slice(0, 5);
-      if (typeof window !== "undefined") {
-        window.sessionStorage.setItem(RECENT_ENGINEERS_STORAGE_KEY, JSON.stringify(next));
-      }
-      return next;
-    });
-  }
   const NavButton = ({ n }: { n: (typeof mainNav)[number] }) => {
-    const active = tab === n.id;
+    const active =
+      n.id === "dashboard"
+        ? mode === "manager"
+          ? !selectedEngineerId && tab === "dashboard"
+          : tab === "dashboard"
+        : tab === n.id;
     const Icon = n.icon;
     return (
       <button
         key={n.id}
-        onClick={() => setTab(n.id)}
+        onClick={() => {
+          if (mode === "manager" && n.id === "dashboard") {
+            onOpenTeamOverview?.();
+            onCloseMobile();
+            return;
+          }
+          setTab(n.id);
+          onCloseMobile();
+        }}
         title={collapsed ? n.label : undefined}
         className={`w-full flex items-center ${
           collapsed ? "justify-center px-2" : "gap-2.5 px-2.5"
@@ -250,68 +220,6 @@ export function Sidebar({
         {loading && !collapsed && (
           <div className="h-10 w-full rounded-md bg-slate-100 animate-pulse" />
         )}
-        {mode === "manager" && managedEngineers.length > 0 && !collapsed && (
-          <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">
-            <div className="flex items-center justify-between px-2">
-              <label className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">
-                Team ({managedEngineers.length})
-              </label>
-              {selectedEngineerId && (
-                <button
-                  type="button"
-                  onClick={onOpenTeamOverview}
-                  className="text-[10px] text-indigo-600 font-bold hover:underline cursor-pointer"
-                >
-                  View Dashboard
-                </button>
-              )}
-            </div>
-            <div className="relative mx-1">
-              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
-              <input
-                value={engineerQuery}
-                onChange={(event) => setEngineerQuery(event.target.value)}
-                placeholder="Search engineers..."
-                className="w-full text-xs bg-white border border-slate-200 pl-8 pr-3 py-1.5 rounded-lg outline-none focus:border-indigo-300 transition-all text-slate-800"
-              />
-            </div>
-            <div className="mx-1 rounded-lg border border-slate-200 bg-white p-2">
-              {filteredEngineers.length === 0 ? (
-                <p className="text-[11px] text-slate-400 italic p-1 text-center">
-                  No matching profiles found.
-                </p>
-              ) : (
-                <select
-                  value={selectedEngineerId ?? "__team_overview__"}
-                  onChange={(event) => {
-                    const nextValue = event.target.value;
-                    if (nextValue === "__team_overview__") {
-                      onOpenTeamOverview?.();
-                      onCloseMobile();
-                      return;
-                    }
-                    rememberRecentEngineer(nextValue);
-                    onSelectEngineer?.(nextValue);
-                    onCloseMobile();
-                  }}
-                  className="w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-indigo-300 focus:bg-white"
-                >
-                  <option value="__team_overview__">Team Overview</option>
-                  {filteredEngineers.map((engineer) => (
-                    <option key={engineer.id} value={engineer.id}>
-                      {engineer.fullName}
-                    </option>
-                  ))}
-                </select>
-              )}
-              {selectedEngineerId && !managerDirectoryActive && (
-                <p className="mt-1.5 text-[10px] text-slate-500 px-0.5">
-                  Viewing selected engineer workspace.
-                </p>
-              )}
-            </div>
-          </div>
-        )}
         {!collapsed && (
           <div className="pt-1">
             <div className="px-2 pb-1 text-[10px] uppercase tracking-wider font-semibold text-slate-400">
@@ -324,7 +232,12 @@ export function Sidebar({
           .filter((n) => {
             if (mode !== "manager") return true;
             if (selectedEngineerId) {
-              return n.id === "evidence" || n.id === "objectives" || n.id === "radar";
+              return (
+                n.id === "dashboard" ||
+                n.id === "evidence" ||
+                n.id === "objectives" ||
+                n.id === "readiness"
+              );
             }
             return n.id === "dashboard";
           })
@@ -479,78 +392,17 @@ export function Sidebar({
                 </button>
               </div>
               <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-                {mode === "manager" && managedEngineers.length > 0 && (
-                  <div
-                    className="mb-3 rounded-lg border p-2.5"
-                    style={{ borderColor: C.border, background: "#FAFBFC" }}
-                  >
-                    <div className="mb-2 flex items-center justify-between gap-2">
-                      <div
-                        className="text-[10px] font-bold uppercase tracking-wider"
-                        style={{ color: C.subtle }}
-                      >
-                        Team ({managedEngineers.length})
-                      </div>
-                      {selectedEngineerId && (
-                        <button
-                          type="button"
-                          onClick={onOpenTeamOverview}
-                          className="text-[10px] font-bold text-indigo-600 hover:underline"
-                        >
-                          View Dashboard
-                        </button>
-                      )}
-                    </div>
-                    <div className="relative mb-2">
-                      <Search
-                        size={12}
-                        className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-slate-400"
-                      />
-                      <input
-                        value={engineerQuery}
-                        onChange={(event) => setEngineerQuery(event.target.value)}
-                        placeholder="Search engineers..."
-                        className="h-8 w-full rounded border border-slate-200 bg-white pl-7 pr-2 text-xs text-slate-700 outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15"
-                      />
-                    </div>
-                    {filteredEngineers.length === 0 ? (
-                      <div className="rounded border border-dashed border-slate-200 px-2 py-2 text-[11px] text-slate-500">
-                        No matching profiles found.
-                      </div>
-                    ) : (
-                      <>
-                        <select
-                          value={selectedEngineerId ?? "__team_overview__"}
-                          onChange={(event) => {
-                            const nextValue = event.target.value;
-                            if (nextValue === "__team_overview__") {
-                              onOpenTeamOverview?.();
-                              onCloseMobile();
-                              return;
-                            }
-                            rememberRecentEngineer(nextValue);
-                            onSelectEngineer?.(nextValue);
-                            onCloseMobile();
-                          }}
-                          className="h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15"
-                        >
-                          <option value="__team_overview__">Team Overview</option>
-                          {filteredEngineers.map((engineer) => (
-                            <option key={engineer.id} value={engineer.id}>
-                              {engineer.fullName}
-                            </option>
-                          ))}
-                        </select>
-                      </>
-                    )}
-                  </div>
-                )}
                 {mainNav
                   .filter((n) => n.visibleIn === "all" || n.visibleIn === mode)
                   .filter((n) => {
                     if (mode !== "manager") return true;
                     if (selectedEngineerId) {
-                      return n.id === "evidence" || n.id === "objectives" || n.id === "radar";
+                      return (
+                        n.id === "dashboard" ||
+                        n.id === "evidence" ||
+                        n.id === "objectives" ||
+                        n.id === "readiness"
+                      );
                     }
                     return n.id === "dashboard";
                   })

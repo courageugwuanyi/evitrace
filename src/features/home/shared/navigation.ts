@@ -1,6 +1,6 @@
 export type Tab =
   | "dashboard"
-  | "radar"
+  | "readiness"
   | "evidence"
   | "objectives"
   | "knowledge"
@@ -10,7 +10,7 @@ export type Tab =
 
 const NAV_TABS: Tab[] = [
   "dashboard",
-  "radar",
+  "readiness",
   "evidence",
   "objectives",
   "knowledge",
