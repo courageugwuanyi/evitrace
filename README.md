@@ -138,7 +138,7 @@ Request and respond to structured peer feedback with execution-vector scoring:
 
 Full control over your profile and the app's behaviour:
 
-- **Profile** — name, email, current level, target level, job title (session-based saves; SSO or magic link)
+- **Profile** — name, email, current level, target level, job title (session-based saves; SSO or email sign-in link)
 - **Team** — manager relationships and invite flows
 - **Avatar** — upload a profile photo (stored in Supabase Storage)
 - **Notifications** — configure daily reminders, manager approval alerts, weekly digest, browser push, and IANA-based reminder timezone
@@ -150,10 +150,10 @@ Full control over your profile and the app's behaviour:
 ### Auth & activation (GTM)
 
 - **SSO** — Google and Microsoft
-- **Magic link** — email signup/sign-in (no password registration); verifies inbox before use
+- **Email sign-in link** — email signup/sign-in (no password registration); verifies inbox before use
 - **Path chips** — plain-language next career step (mid-level, senior, staff/principal, manager, or not sure) sets `profiles.role_intent` before the main app
-- **Landing** — company-ready sales page: hero bridge (one captured win → mapped skill → slim readiness), trust strip (SSO, skills list, manager 1:1s), clear Start free CTA; secondary team pilot interest ($12/user/mo)
-- **Product events** — first-party `product_events` funnel table (landing → signup → framework → evidence → paid beta)
+- **Landing** — company-ready sales page: hero bridge (one captured win → mapped skill → slim readiness), trust strip (skills list, manager 1:1s, workspace-scoped data), clear Start free CTA; secondary team pilot interest ($12/user/mo)
+- **Product events** — first-party `product_events` funnel table (landing → signup → framework → evidence → invite → manager review → paid beta)
 - **Funnel SQL pack** — twice-weekly success-criteria queries in [`docs/funnel-queries.md`](docs/funnel-queries.md)
 - **Paid beta** — `paid_beta_requests` table + event; email locked to verified auth user
 

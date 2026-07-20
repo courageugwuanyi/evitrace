@@ -19,4 +19,21 @@ describe("getSafeErrorMessage", () => {
     const fallback = "Failed to generate invite link.";
     expect(getSafeErrorMessage({ message: "Unauthorized" }, fallback)).toBe("Unauthorized");
   });
+
+  it("falls back for empty JSON object messages from Auth", () => {
+    const fallback = "Could not send a sign-in link.";
+    expect(getSafeErrorMessage({ message: "{}" }, fallback)).toBe(fallback);
+    expect(getSafeErrorMessage({ message: "{}", code: "unexpected_failure" }, fallback)).toBe(
+      `${fallback} (unexpected_failure)`,
+    );
+  });
+
+  it("reads Supabase Auth msg field", () => {
+    expect(
+      getSafeErrorMessage(
+        { msg: "Error sending magic link email", code: 500 },
+        "fallback",
+      ),
+    ).toBe("Error sending magic link email");
+  });
 });

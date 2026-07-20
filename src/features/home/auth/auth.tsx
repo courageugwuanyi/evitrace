@@ -140,7 +140,7 @@ function SigninForm({
       void track("signup_started", { path: "signin_magic_link" });
       const ok = await requestMagicLink(email, "signin");
       if (!ok) {
-        setErr("Could not send magic link. Try again or use Google / Microsoft.");
+        setErr("Could not send a sign-in link. Try again or use Google / Microsoft.");
         return;
       }
       setSent(true);
@@ -155,7 +155,7 @@ function SigninForm({
         Welcome back
       </div>
       <div className="text-xs mt-1" style={{ color: C.subtle }}>
-        Sign in with Google, Microsoft, or a magic link to your email.
+        Sign in with Google, Microsoft, or a sign-in link to your email.
       </div>
       {notice ? (
         <div
@@ -175,7 +175,7 @@ function SigninForm({
       <div className="flex items-center gap-3 my-5">
         <div className="flex-1 h-px" style={{ background: C.border }} />
         <span className="text-[11px] uppercase tracking-wider" style={{ color: C.subtle }}>
-          or email magic link
+          or email sign-in link
         </span>
         <div className="flex-1 h-px" style={{ background: C.border }} />
       </div>
@@ -266,7 +266,7 @@ function SignupForm({ onSwitch }: { onSwitch: (notice?: string) => void }) {
     setSubmitting(true);
     try {
       void track("signup_started", { path: "signup_magic_link" });
-      // Stash name for profile seed after magic-link callback
+      // Stash name for profile seed after sign-in link callback
       try {
         window.sessionStorage.setItem("evitrace_pending_full_name", fullName.trim());
       } catch {
@@ -274,7 +274,7 @@ function SignupForm({ onSwitch }: { onSwitch: (notice?: string) => void }) {
       }
       const ok = await requestMagicLink(email, "signup");
       if (!ok) {
-        setErr("Could not send magic link. Try Google / Microsoft, or resend.");
+        setErr("Could not send a sign-in link. Try Google / Microsoft, or resend.");
         return;
       }
       setSent(true);
@@ -289,8 +289,8 @@ function SignupForm({ onSwitch }: { onSwitch: (notice?: string) => void }) {
         {isManagerOnboarding ? "Join as manager" : "Create your account"}
       </div>
       <div className="text-xs mt-1" style={{ color: C.subtle }}>
-        Continue with Google or Microsoft, or get a magic link. No password to remember. We verify
-        your email so paid-beta and invites stay real.
+        Continue with Google or Microsoft, or get a sign-in link by email. No password to remember.
+        We verify your email so paid-beta and invites stay real.
       </div>
       <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2">
         <SsoButton provider="Google" />
@@ -299,7 +299,7 @@ function SignupForm({ onSwitch }: { onSwitch: (notice?: string) => void }) {
       <div className="flex items-center gap-3 my-5">
         <div className="flex-1 h-px" style={{ background: C.border }} />
         <span className="text-[11px] uppercase tracking-wider" style={{ color: C.subtle }}>
-          or email magic link
+          or email sign-in link
         </span>
         <div className="flex-1 h-px" style={{ background: C.border }} />
       </div>
@@ -359,7 +359,7 @@ function SignupForm({ onSwitch }: { onSwitch: (notice?: string) => void }) {
             />
           </Field>
           <PrimaryBtn type="submit" className="w-full justify-center" disabled={submitting}>
-            {submitting ? "Sending..." : "Email me a magic link"}
+            {submitting ? "Sending..." : "Email me a sign-in link"}
           </PrimaryBtn>
         </form>
       )}
@@ -681,7 +681,7 @@ function PasswordRecoveryForm() {
             Choose a new password
           </div>
           <div className="text-xs mt-1" style={{ color: C.subtle }}>
-            After this you can keep using magic link or SSO. Password remains available for this
+            After this you can keep using a sign-in link or SSO. Password remains available for this
             account if you set one.
           </div>
           <form onSubmit={submit} className="space-y-4 mt-5">

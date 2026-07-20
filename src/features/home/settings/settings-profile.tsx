@@ -105,7 +105,7 @@ export function ProfileSettings({
       </div>
       <div className="mt-4 text-xs flex items-center gap-1.5" style={{ color: C.subtle }}>
         <ShieldCheck size={12} />
-        Profile saves use your signed-in session (SSO or magic link). No password required.
+        Profile saves use your signed-in session (SSO or email sign-in link). No password required.
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
         <Field label="Full name">

@@ -18,8 +18,6 @@ import {
   LandingReportPreview,
 } from "@/features/marketing/landing-app-preview";
 import {
-  GoogleBrandIcon,
-  MicrosoftBrandIcon,
   ToolBrandMark,
   type ToolBrandName,
 } from "@/features/marketing/brand-tool-icons";
@@ -120,15 +118,6 @@ function SecondaryCta({
 function TrustStrip() {
   const items: Array<{ mark: React.ReactNode; label: string }> = [
     {
-      mark: (
-        <span className="inline-flex items-center gap-0.5">
-          <GoogleBrandIcon size={14} />
-          <MicrosoftBrandIcon size={14} />
-        </span>
-      ),
-      label: "Google & Microsoft sign-in",
-    },
-    {
       mark: <ClipboardList size={16} style={{ color: C.primary }} />,
       label: "Your company’s skills list",
     },
@@ -142,9 +131,13 @@ function TrustStrip() {
     },
   ];
   return (
-    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <ul className="flex flex-nowrap items-center justify-between gap-x-4 sm:gap-x-6">
       {items.map((item) => (
-        <li key={item.label} className="flex items-center gap-2.5 text-sm" style={{ color: C.slate }}>
+        <li
+          key={item.label}
+          className="flex min-w-0 items-center gap-2 text-sm leading-snug sm:gap-2.5"
+          style={{ color: C.slate }}
+        >
           <span className="inline-flex shrink-0 items-center justify-center">{item.mark}</span>
           <span>{item.label}</span>
         </li>
@@ -360,7 +353,7 @@ export function LandingPage({ onLogin, onGetStarted, onRequestPaidBeta }: Landin
                 </SecondaryCta>
               </div>
               <p className="mt-3 text-xs" style={{ color: C.subtle }}>
-                Free during beta. No credit card. Google or Microsoft sign-in.
+                Free during beta. No credit card.
               </p>
               <div className="mt-8 border-t pt-6" style={{ borderColor: C.border }}>
                 <TrustStrip />

@@ -173,18 +173,23 @@ export const createManagerInvite = createServerFn({ method: "POST" })
     const codeHash = await hashInviteCode(rawCode);
     const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
 
-    const { error } = await supabase.from("manager_invites").insert({
-      engineer_id: user.id,
-      relation_type: data.relationType,
-      code_hash: codeHash,
-      expires_at: expiresAt,
-    });
+    const { data: inviteRow, error } = await supabase
+      .from("manager_invites")
+      .insert({
+        engineer_id: user.id,
+        relation_type: data.relationType,
+        code_hash: codeHash,
+        expires_at: expiresAt,
+      })
+      .select("id")
+      .single();
 
     if (error) throw new Error(error.message);
 
     return {
       code: rawCode,
       expiresAt,
+      inviteId: inviteRow.id as string,
     };
   });
 

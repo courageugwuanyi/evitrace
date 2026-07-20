@@ -4,6 +4,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { track } from '@/lib/analytics/track'
 import { getSafeErrorMessage } from '../safe-error-message'
 import { supabase } from '../supabase'
 import { toLocalDateString } from '../datetime'
@@ -222,7 +223,7 @@ export function useSaveEvidence(userId: string) {
     mutationFn: async (record: EvidenceRecord) => {
       const { data: existingRow, error: existingError } = await supabase
         .from('evidence')
-        .select('source, manager_notes, status')
+        .select('source, manager_notes, status, match_state')
         .eq('id', record.id)
         .eq('user_id', userId)
         .maybeSingle()
@@ -249,10 +250,27 @@ export function useSaveEvidence(userId: string) {
       if (!actorId || actorId === userId) return
 
       const previousStatus = existingRow?.status ?? null
+      const previousMatch = (existingRow?.match_state as EvidenceRecord['matchState'] | null) ?? 'Unset'
       const previousNotes = (existingRow?.manager_notes ?? '').trim()
       const nextNotes = record.managerNotes.trim()
       const becameReviewed = previousStatus !== 'Reviewed' && record.status === 'Reviewed'
       const notesUpdated = nextNotes.length > 0 && nextNotes !== previousNotes
+      const matchChanged = record.matchState !== previousMatch
+
+      // Manager acting on an engineer's evidence (credibility loop / T10)
+      if (becameReviewed || matchChanged || (notesUpdated && record.matchState !== 'Unset')) {
+        void track(
+          'manager_review_action',
+          {
+            evidence_id: record.id,
+            engineer_id: userId,
+            match_state: record.matchState,
+            status: record.status,
+            became_reviewed: becameReviewed,
+          },
+          { userId: actorId },
+        )
+      }
 
       if (becameReviewed) {
         await notifyUser({
@@ -415,12 +433,30 @@ export function useInsertEvidence(userId: string) {
 
   return useMutation({
     mutationFn: async (record: EvidenceRecord) => {
+      const { count: priorCount, error: countError } = await supabase
+        .from('evidence')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', userId)
+      if (countError) throw countError
+
       const row = evidenceRecordToRow(record, userId)
       // If no id provided, omit it so the DB generates a UUID
       const { id, ...rowWithoutId } = row
       const insertPayload = id ? row : rowWithoutId
       const { error } = await supabase.from('evidence').insert(insertPayload)
       if (error) throw error
+
+      const isFirst = (priorCount ?? 0) === 0
+      void track(
+        'evidence_created',
+        {
+          is_first: isFirst,
+          source: record.source,
+          status: record.status,
+          competency: record.competency,
+        },
+        { userId },
+      )
 
       if (record.status === 'Pending Review') {
         const managerId = await resolveDirectManagerId(userId)

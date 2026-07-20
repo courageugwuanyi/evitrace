@@ -73,7 +73,7 @@ function extractMessage(error: unknown, depth = 0, seen = new Set<unknown>()): s
   }
 
   const candidate = error as Record<string, unknown>;
-  const keysToCheck = ["message", "error", "cause", "data", "response", "statusText"];
+  const keysToCheck = ["message", "msg", "error", "error_description", "cause", "data", "response", "statusText"];
 
   for (const key of keysToCheck) {
     const value = candidate[key];
@@ -84,8 +84,30 @@ function extractMessage(error: unknown, depth = 0, seen = new Set<unknown>()): s
   return "";
 }
 
+function isUselessErrorMessage(message: string): boolean {
+  const normalized = message.trim();
+  if (!normalized) return true;
+  // Supabase Auth sometimes returns a literal "{}" when SMTP/email delivery fails.
+  if (normalized === "{}" || normalized === "[]" || normalized === "null") return true;
+  return false;
+}
+
+function extractAuthCode(error: unknown): string {
+  if (typeof error !== "object" || error === null) return "";
+  const candidate = error as Record<string, unknown>;
+  const code = readString(candidate.code);
+  if (code) return code;
+  const status = candidate.status;
+  if (typeof status === "number" && Number.isFinite(status)) return `status ${status}`;
+  return "";
+}
+
 export function getSafeErrorMessage(error: unknown, fallback: string): string {
   const message = extractMessage(error);
-  if (!message || isLikelyHtmlPayload(message)) return fallback;
+  if (!message || isUselessErrorMessage(message) || isLikelyHtmlPayload(message)) {
+    const code = extractAuthCode(error);
+    if (code) return `${fallback} (${code})`;
+    return fallback;
+  }
   return message;
 }
