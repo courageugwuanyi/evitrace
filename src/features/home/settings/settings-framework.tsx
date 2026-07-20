@@ -304,6 +304,46 @@ export function FrameworkSettings() {
   return (
     <div className="space-y-6">
       <Card className="p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="text-base font-bold tracking-tight" style={{ color: C.navy }}>
+              Mid-level starter skills
+            </h3>
+            <p className="text-xs mt-1" style={{ color: C.subtle }}>
+              Starter template. Replace with your company&apos;s skills list later. One click
+              applies about 10 software-engineer skills and makes them active.
+            </p>
+          </div>
+          <PrimaryBtn
+            type="button"
+            disabled={!frameworkUserId || saveFrameworkMutation.isPending}
+            onClick={() => {
+              if (!frameworkUserId) return;
+              void (async () => {
+                const { applyJuniorMidStarter } = await import("@/lib/api/junior-mid-starter");
+                const id = await applyJuniorMidStarter(frameworkUserId);
+                if (!id) return;
+                setSelectedFrameworkId(id);
+                void queryClient.invalidateQueries({ queryKey: ["framework-options", frameworkUserId] });
+                void queryClient.invalidateQueries({
+                  queryKey: ["profile-active-framework", frameworkUserId],
+                });
+                void queryClient.invalidateQueries({
+                  queryKey: ["active-framework-context", frameworkUserId],
+                });
+                void queryClient.invalidateQueries({
+                  queryKey: ["active-framework-matrix", frameworkUserId],
+                });
+              })();
+            }}
+          >
+            <Sparkles size={14} />
+            Use mid-level starter skills
+          </PrimaryBtn>
+        </div>
+      </Card>
+
+      <Card className="p-6">
         <div>
           <h3 className="text-base font-bold tracking-tight" style={{ color: C.navy }}>
             Active framework

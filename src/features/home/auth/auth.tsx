@@ -1,5 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { CheckCircle, AlertCircle, Mail, LogIn, KeyRound, User, Building2 } from "lucide-react";
+import {
+  GoogleBrandIcon,
+  MicrosoftBrandIcon,
+} from "@/features/marketing/brand-tool-icons";
 import { AuthProvider, useAuth, isProfileComplete } from "@/lib/auth";
 import type { AuthUser } from "@/lib/api/mappers";
 import { supabase } from "@/lib/supabase";
@@ -21,6 +25,13 @@ import {
   POST_AUTH_REDIRECT_KEY,
 } from "@/features/home/shared/constants";
 import { LandingPage } from "@/features/marketing/landing-page";
+import { track } from "@/lib/analytics/track";
+import {
+  needsPathChips,
+  PathChipsOnboarding,
+  rememberWedgePreselect,
+} from "@/features/home/onboarding/path-chips-onboarding";
+import { PaidBetaInterestForm } from "@/features/marketing/paid-beta-form";
 
 function hasPendingWorkspaceInviteHash(): boolean {
   if (typeof window === "undefined") return false;
@@ -91,8 +102,6 @@ function redirectAfterAuthSuccess() {
 
 function SsoButton({ provider }: { provider: "Google" | "Microsoft" }) {
   const { signInWithGoogle, signInWithMicrosoft } = useAuth();
-  const letter = provider === "Google" ? "G" : "M";
-  const bg = provider === "Google" ? "#EA4335" : "#0078D4";
   return (
     <button
       type="button"
@@ -100,12 +109,7 @@ function SsoButton({ provider }: { provider: "Google" | "Microsoft" }) {
       className="w-full h-10 px-3 rounded border flex items-center justify-center gap-2 text-sm font-semibold hover:bg-[#F4F5F7] transition-colors"
       style={{ borderColor: C.border, color: C.navy, background: "#fff" }}
     >
-      <span
-        className="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold text-white"
-        style={{ background: bg }}
-      >
-        {letter}
-      </span>
+      {provider === "Google" ? <GoogleBrandIcon size={18} /> : <MicrosoftBrandIcon size={18} />}
       Continue with {provider}
     </button>
   );
@@ -113,33 +117,36 @@ function SsoButton({ provider }: { provider: "Google" | "Microsoft" }) {
 
 function SigninForm({
   onSwitch,
-  onForgotPassword,
   notice,
 }: {
   onSwitch: () => void;
-  onForgotPassword: () => void;
   notice?: string | null;
 }) {
-  const { signin } = useAuth();
+  const { requestMagicLink } = useAuth();
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [err, setErr] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setErr(null);
-    if (!email || !password) {
-      setErr("Enter your email and password to continue.");
+    if (!email.trim()) {
+      setErr("Enter your work email to continue.");
       return;
     }
-    const ok = await signin(email, password);
-    if (!ok) {
-      setErr(
-        "Invalid email or password. If you signed up with Google or Microsoft, continue with SSO or use Forgot password to add email login.",
-      );
-      return;
+    setSubmitting(true);
+    try {
+      void track("signup_started", { path: "signin_magic_link" });
+      const ok = await requestMagicLink(email, "signin");
+      if (!ok) {
+        setErr("Could not send magic link. Try again or use Google / Microsoft.");
+        return;
+      }
+      setSent(true);
+    } finally {
+      setSubmitting(false);
     }
-    redirectAfterAuthSuccess();
   }
 
   return (
@@ -148,8 +155,19 @@ function SigninForm({
         Welcome back
       </div>
       <div className="text-xs mt-1" style={{ color: C.subtle }}>
-        Sign in to track your evidence and competencies.
+        Sign in with Google, Microsoft, or a magic link to your email.
       </div>
+      {notice ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mt-4 flex items-start gap-2 rounded-md border px-3 py-2 text-xs"
+          style={{ borderColor: "#ABF5D1", background: "#E3FCEF", color: "#006644" }}
+        >
+          <CheckCircle size={14} className="mt-0.5 shrink-0" />
+          <span>{notice}</span>
+        </div>
+      ) : null}
       <div className="mt-5 space-y-2">
         <SsoButton provider="Google" />
         <SsoButton provider="Microsoft" />
@@ -157,66 +175,63 @@ function SigninForm({
       <div className="flex items-center gap-3 my-5">
         <div className="flex-1 h-px" style={{ background: C.border }} />
         <span className="text-[11px] uppercase tracking-wider" style={{ color: C.subtle }}>
-          or
+          or email magic link
         </span>
         <div className="flex-1 h-px" style={{ background: C.border }} />
       </div>
-      <form onSubmit={submit} className="space-y-4">
-        {notice && (
+      {sent ? (
+        <div className="space-y-3">
           <div
-            role="status"
-            aria-live="polite"
-            className="flex items-start gap-2 rounded-md border px-3 py-2 text-xs"
-            style={{ borderColor: "#ABF5D1", background: "#E3FCEF", color: "#006644" }}
+            className="rounded-md border px-3 py-3 text-sm"
+            style={{ borderColor: "#57D9A3", background: "#E3FCEF", color: "#006644" }}
           >
-            <CheckCircle size={14} className="mt-0.5 shrink-0" />
-            <span>{notice}</span>
+            Link sent to <strong>{email.trim()}</strong>. Open it on this device. If it expired,
+            request a new one below.
           </div>
-        )}
-        {err && (
-          <div
-            role="alert"
-            aria-live="polite"
-            className="flex items-start gap-2 rounded-md border px-3 py-2 text-xs"
-            style={{ borderColor: "#F5BCB1", background: "#FFEBE6", color: "#BF2600" }}
-          >
-            <AlertCircle size={14} className="mt-0.5 shrink-0" />
-            <span>{err}</span>
-          </div>
-        )}
-        <Field label="Email" required>
-          <Input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@company.com"
-            icon={<Mail size={14} />}
-          />
-        </Field>
-        <Field label="Password" required>
-          <PasswordInput
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Your password"
-            autoComplete="current-password"
-            icon={<KeyRound size={14} />}
-          />
-        </Field>
-        <div className="flex justify-end -mt-1">
           <button
             type="button"
-            onClick={onForgotPassword}
             className="text-xs font-semibold"
             style={{ color: C.primary }}
+            onClick={() => {
+              setSent(false);
+              setErr(null);
+            }}
           >
-            Forgot password?
+            Resend or use a different email
           </button>
+          <div className="text-xs" style={{ color: C.subtle }}>
+            Prefer SSO? Use Google or Microsoft above.
+          </div>
         </div>
-        <PrimaryBtn type="submit" className="w-full justify-center mt-2">
-          <LogIn size={14} />
-          Sign in
-        </PrimaryBtn>
-      </form>
+      ) : (
+        <form onSubmit={submit} className="space-y-4">
+          {err ? (
+            <div
+              role="alert"
+              aria-live="polite"
+              className="flex items-start gap-2 rounded-md border px-3 py-2 text-xs"
+              style={{ borderColor: "#F5BCB1", background: "#FFEBE6", color: "#BF2600" }}
+            >
+              <AlertCircle size={14} className="mt-0.5 shrink-0" />
+              <span>{err}</span>
+            </div>
+          ) : null}
+          <Field label="Work email" required>
+            <Input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@company.com"
+              icon={<Mail size={14} />}
+              autoComplete="email"
+            />
+          </Field>
+          <PrimaryBtn type="submit" className="w-full justify-center mt-2" disabled={submitting}>
+            <LogIn size={14} />
+            {submitting ? "Sending..." : "Email me a sign-in link"}
+          </PrimaryBtn>
+        </form>
+      )}
       <div className="text-xs text-center mt-4" style={{ color: C.subtle }}>
         New to Evitrace?{" "}
         <button
@@ -232,259 +247,50 @@ function SigninForm({
   );
 }
 
-function ForgotPasswordForm({
-  onBack,
-  onSent,
-}: {
-  onBack: () => void;
-  onSent: (notice: string) => void;
-}) {
-  const { requestPasswordReset } = useAuth();
+function SignupForm({ onSwitch }: { onSwitch: (notice?: string) => void }) {
+  const { requestMagicLink } = useAuth();
+  const isManagerOnboarding = isManagerOnboardingContext();
+  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [err, setErr] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setErr(null);
-    if (!email.trim()) {
-      setErr("Enter the email address for your account.");
+    if (!fullName.trim() || !email.trim()) {
+      setErr("Enter your name and work email to continue.");
       return;
     }
     setSubmitting(true);
     try {
-      const ok = await requestPasswordReset(email);
-      if (ok) {
-        onSent("If an account exists for that email, we sent a password reset link.");
+      void track("signup_started", { path: "signup_magic_link" });
+      // Stash name for profile seed after magic-link callback
+      try {
+        window.sessionStorage.setItem("evitrace_pending_full_name", fullName.trim());
+      } catch {
+        /* ignore */
       }
-    } catch {
-      setErr("Unable to send a reset email right now. Please try again.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  return (
-    <Card className="p-7">
-      <div className="text-xl font-bold" style={{ color: C.navy }}>
-        Reset your password
-      </div>
-      <div className="text-xs mt-1" style={{ color: C.subtle }}>
-        Enter the email on your Google, Microsoft, or email account. We will send a link to set a
-        password for email sign-in.
-      </div>
-      <form onSubmit={submit} className="space-y-4 mt-5">
-        {err && (
-          <div
-            role="alert"
-            aria-live="polite"
-            className="flex items-start gap-2 rounded-md border px-3 py-2 text-xs"
-            style={{ borderColor: "#F5BCB1", background: "#FFEBE6", color: "#BF2600" }}
-          >
-            <AlertCircle size={14} className="mt-0.5 shrink-0" />
-            <span>{err}</span>
-          </div>
-        )}
-        <Field label="Email" required>
-          <Input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@company.com"
-            icon={<Mail size={14} />}
-          />
-        </Field>
-        <PrimaryBtn type="submit" className="w-full justify-center" disabled={submitting}>
-          <Mail size={14} />
-          {submitting ? "Sending..." : "Send reset link"}
-        </PrimaryBtn>
-      </form>
-      <div className="text-xs text-center mt-4" style={{ color: C.subtle }}>
-        <button type="button" onClick={onBack} className="font-semibold" style={{ color: C.primary }}>
-          Back to sign in
-        </button>
-      </div>
-    </Card>
-  );
-}
-
-function PasswordRecoveryForm() {
-  const { completePasswordRecovery, clearPasswordRecovery, signout } = useAuth();
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [err, setErr] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setErr(null);
-    if (!password || !confirmPassword) {
-      setErr("Enter and confirm your new password.");
-      return;
-    }
-    if (password !== confirmPassword) {
-      setErr("Passwords do not match.");
-      return;
-    }
-    setSubmitting(true);
-    try {
-      const ok = await completePasswordRecovery(password);
-      if (ok) {
-        redirectAfterAuthSuccess();
-      }
-    } catch {
-      setErr("Unable to reset your password right now. Please try again.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  return (
-    <div
-      className="min-h-screen flex items-center justify-center px-4 py-10"
-      style={{ background: C.bg, color: C.navy, fontFamily: "Inter, system-ui, sans-serif" }}
-    >
-      <div className="w-full max-w-md">
-        <div className="flex items-center justify-center gap-2 mb-6">
-          <BrandMark size={36} />
-          <div className="leading-tight">
-            <div className="text-base font-bold tracking-tight" style={{ color: C.navy }}>
-              Evitrace
-            </div>
-            <div className="text-[10px] uppercase tracking-wider" style={{ color: C.subtle }}>
-              Performance Intelligence
-            </div>
-          </div>
-        </div>
-        <Card className="p-7">
-          <div className="text-xl font-bold" style={{ color: C.navy }}>
-            Choose a new password
-          </div>
-          <div className="text-xs mt-1" style={{ color: C.subtle }}>
-            After this, you can sign in with email and password as well as Google or Microsoft.
-          </div>
-          <form onSubmit={submit} className="space-y-4 mt-5">
-            {err && (
-              <div
-                role="alert"
-                aria-live="polite"
-                className="flex items-start gap-2 rounded-md border px-3 py-2 text-xs"
-                style={{ borderColor: "#F5BCB1", background: "#FFEBE6", color: "#BF2600" }}
-              >
-                <AlertCircle size={14} className="mt-0.5 shrink-0" />
-                <span>{err}</span>
-              </div>
-            )}
-            <Field label="New password" required hint="At least 8 characters.">
-              <PasswordInput
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="New password"
-                autoComplete="new-password"
-                icon={<KeyRound size={14} />}
-              />
-            </Field>
-            <Field label="Confirm password" required>
-              <PasswordInput
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Confirm password"
-                autoComplete="new-password"
-                icon={<KeyRound size={14} />}
-              />
-            </Field>
-            <PrimaryBtn type="submit" className="w-full justify-center" disabled={submitting}>
-              {submitting ? "Saving..." : "Save password"}
-            </PrimaryBtn>
-          </form>
-          <div className="text-xs text-center mt-4" style={{ color: C.subtle }}>
-            <button
-              type="button"
-              onClick={() => {
-                clearPasswordRecovery();
-                void signout();
-              }}
-              className="font-semibold"
-              style={{ color: C.primary }}
-            >
-              Cancel and sign out
-            </button>
-          </div>
-        </Card>
-      </div>
-    </div>
-  );
-}
-
-function SignupForm({ onSwitch }: { onSwitch: (notice?: string) => void }) {
-  const { signup } = useAuth();
-  const isManagerOnboarding = isManagerOnboardingContext();
-  const [f, setF] = useState<AuthUser & { password: string }>({
-    fullName: "",
-    email: "",
-    password: "",
-    currentLevel: "",
-    targetLevel: "",
-    team: "",
-    manager: "",
-    managerEmail: "",
-    skipLevel: "",
-  });
-  const [err, setErr] = useState<string | null>(null);
-  const upd = <K extends keyof AuthUser>(k: K, v: AuthUser[K]) => setF((p) => ({ ...p, [k]: v }));
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setErr(null);
-    const required: (keyof (AuthUser & { password: string }))[] = isManagerOnboarding
-      ? ["fullName", "email", "password", "currentLevel"]
-      : ["fullName", "email", "password", "currentLevel", "targetLevel", "team"];
-    for (const k of required) {
-      if (!String(f[k]).trim()) {
-        setErr("Please complete all required fields marked with *.");
+      const ok = await requestMagicLink(email, "signup");
+      if (!ok) {
+        setErr("Could not send magic link. Try Google / Microsoft, or resend.");
         return;
       }
-    }
-    try {
-      const unifiedCurrentLevel = f.currentLevel.trim();
-      const ok = await signup({
-        ...f,
-        currentLevel: unifiedCurrentLevel,
-        jobTitle: unifiedCurrentLevel,
-      });
-      if (ok) {
-        if (isManagerOnboarding) {
-          redirectAfterAuthSuccess();
-          return;
-        }
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-        if (session?.access_token) {
-          redirectAfterAuthSuccess();
-          return;
-        }
-        onSwitch("Account created. Please verify your email, then sign in.");
-      }
-    } catch {
-      setErr("Something went wrong while creating your account. Please try again.");
+      setSent(true);
+    } finally {
+      setSubmitting(false);
     }
   }
 
   return (
     <Card className="p-7 sm:p-8">
       <div className="text-xl font-bold" style={{ color: C.navy }}>
-        {isManagerOnboarding ? "Complete Your Manager Profile" : "Create your account"}
+        {isManagerOnboarding ? "Join as manager" : "Create your account"}
       </div>
       <div className="text-xs mt-1" style={{ color: C.subtle }}>
-        {isManagerOnboarding ? (
-          "Set your professional title to connect with your engineer's workspace metrics."
-        ) : (
-          <>
-            Fields marked <span style={{ color: "#DE350B" }}>*</span> are required. You can complete
-            optional fields later in Settings.
-          </>
-        )}
+        Continue with Google or Microsoft, or get a magic link. No password to remember. We verify
+        your email so paid-beta and invites stay real.
       </div>
       <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2">
         <SsoButton provider="Google" />
@@ -493,135 +299,70 @@ function SignupForm({ onSwitch }: { onSwitch: (notice?: string) => void }) {
       <div className="flex items-center gap-3 my-5">
         <div className="flex-1 h-px" style={{ background: C.border }} />
         <span className="text-[11px] uppercase tracking-wider" style={{ color: C.subtle }}>
-          or sign up with email
+          or email magic link
         </span>
         <div className="flex-1 h-px" style={{ background: C.border }} />
       </div>
-      <form onSubmit={submit} className="space-y-6">
-        {err && (
+      {sent ? (
+        <div className="space-y-3">
           <div
-            role="alert"
-            aria-live="polite"
-            className="flex items-start gap-2 rounded-md border px-3 py-2 text-xs"
-            style={{ borderColor: "#F5BCB1", background: "#FFEBE6", color: "#BF2600" }}
+            className="rounded-md border px-3 py-3 text-sm"
+            style={{ borderColor: "#57D9A3", background: "#E3FCEF", color: "#006644" }}
           >
-            <AlertCircle size={14} className="mt-0.5 shrink-0" />
-            <span>{err}</span>
+            Check <strong>{email.trim()}</strong> for your link. After you open it, we&apos;ll ask
+            which level path you&apos;re on.
           </div>
-        )}
-        <section>
-          <div
-            className="text-[11px] font-bold uppercase tracking-wider mb-3"
-            style={{ color: C.subtle }}
+          <button
+            type="button"
+            className="text-xs font-semibold"
+            style={{ color: C.primary }}
+            onClick={() => {
+              setSent(false);
+              setErr(null);
+            }}
           >
-            Account
+            Resend or use a different email
+          </button>
+          <div className="text-xs" style={{ color: C.subtle }}>
+            Link expired or filtered? Resend, or use Google / Microsoft instead.
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Field label="Full name" required>
-              <Input
-                value={f.fullName}
-                onChange={(e) => upd("fullName", e.target.value)}
-                placeholder="Jordan Mills"
-                icon={<User size={14} />}
-              />
-            </Field>
-            <Field label="Work email" required>
-              <Input
-                type="email"
-                value={f.email}
-                onChange={(e) => upd("email", e.target.value)}
-                placeholder="you@company.com"
-                icon={<Mail size={14} />}
-              />
-            </Field>
-            <div className="sm:col-span-2">
-              <Field label="Password" required hint="At least 8 characters.">
-                <PasswordInput
-                  value={f.password}
-                  onChange={(e) => upd("password", e.target.value)}
-                  placeholder="Create a password"
-                  autoComplete="new-password"
-                  icon={<KeyRound size={14} />}
-                />
-              </Field>
-            </div>
-          </div>
-        </section>
-
-        {isManagerOnboarding ? (
-          <section>
+        </div>
+      ) : (
+        <form onSubmit={submit} className="space-y-4">
+          {err ? (
             <div
-              className="text-[11px] font-bold uppercase tracking-wider mb-3"
-              style={{ color: C.subtle }}
+              role="alert"
+              aria-live="polite"
+              className="flex items-start gap-2 rounded-md border px-3 py-2 text-xs"
+              style={{ borderColor: "#F5BCB1", background: "#FFEBE6", color: "#BF2600" }}
             >
-              Manager Profile
+              <AlertCircle size={14} className="mt-0.5 shrink-0" />
+              <span>{err}</span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Field
-                label="Corporate title"
-                required
-                hint='For example: "Engineering Manager", "Director of Engineering", or "VP of Engineering".'
-              >
-                <Input
-                  value={f.currentLevel}
-                  onChange={(e) => upd("currentLevel", e.target.value)}
-                  placeholder="Engineering Manager"
-                />
-              </Field>
-              <Field label="Management track level" optional>
-                <Input
-                  value={f.targetLevel}
-                  onChange={(e) => upd("targetLevel", e.target.value)}
-                  placeholder="M2 (optional)"
-                />
-              </Field>
-            </div>
-          </section>
-        ) : (
-          <section>
-            <div
-              className="text-[11px] font-bold uppercase tracking-wider mb-3"
-              style={{ color: C.subtle }}
-            >
-              Role & Levels
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Field
-                label="Current Job Title / Level"
-                required
-                hint="Your current role or title in your organization."
-              >
-                <Input
-                  value={f.currentLevel}
-                  onChange={(e) => upd("currentLevel", e.target.value)}
-                  placeholder="Associate Software Engineer"
-                />
-              </Field>
-              <Field label="Target level" required hint="The next level you're aiming for.">
-                <Input
-                  value={f.targetLevel}
-                  onChange={(e) => upd("targetLevel", e.target.value)}
-                  placeholder="Staff Engineer"
-                />
-              </Field>
-              <div className="sm:col-span-2">
-                <Field label="Business unit / Team" required>
-                  <Input
-                    value={f.team}
-                    onChange={(e) => upd("team", e.target.value)}
-                    placeholder="Payments Platform"
-                    icon={<Building2 size={14} />}
-                  />
-                </Field>
-              </div>
-            </div>
-          </section>
-        )}
-
-        <PrimaryBtn type="submit" className="w-full justify-center">
-          {isManagerOnboarding ? "Complete Setup & Launch Workspace" : "Create account"}
-        </PrimaryBtn>
-      </form>
+          ) : null}
+          <Field label="Full name" required>
+            <Input
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder="Jordan Mills"
+              icon={<User size={14} />}
+            />
+          </Field>
+          <Field label="Work email" required>
+            <Input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@company.com"
+              icon={<Mail size={14} />}
+              autoComplete="email"
+            />
+          </Field>
+          <PrimaryBtn type="submit" className="w-full justify-center" disabled={submitting}>
+            {submitting ? "Sending..." : "Email me a magic link"}
+          </PrimaryBtn>
+        </form>
+      )}
       <div className="text-xs text-center mt-5" style={{ color: C.subtle }}>
         Already have an account?{" "}
         <button
@@ -816,7 +557,7 @@ function ProfileOnboardingForm({
 
 function AuthScreens() {
   const [showLanding, setShowLanding] = useState(() => !shouldOpenSignInDirectly());
-  const [mode, setMode] = useState<"signin" | "signup" | "forgot">(() =>
+  const [mode, setMode] = useState<"signin" | "signup">(() =>
     hasPendingWorkspaceInviteHash() ? "signup" : "signin",
   );
   const [signinNotice, setSigninNotice] = useState<string | null>(null);
@@ -829,8 +570,20 @@ function AuthScreens() {
           setShowLanding(false);
         }}
         onGetStarted={() => {
+          rememberWedgePreselect();
+          void track("primary_cta_clicked", { cta_id: "start_tracing_free" });
           setMode("signup");
           setShowLanding(false);
+        }}
+        onRequestPaidBeta={() => {
+          try {
+            window.sessionStorage.setItem("evitrace_open_paid_beta", "1");
+          } catch {
+            /* ignore */
+          }
+          setMode("signin");
+          setShowLanding(false);
+          setSigninNotice("Sign in with a verified email to request paid beta ($12/mo provisional).");
         }}
       />
     );
@@ -841,7 +594,7 @@ function AuthScreens() {
       className="min-h-screen flex items-center justify-center px-4 py-10"
       style={{ background: C.bg, color: C.navy, fontFamily: "Inter, system-ui, sans-serif" }}
     >
-      <div className={`w-full ${mode === "signup" ? "max-w-2xl" : "max-w-md"}`}>
+      <div className={`w-full ${mode === "signup" ? "max-w-lg" : "max-w-md"}`}>
         <div className="flex items-center justify-center gap-2 mb-6">
           <BrandMark size={36} />
           <div className="leading-tight">
@@ -849,28 +602,16 @@ function AuthScreens() {
               Evitrace
             </div>
             <div className="text-[10px] uppercase tracking-wider" style={{ color: C.subtle }}>
-              Performance Intelligence
+              Save · Match · Confirm
             </div>
           </div>
         </div>
         {mode === "signin" ? (
           <SigninForm
             notice={signinNotice}
-            onForgotPassword={() => {
-              setSigninNotice(null);
-              setMode("forgot");
-            }}
             onSwitch={() => {
               setSigninNotice(null);
               setMode("signup");
-            }}
-          />
-        ) : mode === "forgot" ? (
-          <ForgotPasswordForm
-            onBack={() => setMode("signin")}
-            onSent={(notice) => {
-              setSigninNotice(notice);
-              setMode("signin");
             }}
           />
         ) : (
@@ -886,8 +627,118 @@ function AuthScreens() {
   );
 }
 
+/** Completes an email recovery-link session (legacy password accounts). */
+function PasswordRecoveryForm() {
+  const { completePasswordRecovery, clearPasswordRecovery, signout } = useAuth();
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setErr(null);
+    if (!password || !confirmPassword) {
+      setErr("Enter and confirm your new password.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setErr("Passwords do not match.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const ok = await completePasswordRecovery(password);
+      if (ok) {
+        redirectAfterAuthSuccess();
+      }
+    } catch {
+      setErr("Unable to reset your password right now. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div
+      className="min-h-screen flex items-center justify-center px-4 py-10"
+      style={{ background: C.bg, color: C.navy, fontFamily: "Inter, system-ui, sans-serif" }}
+    >
+      <div className="w-full max-w-md">
+        <div className="flex items-center justify-center gap-2 mb-6">
+          <BrandMark size={36} />
+          <div className="leading-tight">
+            <div className="text-base font-bold tracking-tight" style={{ color: C.navy }}>
+              Evitrace
+            </div>
+            <div className="text-[10px] uppercase tracking-wider" style={{ color: C.subtle }}>
+              Save · Match · Confirm
+            </div>
+          </div>
+        </div>
+        <Card className="p-7">
+          <div className="text-xl font-bold" style={{ color: C.navy }}>
+            Choose a new password
+          </div>
+          <div className="text-xs mt-1" style={{ color: C.subtle }}>
+            After this you can keep using magic link or SSO. Password remains available for this
+            account if you set one.
+          </div>
+          <form onSubmit={submit} className="space-y-4 mt-5">
+            {err && (
+              <div
+                role="alert"
+                aria-live="polite"
+                className="flex items-start gap-2 rounded-md border px-3 py-2 text-xs"
+                style={{ borderColor: "#F5BCB1", background: "#FFEBE6", color: "#BF2600" }}
+              >
+                <AlertCircle size={14} className="mt-0.5 shrink-0" />
+                <span>{err}</span>
+              </div>
+            )}
+            <Field label="New password" required hint="At least 8 characters.">
+              <PasswordInput
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="New password"
+                autoComplete="new-password"
+                icon={<KeyRound size={14} />}
+              />
+            </Field>
+            <Field label="Confirm password" required>
+              <PasswordInput
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Confirm password"
+                autoComplete="new-password"
+                icon={<KeyRound size={14} />}
+              />
+            </Field>
+            <PrimaryBtn type="submit" className="w-full justify-center" disabled={submitting}>
+              {submitting ? "Saving..." : "Save password"}
+            </PrimaryBtn>
+          </form>
+          <div className="text-xs text-center mt-4" style={{ color: C.subtle }}>
+            <button
+              type="button"
+              onClick={() => {
+                clearPasswordRecovery();
+                void signout();
+              }}
+              className="font-semibold"
+              style={{ color: C.primary }}
+            >
+              Cancel and sign out
+            </button>
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
 function AppGate({ EvitraceApp }: { EvitraceApp: React.ComponentType }) {
-  const { user, loading, passwordRecoveryPending } = useAuth();
+  const { user, userId, loading, passwordRecoveryPending } = useAuth();
   const managerOnboarding = isManagerOnboardingContext();
   const profileComplete = user ? isProfileComplete(user, { managerOnboarding }) : false;
   const isProtectedDeepLink =
@@ -929,6 +780,18 @@ function AppGate({ EvitraceApp }: { EvitraceApp: React.ComponentType }) {
     if (isProtectedDeepLink) return null;
     return <AuthScreens />;
   }
+  // Path chips first (sets role_intent + level hints) — avoids free-text level wall (D8/D17).
+  if (userId && needsPathChips(user)) {
+    return (
+      <PathChipsOnboarding
+        userId={userId}
+        managerOnboarding={managerOnboarding}
+        onComplete={() => {
+          window.location.href = "/";
+        }}
+      />
+    );
+  }
   if (!profileComplete) {
     return (
       <ProfileOnboardingForm
@@ -939,7 +802,42 @@ function AppGate({ EvitraceApp }: { EvitraceApp: React.ComponentType }) {
       />
     );
   }
-  return <EvitraceApp />;
+  return (
+    <>
+      <EvitraceApp />
+      <PaidBetaGate />
+    </>
+  );
+}
+
+function PaidBetaGate() {
+  const { user } = useAuth();
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    try {
+      if (window.sessionStorage.getItem("evitrace_open_paid_beta") === "1") {
+        window.sessionStorage.removeItem("evitrace_open_paid_beta");
+        setOpen(true);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [user]);
+
+  if (!open) return null;
+  return (
+    <div
+      className="fixed inset-0 z-[80] flex items-center justify-center p-4"
+      style={{ background: "rgba(9, 30, 66, 0.54)" }}
+    >
+      <PaidBetaInterestForm
+        onClose={() => setOpen(false)}
+        onNeedSignIn={() => setOpen(false)}
+      />
+    </div>
+  );
 }
 
 export function HomeAuthApp({ EvitraceApp }: { EvitraceApp: React.ComponentType }) {

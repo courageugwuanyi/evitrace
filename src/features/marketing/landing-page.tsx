@@ -1,42 +1,41 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
-  BookOpen,
   Check,
+  ClipboardList,
   Clock,
-  FileDown,
   FileText,
-  Github,
-  GitPullRequest,
-  Layers,
-  Map,
+  Lock,
   Menu,
-  MessageSquare,
-  Quote,
-  Sparkles,
-  Target,
-  TrendingUp,
   Users,
   X,
-  Zap,
 } from "lucide-react";
 import {
-  glass,
   LandingDashboardPreview,
   LandingInboxPreview,
   LandingLadderPreview,
   LandingReportPreview,
 } from "@/features/marketing/landing-app-preview";
+import {
+  GoogleBrandIcon,
+  MicrosoftBrandIcon,
+  ToolBrandMark,
+  type ToolBrandName,
+} from "@/features/marketing/brand-tool-icons";
 import { BrandMark, C } from "@/features/home/shared/ui-kit";
 
 type LandingPageProps = {
   onLogin?: () => void;
   onGetStarted?: () => void;
+  onRequestPaidBeta?: () => void;
 };
 
+const FONT_BODY = '"IBM Plex Sans", "Segoe UI", sans-serif';
+const FONT_DISPLAY = '"Source Serif 4", "Iowan Old Style", Georgia, serif';
+
 const fadeUp = {
-  hidden: { opacity: 0, y: 28 },
+  hidden: { opacity: 0, y: 16 },
   visible: { opacity: 1, y: 0 },
 };
 
@@ -44,35 +43,29 @@ function MotionSection({
   children,
   className,
   delay = 0,
+  /** Use for above-the-fold content so it is not stuck at opacity 0. */
+  immediate = false,
 }: {
   children: React.ReactNode;
   className?: string;
   delay?: number;
+  immediate?: boolean;
 }) {
   const reduceMotion = useReducedMotion();
+  if (reduceMotion || immediate) {
+    return <div className={className}>{children}</div>;
+  }
   return (
     <motion.div
-      initial={reduceMotion ? false : "hidden"}
-      whileInView={reduceMotion ? undefined : "visible"}
-      viewport={{ once: true, margin: "-80px" }}
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true, margin: "-40px", amount: 0.15 }}
       variants={fadeUp}
-      transition={{ duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.45, delay, ease: [0.22, 1, 0.36, 1] }}
       className={className}
     >
       {children}
     </motion.div>
-  );
-}
-
-function Eyebrow({ children }: { children: React.ReactNode }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-widest ${glass.inset}`}
-      style={{ color: C.primary }}
-    >
-      <Sparkles size={12} />
-      {children}
-    </span>
   );
 }
 
@@ -89,10 +82,13 @@ function PrimaryCta({
     <button
       type="button"
       onClick={onClick}
-      className={`group inline-flex h-12 items-center justify-center gap-2 rounded-lg px-6 text-sm font-semibold text-white shadow-lg transition-all hover:shadow-xl hover:-translate-y-0.5 ${className}`}
-      style={{
-        background: `linear-gradient(135deg, ${C.primary} 0%, ${C.primaryHover} 100%)`,
-        boxShadow: "0 8px 24px rgba(0, 82, 204, 0.28)",
+      className={`group inline-flex h-11 min-h-11 items-center justify-center gap-2 rounded-md px-5 text-sm font-semibold text-white transition-colors ${className}`}
+      style={{ background: C.primary }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.background = C.primaryHover;
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.background = C.primary;
       }}
     >
       {children}
@@ -113,35 +109,68 @@ function SecondaryCta({
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex h-12 items-center justify-center gap-2 rounded-lg px-6 text-sm font-semibold transition-all hover:shadow-md ${glass.card} ${className}`}
-      style={{ color: C.navy }}
+      className={`inline-flex h-11 min-h-11 items-center justify-center gap-2 rounded-md border bg-white px-5 text-sm font-semibold transition-colors hover:bg-[#F4F5F7] ${className}`}
+      style={{ borderColor: C.border, color: C.navy }}
     >
       {children}
     </button>
   );
 }
 
-function IntegrationStrip() {
-  const tools = [
-    { name: "GitHub", icon: Github },
-    { name: "Confluence", icon: BookOpen },
-    { name: "Slack", icon: MessageSquare },
-    { name: "Jira", icon: Layers },
-    { name: "GitLab", icon: GitPullRequest },
+function TrustStrip() {
+  const items: Array<{ mark: React.ReactNode; label: string }> = [
+    {
+      mark: (
+        <span className="inline-flex items-center gap-0.5">
+          <GoogleBrandIcon size={14} />
+          <MicrosoftBrandIcon size={14} />
+        </span>
+      ),
+      label: "Google & Microsoft sign-in",
+    },
+    {
+      mark: <ClipboardList size={16} style={{ color: C.primary }} />,
+      label: "Your company’s skills list",
+    },
+    {
+      mark: <Users size={16} style={{ color: C.primary }} />,
+      label: "Manager review in 1:1s",
+    },
+    {
+      mark: <Lock size={16} style={{ color: C.primary }} />,
+      label: "Workspace-scoped data",
+    },
   ];
+  return (
+    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {items.map((item) => (
+        <li key={item.label} className="flex items-center gap-2.5 text-sm" style={{ color: C.slate }}>
+          <span className="inline-flex shrink-0 items-center justify-center">{item.mark}</span>
+          <span>{item.label}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function IntegrationStrip() {
+  const tools: ToolBrandName[] = ["GitHub", "Confluence", "Slack", "Jira", "GitLab"];
 
   return (
-    <div className={`border-y py-8 ${glass.inset}`} style={{ borderColor: C.border }}>
+    <div className="border-y py-7" style={{ borderColor: C.border, background: "#fff" }}>
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <p className="mb-6 text-center text-xs font-semibold uppercase tracking-widest" style={{ color: C.subtle }}>
-          Connects to the tools you already use
+        <p
+          className="mb-5 text-center text-[11px] font-semibold uppercase tracking-[0.14em]"
+          style={{ color: C.subtle }}
+        >
+          Works with tools your team already uses
         </p>
         <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-4">
-          {tools.map((tool) => (
-            <div key={tool.name} className="flex items-center gap-2 opacity-60 grayscale transition-all hover:opacity-100 hover:grayscale-0">
-              <tool.icon size={20} style={{ color: C.slate }} />
-              <span className="text-sm font-semibold" style={{ color: C.navy }}>
-                {tool.name}
+          {tools.map((name) => (
+            <div key={name} className="flex items-center gap-2.5">
+              <ToolBrandMark name={name} size={20} />
+              <span className="text-sm font-medium" style={{ color: C.navy }}>
+                {name}
               </span>
             </div>
           ))}
@@ -167,69 +196,82 @@ function FeatureRow({
   reverse?: boolean;
 }) {
   return (
-    <div className={`grid items-center gap-12 lg:grid-cols-2 lg:gap-20 ${reverse ? "lg:[&>*:first-child]:order-2" : ""}`}>
+    <div
+      className={`grid items-center gap-10 lg:grid-cols-2 lg:gap-16 ${reverse ? "lg:[&>*:first-child]:order-2" : ""}`}
+    >
       <MotionSection>
-        <p className="text-xs font-bold uppercase tracking-widest" style={{ color: C.primary }}>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: C.primary }}>
           {eyebrow}
         </p>
-        <h3 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl" style={{ color: C.navy }}>
+        <h3
+          className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl"
+          style={{ color: C.navy, fontFamily: FONT_DISPLAY }}
+        >
           {title}
         </h3>
-        <p className="mt-4 text-base leading-relaxed sm:text-lg" style={{ color: C.slate }}>
+        <p className="mt-3 text-base leading-relaxed" style={{ color: C.slate }}>
           {body}
         </p>
-        {bullets && (
-          <ul className="mt-6 space-y-3">
+        {bullets ? (
+          <ul className="mt-5 space-y-2.5">
             {bullets.map((b) => (
-              <li key={b} className="flex items-start gap-3 text-sm" style={{ color: C.slate }}>
-                <span
-                  className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
-                  style={{ background: C.greenSoft, color: C.green }}
-                >
-                  <Check size={12} strokeWidth={3} />
-                </span>
+              <li key={b} className="flex items-start gap-2.5 text-sm" style={{ color: C.slate }}>
+                <Check size={16} className="mt-0.5 shrink-0" style={{ color: C.green }} strokeWidth={2.5} />
                 {b}
               </li>
             ))}
           </ul>
-        )}
+        ) : null}
       </MotionSection>
-      <MotionSection delay={0.1}>{visual}</MotionSection>
+      <MotionSection delay={0.08}>{visual}</MotionSection>
     </div>
   );
 }
 
-export function LandingPage({ onLogin, onGetStarted }: LandingPageProps) {
+export function LandingPage({ onLogin, onGetStarted, onRequestPaidBeta }: LandingPageProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  useEffect(() => {
+    void import("@/lib/analytics/track").then(({ track }) => {
+      void track("landing_view", { path: "/" });
+    });
+  }, []);
+
+  useEffect(() => {
+    const id = "evitrace-landing-fonts";
+    if (document.getElementById(id)) return;
+    const link = document.createElement("link");
+    link.id = id;
+    link.rel = "stylesheet";
+    link.href =
+      "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap";
+    document.head.appendChild(link);
+  }, []);
+
   return (
-    <div
-      className="min-h-screen overflow-x-hidden"
-      style={{ background: C.bg, color: C.navy, fontFamily: "Inter, system-ui, sans-serif" }}
-    >
-      {/* Navbar */}
+    <div className="min-h-screen overflow-x-hidden" style={{ background: "#fff", color: C.navy, fontFamily: FONT_BODY }}>
       <header
-        className="sticky top-0 z-50 border-b backdrop-blur-xl"
-        style={{ borderColor: "rgba(223, 225, 230, 0.8)", background: "rgba(255, 255, 255, 0.85)" }}
+        className="sticky top-0 z-50 border-b bg-white/95 backdrop-blur-sm"
+        style={{ borderColor: C.border }}
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
-            <BrandMark size={36} />
+            <BrandMark size={34} />
             <div className="leading-tight">
-              <div className="text-base font-bold tracking-tight" style={{ color: C.navy }}>
+              <div className="text-[17px] font-bold tracking-tight" style={{ color: C.navy }}>
                 Evitrace
               </div>
-              <div className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: C.subtle }}>
-                Performance Intelligence
+              <div className="text-[10px] font-medium" style={{ color: C.subtle }}>
+                Career evidence for engineering teams
               </div>
             </div>
           </div>
 
           <nav className="hidden items-center gap-8 md:flex">
             {[
-              { href: "#pain", label: "Why Evitrace" },
-              { href: "#features", label: "Features" },
-              { href: "#product", label: "How it works" },
+              { href: "#why", label: "Why Evitrace" },
+              { href: "#product", label: "Product" },
+              { href: "#how", label: "How it works" },
             ].map((link) => (
               <a
                 key={link.href}
@@ -246,20 +288,20 @@ export function LandingPage({ onLogin, onGetStarted }: LandingPageProps) {
             <button
               type="button"
               onClick={onLogin}
-              className="rounded-lg px-4 py-2 text-sm font-semibold transition-colors hover:bg-[#F4F5F7]"
+              className="inline-flex h-11 min-h-11 items-center rounded-md px-4 text-sm font-semibold transition-colors hover:bg-[#F4F5F7]"
               style={{ color: C.slate }}
             >
               Log in
             </button>
             <PrimaryCta onClick={onGetStarted}>
-              Start Tracing Free
+              Start free
               <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
             </PrimaryCta>
           </div>
 
           <button
             type="button"
-            className="rounded-lg p-2 md:hidden"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-md md:hidden"
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
           >
@@ -267,13 +309,13 @@ export function LandingPage({ onLogin, onGetStarted }: LandingPageProps) {
           </button>
         </div>
 
-        {mobileMenuOpen && (
+        {mobileMenuOpen ? (
           <div className="border-t px-4 py-4 md:hidden" style={{ borderColor: C.border, background: C.card }}>
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-3">
               {[
-                { href: "#pain", label: "Why Evitrace" },
-                { href: "#features", label: "Features" },
-                { href: "#product", label: "How it works" },
+                { href: "#why", label: "Why Evitrace" },
+                { href: "#product", label: "Product" },
+                { href: "#how", label: "How it works" },
               ].map((link) => (
                 <a key={link.href} href={link.href} className="text-sm font-medium" style={{ color: C.slate }}>
                   {link.label}
@@ -283,71 +325,49 @@ export function LandingPage({ onLogin, onGetStarted }: LandingPageProps) {
                 Log in
               </button>
               <PrimaryCta onClick={onGetStarted} className="w-full">
-                Start Tracing Free
+                Start free
               </PrimaryCta>
             </div>
           </div>
-        )}
+        ) : null}
       </header>
 
       <main>
-        {/* Hero */}
-        <section className="relative overflow-hidden">
-          <div
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background: `
-                radial-gradient(ellipse 80% 60% at 50% -10%, rgba(0, 82, 204, 0.12) 0%, transparent 60%),
-                radial-gradient(ellipse 50% 40% at 90% 20%, rgba(101, 84, 192, 0.08) 0%, transparent 50%),
-                radial-gradient(ellipse 40% 30% at 10% 60%, rgba(54, 179, 126, 0.06) 0%, transparent 50%)
-              `,
-            }}
-          />
-          <div className="relative mx-auto max-w-7xl px-4 pb-20 pt-16 sm:px-6 sm:pb-28 sm:pt-24">
-            <MotionSection className="mx-auto max-w-4xl text-center">
-              <Eyebrow>Career intelligence for engineers</Eyebrow>
-              <h1
-                className="mt-6 text-4xl font-bold tracking-tight sm:text-5xl lg:text-[3.5rem] lg:leading-[1.08]"
-                style={{ color: C.navy }}
-              >
-                Stop leaving your promotion{" "}
-                <span
-                  style={{
-                    background: `linear-gradient(135deg, ${C.primary} 0%, #6554C0 100%)`,
-                    WebkitBackgroundClip: "text",
-                    WebkitTextFillColor: "transparent",
-                    backgroundClip: "text",
-                  }}
-                >
-                  to chance.
-                </span>
-              </h1>
-              <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed sm:text-xl" style={{ color: C.slate }}>
-                The automated brag document for ambitious software engineers. Map commits, PRs, and glue work
-                to your competency matrix - and build an undeniable case for your next raise.
+        {/* Hero: one composition, product-forward */}
+        <section className="border-b" style={{ borderColor: C.border, background: C.bg }}>
+          <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-14 pt-12 sm:px-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-12 lg:pb-16 lg:pt-16">
+            <MotionSection immediate>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: C.primary }}>
+                For engineers and their managers
               </p>
-              <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <h1
+                className="mt-4 text-[2.15rem] font-semibold leading-[1.12] tracking-tight sm:text-5xl"
+                style={{ color: C.navy, fontFamily: FONT_DISPLAY }}
+              >
+                Save the work you already do. Match it to the skills that get you promoted.
+              </h1>
+              <p className="mt-4 max-w-xl text-base leading-relaxed sm:text-lg" style={{ color: C.slate }}>
+                Evitrace turns day-to-day work into promotion-ready proof, so 1:1s and review season
+                start from evidence, not memory.
+              </p>
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <PrimaryCta onClick={onGetStarted}>
-                  Start Tracing Free
+                  Start free
                   <ArrowRight size={16} />
                 </PrimaryCta>
-                <SecondaryCta onClick={onLogin}>Log in to your workspace</SecondaryCta>
+                <SecondaryCta onClick={onRequestPaidBeta ?? onLogin}>
+                  Request team pilot · $12/user/mo
+                </SecondaryCta>
               </div>
-              <div className="mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm" style={{ color: C.subtle }}>
-                {[
-                  "Free during beta",
-                  "No credit card",
-                  "Setup in 2 minutes",
-                ].map((item) => (
-                  <span key={item} className="flex items-center gap-2">
-                    <Check size={14} style={{ color: C.green }} />
-                    {item}
-                  </span>
-                ))}
+              <p className="mt-3 text-xs" style={{ color: C.subtle }}>
+                Free during beta. No credit card. Google or Microsoft sign-in.
+              </p>
+              <div className="mt-8 border-t pt-6" style={{ borderColor: C.border }}>
+                <TrustStrip />
               </div>
             </MotionSection>
 
-            <MotionSection delay={0.15} className="relative mx-auto mt-16 max-w-6xl">
+            <MotionSection immediate className="min-w-0">
               <LandingDashboardPreview variant="hero" />
             </MotionSection>
           </div>
@@ -355,241 +375,141 @@ export function LandingPage({ onLogin, onGetStarted }: LandingPageProps) {
 
         <IntegrationStrip />
 
-        {/* Stats bar */}
-        <section style={{ background: C.bg }}>
-          <div className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-4 py-12 sm:px-6 md:grid-cols-4">
-            {[
-              { value: "15 min", label: "To export your promotion packet" },
-              { value: "5+", label: "Evidence items in your first quarter" },
-              { value: "3 wks", label: "Typical logging streak" },
-              { value: "2 min", label: "Weekly logging time" },
-            ].map((stat, i) => (
-              <MotionSection key={stat.label} delay={i * 0.05} className="text-center md:text-left">
-                <p className="text-3xl font-bold tracking-tight sm:text-4xl" style={{ color: C.navy }}>
-                  {stat.value}
-                </p>
-                <p className="mt-1 text-sm leading-snug" style={{ color: C.subtle }}>
-                  {stat.label}
-                </p>
-              </MotionSection>
-            ))}
-          </div>
-        </section>
-
-        {/* Pain - Before */}
-        <section id="pain" className="border-y py-20 sm:py-28" style={{ borderColor: C.border, background: C.bg }}>
+        {/* Why */}
+        <section id="why" className="py-16 sm:py-20" style={{ background: "#fff" }}>
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <div className="grid gap-12 lg:grid-cols-[minmax(0,340px)_1fr] lg:gap-16 lg:items-start">
-              <MotionSection className="lg:sticky lg:top-24">
-                <p
-                  className="text-[11px] font-bold uppercase tracking-widest"
-                  style={{ color: C.red }}
-                >
-                  Why developers hate performance review season
+            <div className="grid gap-12 lg:grid-cols-[minmax(0,340px)_1fr] lg:gap-16">
+              <MotionSection>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: C.primary }}>
+                  The problem
                 </p>
                 <h2
-                  className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl"
-                  style={{ color: C.navy }}
+                  className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl"
+                  style={{ color: C.navy, fontFamily: FONT_DISPLAY }}
                 >
-                  Still dreading the mid-year self-review?
+                  Good work gets lost before review season.
                 </h2>
                 <p className="mt-4 text-base leading-relaxed" style={{ color: C.slate }}>
-                  You ship constantly. When review season hits, the evidence is scattered - and the
-                  narrative is gone.
+                  Wins live in tickets, pull requests, docs, and chats. By the time reviews open, the
+                  story is hard to rebuild, and managers lack clear examples to support promotions.
                 </p>
-                <div
-                  className={`mt-8 hidden lg:block rounded-xl px-5 py-4 ${glass.card}`}
-                  style={{
-                    background:
-                      "linear-gradient(135deg, rgba(255,235,230,0.5) 0%, rgba(255,255,255,0.8) 100%)",
-                  }}
-                >
-                  <p className="text-sm leading-relaxed" style={{ color: C.navy }}>
-                    &ldquo;Good work speaks for itself&rdquo; is a myth.{" "}
-                    <span className="font-semibold">Visibility matters as much as code quality.</span>
-                  </p>
-                </div>
               </MotionSection>
 
-              <div className="space-y-4">
+              <div className="space-y-0 divide-y" style={{ borderColor: C.border }}>
                 {[
                   {
-                    num: "01",
-                    title: "Blank Page Syndrome",
-                    body: "You can't remember what you built 6 months ago. Hours lost digging through Jira tickets and GitHub PRs just to justify your existence.",
+                    title: "You forget what you did",
+                    body: "Months later, wins are hard to recall. Hours go into digging through tools just to explain the year.",
                     icon: FileText,
-                    accent: "#FF5630",
                   },
                   {
-                    num: "02",
-                    title: "The Glue Work Trap",
-                    body: "Mentoring, fixing flaky tests, unblocking peers - none of it counts as a \"feature launch,\" so management never sees it.",
+                    title: "Helpful work stays invisible",
+                    body: "Mentoring, incidents, and unblocking teammates rarely look like a big launch, so they get missed.",
                     icon: Users,
-                    accent: C.red,
                   },
                   {
-                    num: "03",
-                    title: "Recency Bias",
-                    body: "Your manager only remembers the last 3 weeks. Ship nothing big before calibration, and Q1's work vanishes.",
+                    title: "Managers remember recent work",
+                    body: "Without a running record, earlier impact fades before review meetings.",
                     icon: Clock,
-                    accent: "#FF8B00",
                   },
-                ].map((pain, i) => (
-                  <MotionSection key={pain.title} delay={i * 0.06}>
-                    <div
-                      className={`group flex gap-5 p-5 sm:p-6 ${glass.cardHover}`}
-                      style={{ background: "rgba(255,255,255,0.85)" }}
-                    >
-                      <div className="flex shrink-0 flex-col items-center gap-3">
-                        <span
-                          className="text-[10px] font-bold tabular-nums tracking-widest"
-                          style={{ color: C.subtle }}
-                        >
-                          {pain.num}
-                        </span>
-                        <div
-                          className="flex h-11 w-11 items-center justify-center rounded-xl transition-transform group-hover:scale-105"
-                          style={{
-                            background: `${pain.accent}14`,
-                            color: pain.accent,
-                            boxShadow: `inset 0 0 0 1px ${pain.accent}22`,
-                          }}
-                        >
-                          <pain.icon size={20} strokeWidth={2} />
-                        </div>
-                      </div>
-                      <div className="min-w-0 flex-1 pt-0.5">
-                        <h3 className="text-base font-bold sm:text-lg" style={{ color: C.navy }}>
-                          {pain.title}
-                        </h3>
-                        <p className="mt-2 text-sm leading-relaxed" style={{ color: C.slate }}>
-                          {pain.body}
-                        </p>
-                      </div>
+                ].map((item, i) => (
+                  <MotionSection key={item.title} delay={i * 0.05} className="flex gap-4 py-5 first:pt-0 last:pb-0">
+                    <item.icon size={20} className="mt-0.5 shrink-0" style={{ color: C.primary }} />
+                    <div>
+                      <h3 className="text-base font-semibold" style={{ color: C.navy }}>
+                        {item.title}
+                      </h3>
+                      <p className="mt-1.5 text-sm leading-relaxed" style={{ color: C.slate }}>
+                        {item.body}
+                      </p>
                     </div>
                   </MotionSection>
                 ))}
-
-                <MotionSection delay={0.2} className="lg:hidden">
-                  <div
-                    className={`rounded-xl px-5 py-4 ${glass.card}`}
-                    style={{
-                      background:
-                        "linear-gradient(135deg, rgba(255,235,230,0.5) 0%, rgba(255,255,255,0.8) 100%)",
-                    }}
-                  >
-                    <p className="text-sm leading-relaxed" style={{ color: C.navy }}>
-                      &ldquo;Good work speaks for itself&rdquo; is a myth.{" "}
-                      <span className="font-semibold">Visibility matters as much as code quality.</span>
-                    </p>
-                  </div>
-                </MotionSection>
               </div>
             </div>
           </div>
         </section>
 
-        {/* After - Outcomes */}
-        <section id="after" className="py-20 sm:py-28" style={{ background: C.bg }}>
+        {/* What changes: dense list, not card grid */}
+        <section className="border-y py-16 sm:py-20" style={{ borderColor: C.border, background: C.bg }}>
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <MotionSection className="mx-auto mb-16 max-w-3xl text-center">
-              <p className="text-xs font-bold uppercase tracking-widest" style={{ color: C.green }}>
+            <MotionSection className="max-w-2xl">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: C.primary }}>
                 What changes
               </p>
-              <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl" style={{ color: C.navy }}>
-                Walk into calibration with proof - not promises.
+              <h2
+                className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl"
+                style={{ color: C.navy, fontFamily: FONT_DISPLAY }}
+              >
+                Walk into review with proof, not memory.
               </h2>
-              <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed sm:text-lg" style={{ color: C.slate }}>
-                Evitrace keeps your impact documented, mapped to your ladder, and manager-ready - so review
-                season is never a scramble to remember what you shipped.
-              </p>
             </MotionSection>
 
-            <div className="grid gap-6 lg:grid-cols-3">
+            <div className="mt-10 grid gap-8 border-t pt-10 md:grid-cols-3" style={{ borderColor: C.border }}>
               {[
                 {
-                  icon: Clock,
-                  title: "Export in minutes, not weekends",
-                  body: "Your promotion packet builds itself throughout the quarter. When review opens, export a polished dossier in fifteen minutes - not a panic-filled writing sprint.",
-                  gradient: `linear-gradient(135deg, ${C.greenSoft} 0%, #fff 100%)`,
+                  title: "Export in minutes",
+                  body: "Your promotion packet builds during the quarter. When review opens, export a clear report instead of rewriting your year.",
                 },
                 {
-                  icon: Target,
-                  title: "Know your gaps before calibration",
-                  body: "See exactly where you stand on your competency ladder - strengths, gaps, and the verified evidence behind each score.",
-                  gradient: `linear-gradient(135deg, ${C.primarySoft} 0%, #fff 100%)`,
+                  title: "See gaps early",
+                  body: "See where you stand on the skills for your next job level, with the proof behind each area.",
                 },
                 {
-                  icon: TrendingUp,
-                  title: "Give your manager ammunition",
-                  body: "Hand them verified data they can cite in calibration - not vague self-assessments competing for airtime in a crowded room.",
-                  gradient: "linear-gradient(135deg, #E6FCFF 0%, #fff 100%)",
+                  title: "Give managers clear examples",
+                  body: "Share verified examples they can cite in review meetings, not vague self-assessments.",
                 },
               ].map((item, i) => (
-                <MotionSection key={item.title} delay={i * 0.08}>
-                  <div
-                    className={`h-full p-8 ${glass.cardHover}`}
-                    style={{ background: item.gradient }}
-                  >
-                    <div
-                      className="mb-5 inline-flex h-12 w-12 items-center justify-center rounded-xl"
-                      style={{ background: C.card, color: C.primary, boxShadow: "0 4px 12px rgba(9,30,66,0.08)" }}
-                    >
-                      <item.icon size={22} />
-                    </div>
-                    <h3 className="text-xl font-bold" style={{ color: C.navy }}>
-                      {item.title}
-                    </h3>
-                    <p className="mt-3 text-sm leading-relaxed sm:text-base" style={{ color: C.slate }}>
-                      {item.body}
-                    </p>
+                <MotionSection key={item.title} delay={i * 0.05}>
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: C.subtle }}>
+                    0{i + 1}
                   </div>
+                  <h3 className="mt-2 text-lg font-semibold" style={{ color: C.navy }}>
+                    {item.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed" style={{ color: C.slate }}>
+                    {item.body}
+                  </p>
                 </MotionSection>
               ))}
             </div>
-
-            <MotionSection delay={0.15} className="mt-16 text-center">
-              <p className="mx-auto max-w-2xl text-xl font-semibold sm:text-2xl" style={{ color: C.navy }}>
-                Treat your career with the same rigor you bring to production systems.
-              </p>
-            </MotionSection>
           </div>
         </section>
 
-        {/* Feature rows - Glean / Atlassian style */}
-        <section id="features" className={`border-y py-20 sm:py-28 ${glass.inset}`} style={{ borderColor: C.border }}>
-          <div className="mx-auto max-w-7xl space-y-24 px-4 sm:px-6 sm:space-y-32">
+        {/* Product */}
+        <section id="product" className="py-16 sm:py-24" style={{ background: "#fff" }}>
+          <div className="mx-auto max-w-7xl space-y-20 px-4 sm:px-6 sm:space-y-28">
             <FeatureRow
-              eyebrow="Continuous evidence"
-              title="Capture every win before you forget it."
-              body="Evitrace surfaces commits, RFCs, incidents, and mentoring moments - then maps them to your competency matrix automatically."
+              eyebrow="Capture"
+              title="Save wins before you forget them."
+              body="Evitrace helps you notice commits, design docs, incidents, and mentoring moments, then links them to the skills that matter for your next job level."
               bullets={[
-                "Never forget what you shipped this year.",
-                'Turn invisible "glue work" into measurable impact.',
-                "Weekly pings take under 2 minutes.",
+                "Keep a running record of what you shipped.",
+                "Make quiet helpful work visible.",
+                "Weekly check-ins take under 2 minutes.",
               ]}
               visual={<LandingInboxPreview />}
             />
             <FeatureRow
-              eyebrow="Career ladder mapping"
-              title="See exactly what stands between you and the next level."
-              body="Import your company's competency matrix or use our tech-tier templates. Know your gaps before calibration - not during it."
+              eyebrow="Match"
+              title="Tie daily work to promotion skills."
+              body="Import your company’s skills list or start from a clear template. Know gaps before review day, not during it."
               bullets={[
-                "Map daily tasks to your exact career ladder.",
-                "Track evidence streaks and focus areas on your dashboard.",
-                "Focus on the competencies that actually matter.",
+                "Match work to the skills your company uses for promotions.",
+                "Track focus areas on your dashboard.",
+                "Replace the starter list with your company framework anytime.",
               ]}
               visual={<LandingLadderPreview />}
               reverse
             />
             <FeatureRow
-              eyebrow="Manager-ready exports"
-              title="Walk into calibration with a dossier, not a panic."
-              body="Generate beautifully formatted promotion packets with executive summaries, competency gains, and verified evidence - in one click."
+              eyebrow="Share"
+              title="Hand managers a clear report."
+              body="Export a clean packet with a short summary, skill gains, and verified proof, ready for 1:1s and promotion reviews."
               bullets={[
-                "Auto-generated executive summary.",
-                "PDF mapped to promotion criteria.",
-                "15-minute export, not 15-hour scramble.",
+                "Short summary for busy managers.",
+                "PDF tied to promotion criteria.",
+                "Useful for both engineers and the people who review them.",
               ]}
               visual={<LandingReportPreview />}
             />
@@ -597,207 +517,139 @@ export function LandingPage({ onLogin, onGetStarted }: LandingPageProps) {
         </section>
 
         {/* How it works */}
-        <section id="product" className="py-20 sm:py-28" style={{ background: C.bg }}>
+        <section id="how" className="border-y py-16 sm:py-20" style={{ borderColor: C.border, background: C.bg }}>
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <MotionSection className="mx-auto mb-16 max-w-3xl text-center">
-              <Eyebrow>How it works</Eyebrow>
-              <h2 className="mt-5 text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl" style={{ color: C.navy }}>
-                Meet Evitrace.
-              </h2>
-              <p className="mt-4 text-lg" style={{ color: C.slate }}>
-                The continuous evidence tracker built for engineers, not HR.
+            <MotionSection className="max-w-2xl">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: C.primary }}>
+                How it works
               </p>
+              <h2
+                className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl"
+                style={{ color: C.navy, fontFamily: FONT_DISPLAY }}
+              >
+                Three steps. No spreadsheet rebuild.
+              </h2>
             </MotionSection>
 
-            <div className="relative grid gap-8 md:grid-cols-3">
-              <div
-                className="pointer-events-none absolute top-12 hidden h-0.5 md:block"
-                style={{
-                  left: "16.67%",
-                  right: "16.67%",
-                  background: `linear-gradient(90deg, ${C.primary}, ${C.primaryHover})`,
-                  opacity: 0.2,
-                }}
-              />
+            <ol className="mt-10 space-y-0 divide-y border-t" style={{ borderColor: C.border }}>
               {[
-                { step: "01", icon: Map, title: "Map Your Ladder", body: "Import your company's competency matrix or use our standard tech-tier templates." },
-                { step: "02", icon: Zap, title: "Log Weekly", body: "Reply to our frictionless weekly ping. Track commits, design docs, and peer feedback in under 2 minutes." },
-                { step: "03", icon: FileDown, title: "Export Your Proof", body: "Generate a beautifully formatted, manager-ready PDF mapped perfectly to promotion criteria." },
+                {
+                  title: "Pick your skills list",
+                  body: "Import your company’s list, or start from a starter set for your next job level.",
+                },
+                {
+                  title: "Save wins each week",
+                  body: "Reply to a short reminder. Log commits, design docs, and peer feedback in under 2 minutes.",
+                },
+                {
+                  title: "Review with your manager",
+                  body: "In regular check-ins, confirm whether each piece of proof fits the skill you tagged. Then export when review season opens.",
+                },
               ].map((item, i) => (
-                <MotionSection key={item.title} delay={i * 0.1}>
-                  <div className={`relative h-full p-8 text-center ${glass.cardHover}`}>
-                    <div
-                      className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl text-lg font-bold text-white"
-                      style={{ background: `linear-gradient(135deg, ${C.primary}, #6554C0)` }}
-                    >
-                      {item.step}
-                    </div>
-                    <div
-                      className="mx-auto mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl"
-                      style={{ background: C.primarySoft, color: C.primary }}
-                    >
-                      <item.icon size={20} />
-                    </div>
-                    <h3 className="text-lg font-bold" style={{ color: C.navy }}>
+                <MotionSection key={item.title} delay={i * 0.05} className="grid gap-2 py-6 sm:grid-cols-[88px_1fr] sm:gap-8">
+                  <div className="text-sm font-semibold" style={{ color: C.primary }}>
+                    Step {i + 1}
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold" style={{ color: C.navy }}>
                       {item.title}
                     </h3>
-                    <p className="mt-2 text-sm leading-relaxed" style={{ color: C.slate }}>
+                    <p className="mt-1.5 max-w-2xl text-sm leading-relaxed" style={{ color: C.slate }}>
                       {item.body}
                     </p>
                   </div>
                 </MotionSection>
               ))}
-            </div>
+            </ol>
           </div>
         </section>
 
-        {/* Testimonials */}
-        <section id="testimonials" className={`border-y py-20 sm:py-28 ${glass.inset}`} style={{ borderColor: C.border }}>
-          <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <MotionSection className="mx-auto mb-16 max-w-3xl text-center">
-              <p className="text-xs font-bold uppercase tracking-widest" style={{ color: C.primary }}>
-                What engineers say
-              </p>
-              <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl" style={{ color: C.navy }}>
-                Built for people who ship, not people who self-promote.
-              </h2>
-            </MotionSection>
-
-            <div className="grid gap-6 md:grid-cols-3">
-              {[
-                {
-                  quote: "I used to spend an entire weekend reconstructing my year from GitHub. Now I export in 15 minutes.",
-                  name: "Senior Engineer",
-                  company: "Series B fintech",
-                },
-                {
-                  quote: "My manager finally had the data to advocate for me in calibration. The competency mapping made the case undeniable.",
-                  name: "Staff-track IC",
-                  company: "Enterprise SaaS",
-                },
-                {
-                  quote: "Glue work finally shows up. Mentoring, incident response, code reviews - all mapped to our ladder.",
-                  name: "Engineering Lead",
-                  company: "Growth-stage startup",
-                },
-              ].map((t, i) => (
-                <MotionSection key={t.name} delay={i * 0.08}>
-                  <div className={`flex h-full flex-col p-7 ${glass.card}`}>
-                    <Quote size={20} style={{ color: C.primary }} className="mb-4 opacity-40" />
-                    <p className="flex-1 text-sm leading-relaxed sm:text-base" style={{ color: C.slate }}>
-                      &ldquo;{t.quote}&rdquo;
-                    </p>
-                    <div className="mt-6 flex items-center gap-3 border-t pt-5" style={{ borderColor: C.border }}>
-                      <div
-                        className="flex h-10 w-10 items-center justify-center rounded-full text-xs font-bold text-white"
-                        style={{ background: `linear-gradient(135deg, ${C.primary}, #6554C0)` }}
-                      >
-                        {t.name.charAt(0)}
-                      </div>
-                      <div>
-                        <p className="text-sm font-semibold" style={{ color: C.navy }}>
-                          {t.name}
-                        </p>
-                        <p className="text-xs" style={{ color: C.subtle }}>
-                          {t.company}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </MotionSection>
-              ))}
-            </div>
-
-            <MotionSection delay={0.15} className="mx-auto mt-16 max-w-3xl">
-              <div
-                className={`p-8 sm:p-10 ${glass.card}`}
-                style={{
-                  background: "linear-gradient(135deg, rgba(222,235,255,0.9) 0%, rgba(255,255,255,0.75) 50%, rgba(227,252,239,0.85) 100%)",
-                }}
-              >
-                <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-                  <div
-                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl"
-                    style={{ background: C.card, boxShadow: "0 4px 16px rgba(9,30,66,0.08)" }}
-                  >
-                    <BrandMark size={40} />
-                  </div>
-                  <div>
-                    <p className="text-base leading-relaxed sm:text-lg" style={{ color: C.navy }}>
-                      &ldquo;I built Evitrace because I was tired of watching brilliant engineers get passed over for
-                      promotions simply because they weren&apos;t good at bragging. Your code matters, but your career
-                      data matters too.&rdquo;
-                    </p>
-                    <p className="mt-4 text-sm font-bold" style={{ color: C.primary }}>
-                      - Founder, Evitrace
-                    </p>
-                  </div>
-                </div>
+        {/* Founder note (no fake testimonials) */}
+        <section className="py-16 sm:py-20" style={{ background: "#fff" }}>
+          <div className="mx-auto max-w-3xl px-4 sm:px-6">
+            <MotionSection>
+              <div className="border-l-2 pl-6 sm:pl-8" style={{ borderColor: C.primary }}>
+                <p className="text-lg leading-relaxed sm:text-xl" style={{ color: C.navy, fontFamily: FONT_DISPLAY }}>
+                  “I built Evitrace after running a detailed evidence spreadsheet with my manager for a
+                  Junior to Mid promotion. The process worked. The manual effort did not scale. Evitrace
+                  is the same idea with less fatigue: save work, match skills, review together.”
+                </p>
+                <p className="mt-4 text-sm font-semibold" style={{ color: C.slate }}>
+                  Founder, Evitrace
+                </p>
               </div>
             </MotionSection>
           </div>
         </section>
 
-        {/* Final CTA - Stripe / Atlassian style */}
-        <section className="px-4 py-16 sm:px-6 sm:py-20">
+        {/* Final CTA */}
+        <section className="px-4 pb-16 sm:px-6 sm:pb-20">
           <MotionSection className="mx-auto max-w-5xl">
             <div
-              className="overflow-hidden rounded-3xl px-8 py-16 text-center sm:px-16 sm:py-20"
-              style={{
-                background: `linear-gradient(135deg, ${C.navy} 0%, #0747A6 50%, ${C.primary} 100%)`,
-                boxShadow: "0 32px 64px rgba(0, 82, 204, 0.25)",
-              }}
+              className="rounded-lg px-8 py-12 text-center sm:px-14 sm:py-14"
+              style={{ background: C.navy }}
             >
-              <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
-                Ready to build your case?
+              <h2
+                className="text-3xl font-semibold tracking-tight text-white sm:text-4xl"
+                style={{ fontFamily: FONT_DISPLAY }}
+              >
+                Ready to keep a running record of your impact?
               </h2>
-              <p className="mx-auto mt-4 max-w-xl text-base text-white/80 sm:text-lg">
-                Join hundreds of ambitious engineers taking control of their career trajectory today.
+              <p className="mx-auto mt-3 max-w-xl text-base text-white/75">
+                Start free. Save work as you go. Walk into review with a clear story your manager can use.
               </p>
-              <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
                 <button
                   type="button"
                   onClick={onGetStarted}
-                  className="inline-flex h-12 items-center gap-2 rounded-lg bg-white px-8 text-sm font-bold transition-all hover:shadow-xl hover:-translate-y-0.5"
-                  style={{ color: C.primary }}
+                  className="inline-flex h-11 min-h-11 items-center gap-2 rounded-md bg-white px-6 text-sm font-semibold transition-opacity hover:opacity-95"
+                  style={{ color: C.navy }}
                 >
-                  Create Your Free Brag Document
+                  Start free
                   <ArrowRight size={16} />
                 </button>
+                <button
+                  type="button"
+                  onClick={onRequestPaidBeta ?? onLogin}
+                  className="inline-flex h-11 min-h-11 items-center rounded-md border px-6 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+                  style={{ borderColor: "rgba(255,255,255,0.28)" }}
+                >
+                  Request team pilot
+                </button>
               </div>
-              <p className="mt-6 text-sm text-white/60">Free during beta · No credit card required</p>
+              <p className="mt-5 text-sm text-white/55">Free during beta. No credit card required.</p>
             </div>
           </MotionSection>
         </section>
       </main>
 
-      <footer className="border-t py-12" style={{ borderColor: C.border, background: C.card }}>
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-4 sm:flex-row sm:px-6">
+      <footer className="border-t py-10" style={{ borderColor: C.border, background: "#fff" }}>
+        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="flex items-center gap-3">
             <BrandMark size={28} />
             <div>
-              <p className="text-sm font-bold" style={{ color: C.navy }}>
+              <div className="text-sm font-bold" style={{ color: C.navy }}>
                 Evitrace
-              </p>
-              <p className="text-xs" style={{ color: C.subtle }}>
-                Built for engineers, not HR.
-              </p>
+              </div>
+              <div className="text-xs" style={{ color: C.subtle }}>
+                Career evidence for engineering teams
+              </div>
             </div>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-6 text-sm" style={{ color: C.subtle }}>
-            <a href="#features" className="hover:text-[#0052CC] transition-colors">
-              Features
+          <div className="flex flex-wrap items-center gap-5 text-sm" style={{ color: C.slate }}>
+            <a href="#product" className="hover:text-[#0052CC]">
+              Product
             </a>
-            <a href="#product" className="hover:text-[#0052CC] transition-colors">
+            <a href="#how" className="hover:text-[#0052CC]">
               How it works
             </a>
-            <button type="button" onClick={onLogin} className="hover:text-[#0052CC] transition-colors">
+            <button type="button" onClick={onLogin} className="hover:text-[#0052CC]">
               Log in
             </button>
           </div>
-          <p className="text-xs" style={{ color: C.subtle }}>
+          <div className="text-xs" style={{ color: C.subtle }}>
             © {new Date().getFullYear()} Evitrace
-          </p>
+          </div>
         </div>
       </footer>
     </div>

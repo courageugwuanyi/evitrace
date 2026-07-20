@@ -44,6 +44,8 @@ export type AuthUser = {
   skipLevel?: string
   avatarUrl?: string
   jobTitle?: string
+  /** Wedge funnel cohort (junior_to_mid, …). Null until path chips complete. */
+  roleIntent?: string | null
 }
 
 export type EvidenceStatus = 'Pending Review' | 'Reviewed'
@@ -340,6 +342,7 @@ export function profileRowToAuthUser(row: ProfileRow): AuthUser {
     ...(row.skip_level != null ? { skipLevel: row.skip_level } : {}),
     ...(row.avatar_url != null ? { avatarUrl: row.avatar_url } : {}),
     ...(row.job_title != null ? { jobTitle: row.job_title } : {}),
+    roleIntent: row.role_intent ?? null,
   }
 }
 

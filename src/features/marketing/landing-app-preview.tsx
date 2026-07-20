@@ -39,21 +39,21 @@ const PREVIEW_INBOX = [
     source: "Confluence",
     title: "Draft RFC needs competency mapping: checkout resiliency failover strategy",
     suggestion: ["System Design", "Communication"],
-    when: "Sample",
+    when: "2d ago",
   },
   {
     id: "SAMPLE-INBOX-QUERY-02",
     source: "GitHub",
     title: "Merged optimization PR: removed N+1 query bottleneck on order timeline endpoint",
     suggestion: ["Code Quality", "Analytical Thinking"],
-    when: "Sample",
+    when: "5d ago",
   },
   {
     id: "SAMPLE-INBOX-INCIDENT-03",
     source: "PagerDuty",
     title: "Incident note captured: led SEV-2 cache stampede response and postmortem actions",
     suggestion: ["Delivery", "Leadership"],
-    when: "Sample",
+    when: "1w ago",
   },
 ] as const;
 
@@ -104,32 +104,41 @@ function PreviewStatCard({
   const t = toneMap[tone];
 
   return (
-    <div className={`${glass.card} ${compact ? "p-3.5" : "p-5"}`}>
-      <div className="flex items-center justify-between">
-        <div className="text-xs font-semibold uppercase tracking-wide" style={{ color: C.subtle }}>
+    <div
+      className="rounded-lg border bg-white"
+      style={{
+        borderColor: C.border,
+        padding: compact ? "18px 16px" : "20px",
+        minHeight: compact ? 140 : undefined,
+      }}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="text-[11px] font-semibold uppercase tracking-wide leading-snug" style={{ color: C.subtle }}>
           {label}
         </div>
         <div
-          className={`flex items-center justify-center rounded-lg ${compact ? "h-7 w-7" : "h-8 w-8"}`}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md"
           style={{ background: t.bg, color: t.fg }}
         >
           {icon}
         </div>
       </div>
-      <div
-        className={`font-bold tracking-tight ${compact ? "mt-2 text-2xl" : "mt-3 text-3xl"}`}
-        style={{ color: C.navy }}
-      >
+      <div className="mt-4 text-[1.75rem] font-bold leading-none tracking-tight" style={{ color: C.navy }}>
         {value}
       </div>
-      {helperText && (
-        <div
-          className={`mt-1 text-xs leading-snug ${compact ? "line-clamp-1" : ""}`}
-          style={{ color: C.subtle }}
-        >
+      {helperText && !compact ? (
+        <div className="mt-2 text-xs leading-snug" style={{ color: C.subtle }}>
           {helperText}
         </div>
-      )}
+      ) : compact ? (
+        <div className="mt-2 text-xs leading-snug" style={{ color: C.subtle }}>
+          {tone === "info"
+            ? "Logged this cycle"
+            : tone === "success"
+              ? "Weeks with activity"
+              : "Awaiting sign-off"}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -149,37 +158,46 @@ function PreviewPendingReviewCard({ compact = false }: { compact?: boolean }) {
   ].filter((it) => it.count > 0);
 
   return (
-    <div className={`${glass.card} ${compact ? "p-3.5" : "p-5"}`}>
-      <div className="flex items-center justify-between">
-        <div className="text-xs font-semibold uppercase tracking-wide" style={{ color: C.subtle }}>
-          Items Pending Manager Review
+    <div
+      className="rounded-lg border bg-white"
+      style={{
+        borderColor: C.border,
+        padding: compact ? "18px 16px" : "20px",
+        minHeight: compact ? 140 : undefined,
+      }}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="text-[11px] font-semibold uppercase tracking-wide leading-snug" style={{ color: C.subtle }}>
+          Pending review
         </div>
         <div
-          className={`flex items-center justify-center rounded-lg ${compact ? "h-7 w-7" : "h-8 w-8"}`}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md"
           style={{ background: C.amberSoft, color: "#974F00" }}
         >
-          <Calendar size={compact ? 16 : 18} />
+          <Calendar size={18} />
         </div>
       </div>
-      <div
-        className={`font-bold tracking-tight ${compact ? "mt-2 text-2xl" : "mt-3 text-3xl"}`}
-        style={{ color: C.navy }}
-      >
+      <div className="mt-4 text-[1.75rem] font-bold leading-none tracking-tight" style={{ color: C.navy }}>
         {pendingReviewCount}
       </div>
-      <div
-        className={`mt-1 text-xs leading-snug ${compact ? "line-clamp-1" : ""}`}
-        style={{ color: C.subtle }}
-      >
-        Tracked action items currently submitted and awaiting manager sign-off.
-      </div>
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        {items.map((it) => (
-          <Badge key={it.label} tone={it.tone} icon={it.icon}>
-            {it.count} {it.label}
-          </Badge>
-        ))}
-      </div>
+      {!compact ? (
+        <>
+          <div className="mt-2 text-xs leading-snug" style={{ color: C.subtle }}>
+            Tracked action items currently submitted and awaiting manager sign-off.
+          </div>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {items.map((it) => (
+              <Badge key={it.label} tone={it.tone} icon={it.icon}>
+                {it.count} {it.label}
+              </Badge>
+            ))}
+          </div>
+        </>
+      ) : (
+        <div className="mt-2 text-xs leading-snug" style={{ color: C.subtle }}>
+          Awaiting manager sign-off
+        </div>
+      )}
     </div>
   );
 }
@@ -242,13 +260,10 @@ function PreviewInboxRow({
         <div className="mt-0.5 truncate text-sm font-semibold" style={{ color: C.navy }}>
           {title}
         </div>
-        <div className="mt-1 text-[11px]" style={{ color: C.subtle }}>
-          Sample item - this will disappear once real inbox events are available.
-        </div>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <Sparkles size={12} style={{ color: C.primary }} />
           <span className="mr-1 text-[11px]" style={{ color: C.subtle }}>
-            AI suggested:
+            Suggested skills:
           </span>
           {suggestion.map((c) => (
             <span
@@ -260,9 +275,6 @@ function PreviewInboxRow({
             </span>
           ))}
         </div>
-      </div>
-      <div className="flex shrink-0 items-center gap-1 self-center text-xs font-medium" style={{ color: C.subtle }}>
-        Sample
       </div>
     </div>
   );
@@ -365,24 +377,24 @@ function PreviewTopHeader({ compact = false }: { compact?: boolean }) {
 }
 
 function PreviewDashboardBody({ compact = false }: { compact?: boolean }) {
-  const inboxItems = PREVIEW_INBOX;
+  const inboxItems = compact ? PREVIEW_INBOX.slice(0, 2) : PREVIEW_INBOX;
   const focusItems = PREVIEW_OBJECTIVES;
-  const cardPad = compact ? "p-4" : "p-5";
+  const cardPad = "p-4";
 
   return (
-    <div className={`${compact ? "space-y-3 p-3 sm:p-4" : "space-y-4 p-4 sm:p-5"}`}>
-      <div className={`grid grid-cols-1 ${compact ? "gap-2 md:grid-cols-3" : "gap-3 md:grid-cols-3"}`}>
+    <div className={`space-y-4 ${compact ? "p-4" : "p-4 sm:p-5"}`}>
+      <div className={`grid grid-cols-1 gap-3 ${compact ? "sm:grid-cols-3" : "md:grid-cols-3"}`}>
         <PreviewStatCard
-          icon={<TrendingUp size={compact ? 16 : 18} />}
-          label="Evidence This Quarter"
+          icon={<TrendingUp size={18} />}
+          label="Evidence this quarter"
           value={String(PREVIEW_STATS.evidenceThisQuarter)}
           helperText="Total evidence items captured within the current performance evaluation cycle."
           tone="info"
           compact={compact}
         />
         <PreviewStatCard
-          icon={<Calendar size={compact ? 16 : 18} />}
-          label="Current Streak"
+          icon={<Calendar size={18} />}
+          label="Current streak"
           value={`${PREVIEW_STATS.streak} weeks`}
           helperText="Consecutive weeks with at least one active piece of evidence or knowledge log recorded."
           tone="success"
@@ -391,9 +403,9 @@ function PreviewDashboardBody({ compact = false }: { compact?: boolean }) {
         <PreviewPendingReviewCard compact={compact} />
       </div>
 
-      <div className={`grid grid-cols-1 ${compact ? "gap-3 lg:grid-cols-3" : "gap-4 lg:grid-cols-3 lg:gap-5"}`}>
-        <div className="space-y-4 lg:col-span-2">
-          <div className={`${glass.card} ${cardPad}`}>
+      <div className={`grid grid-cols-1 gap-4 ${compact ? "" : "lg:grid-cols-3 lg:gap-5"}`}>
+        <div className={`space-y-4 ${compact ? "" : "lg:col-span-2"}`}>
+          <div className={`rounded-lg border bg-white ${cardPad}`} style={{ borderColor: C.border }}>
             <PreviewSectionHeader
               title="Action Inbox"
               sub="Auto-captured events that need your mapping"
@@ -403,7 +415,7 @@ function PreviewDashboardBody({ compact = false }: { compact?: boolean }) {
                 </Badge>
               }
             />
-            <div className={`divide-y ${compact ? "mt-3" : "mt-4"}`} style={{ borderColor: C.border }}>
+            <div className="mt-3 divide-y" style={{ borderColor: C.border }}>
               {inboxItems.map((item) => (
                 <PreviewInboxRow key={item.id} {...item} compact={compact} />
               ))}
@@ -411,7 +423,7 @@ function PreviewDashboardBody({ compact = false }: { compact?: boolean }) {
           </div>
 
           {!compact && (
-            <div className={`${glass.card} ${cardPad}`}>
+            <div className={`rounded-lg border bg-white ${cardPad}`} style={{ borderColor: C.border }}>
               <PreviewSectionHeader title="Recent Evidence" sub="Latest logged and verified contributions" />
               <div className="relative mt-4">
                 <div
@@ -449,31 +461,243 @@ function PreviewDashboardBody({ compact = false }: { compact?: boolean }) {
           )}
         </div>
 
-        <div className={`${glass.card} h-fit ${cardPad}`}>
-          <PreviewSectionHeader title="Current Focus Areas" sub="Active objectives in flight" />
-          <div className={`space-y-2 ${compact ? "mt-3" : "mt-4"}`}>
-            {focusItems.map((o) => (
-              <div
-                key={o.id}
-                className={`${glass.inset} flex items-start gap-3 transition-colors hover:border-[#0052CC]/30 ${compact ? "p-2.5" : "p-3"}`}
-                style={{ borderColor: C.border }}
-              >
-                <ListTodo size={16} style={{ color: C.primary }} className="mt-0.5 shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold" style={{ color: C.navy }}>
-                    {o.title}
+        {!compact ? (
+          <div className={`rounded-lg border bg-white h-fit ${cardPad}`} style={{ borderColor: C.border }}>
+            <PreviewSectionHeader title="Current Focus Areas" sub="Active objectives in flight" />
+            <div className="mt-4 space-y-2">
+              {focusItems.map((o) => (
+                <div
+                  key={o.id}
+                  className="flex items-start gap-3 rounded-md border p-3 transition-colors hover:border-[#0052CC]/30"
+                  style={{ borderColor: C.border, background: C.bg }}
+                >
+                  <ListTodo size={16} style={{ color: C.primary }} className="mt-0.5 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-semibold" style={{ color: C.navy }}>
+                      {o.title}
+                    </div>
+                    <div
+                      className="mt-1 flex items-center gap-2 text-[11px]"
+                      style={{ color: C.subtle }}
+                    >
+                      <Calendar size={11} />
+                      Due {o.due}
+                    </div>
                   </div>
-                  <div
-                    className="mt-1 flex items-center gap-2 text-[11px]"
-                    style={{ color: C.subtle }}
-                  >
-                    <Calendar size={11} />
-                    Due {o.due}
-                  </div>
+                  <ChevronRight size={14} style={{ color: C.subtle }} className="mt-1 shrink-0" />
                 </div>
-                <ChevronRight size={14} style={{ color: C.subtle }} className="mt-1 shrink-0" />
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+const PREVIEW_LADDER = {
+  currentLevel: "L3 Engineer",
+  targetLevel: "L4 Senior Engineer",
+  readiness: 72,
+  topStrength: { name: "Code Quality", score: 3.75 },
+  primaryGap: { name: "Leadership", score: 2.25 },
+  competencies: [
+    { name: "System Design", current: 2.75, target: 4, isGap: true },
+    { name: "Leadership", current: 2.25, target: 4, isGap: true },
+    { name: "Delivery", current: 3.5, target: 4 },
+    { name: "Communication", current: 3.5, target: 4 },
+    { name: "Code Quality", current: 3.75, target: 4 },
+  ],
+} as const;
+
+function PreviewCompetencyBar({
+  name,
+  current,
+  target,
+  isGap = false,
+}: {
+  name: string;
+  current: number;
+  target: number;
+  isGap?: boolean;
+}) {
+  const currentPct = (current / target) * 100;
+  const targetPct = 100;
+
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-sm font-semibold" style={{ color: C.navy }}>
+            {name}
+          </span>
+          {isGap && (
+            <span
+              className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+              style={{ background: C.amberSoft, color: "#974F00" }}
+            >
+              Gap
+            </span>
+          )}
+        </div>
+        <span className="shrink-0 text-xs font-medium tabular-nums" style={{ color: C.slate }}>
+          {current.toFixed(2)} / {target}
+        </span>
+      </div>
+      <div className="relative h-2 overflow-hidden rounded-full" style={{ background: "#EBECF0" }}>
+        <div
+          className="absolute inset-y-0 left-0 rounded-full opacity-30"
+          style={{ width: `${targetPct}%`, background: C.primary }}
+        />
+        <div
+          className="absolute inset-y-0 left-0 rounded-full"
+          style={{
+            width: `${currentPct}%`,
+            background: isGap ? "#FF991F" : C.green,
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+const HERO_BRIDGE_ITEM = PREVIEW_INBOX[1]; // GitHub PR → Code Quality
+const HERO_MAPPED_SKILL = HERO_BRIDGE_ITEM.suggestion[0];
+const HERO_READINESS_SKILLS = [
+  PREVIEW_LADDER.competencies.find((c) => c.name === HERO_MAPPED_SKILL)!,
+  PREVIEW_LADDER.competencies.find((c) => c.name === PREVIEW_LADDER.primaryGap.name)!,
+] as const;
+
+/** Hero bridge: one captured win → mapped skill → slim readiness (not a full screen) */
+function LandingHeroBridgePreview({ className = "" }: { className?: string }) {
+  const { currentLevel, targetLevel, readiness } = PREVIEW_LADDER;
+
+  return (
+    <div className={`relative ml-auto w-full max-w-[560px] ${className}`}>
+      <div
+        className="relative overflow-hidden border bg-white shadow-sm"
+        style={{ borderColor: C.border, borderRadius: 12 }}
+      >
+        <div
+          className="flex items-center justify-between gap-3 border-b px-4 py-3"
+          style={{ borderColor: C.border, background: "#fff" }}
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            <BrandMark size={22} />
+            <div className="min-w-0 leading-tight">
+              <div className="text-sm font-bold" style={{ color: C.navy }}>
+                From work to proof
               </div>
-            ))}
+              <div className="text-[11px]" style={{ color: C.subtle }}>
+                Capture, match, then see readiness
+              </div>
+            </div>
+          </div>
+          <div
+            className="hidden shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold sm:inline-flex"
+            style={{ background: C.primarySoft, color: C.primary }}
+          >
+            <span>{currentLevel}</span>
+            <ChevronRight size={12} />
+            <span>{targetLevel}</span>
+          </div>
+        </div>
+
+        <div className="space-y-3 p-4 sm:p-5" style={{ background: C.bg }}>
+          <div className="rounded-lg border bg-white p-4" style={{ borderColor: C.border }}>
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: C.subtle }}>
+                From your tools
+              </div>
+              <span className="text-[11px]" style={{ color: C.subtle }}>
+                {HERO_BRIDGE_ITEM.when}
+              </span>
+            </div>
+
+            <div className="mt-3 flex items-start gap-3">
+              <div
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+                style={{ background: "rgba(244, 245, 247, 0.9)", color: C.slate }}
+              >
+                <SourceIcon source={HERO_BRIDGE_ITEM.source} size={16} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: C.subtle }}>
+                  {HERO_BRIDGE_ITEM.source}
+                </div>
+                <div className="mt-0.5 text-sm font-semibold leading-snug" style={{ color: C.navy }}>
+                  {HERO_BRIDGE_ITEM.title}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Sparkles size={12} style={{ color: C.primary }} />
+              <span className="text-[11px]" style={{ color: C.subtle }}>
+                Mapped to
+              </span>
+              <span
+                className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+                style={{
+                  borderColor: "#B3F5FF",
+                  background: C.primarySoft,
+                  color: C.primary,
+                }}
+              >
+                <CheckCircle2 size={12} />
+                {HERO_MAPPED_SKILL}
+              </span>
+              {HERO_BRIDGE_ITEM.suggestion.slice(1).map((skill) => (
+                <span
+                  key={skill}
+                  className="rounded-full border px-2 py-0.5 text-[11px]"
+                  style={{ borderColor: C.border, color: C.slate, background: "rgba(244,245,247,0.8)" }}
+                >
+                  {skill}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex justify-center" aria-hidden>
+            <div
+              className="flex h-7 w-7 items-center justify-center rounded-full border bg-white"
+              style={{ borderColor: C.border, color: C.primary }}
+            >
+              <ChevronRight size={14} className="rotate-90" />
+            </div>
+          </div>
+
+          <div className="rounded-lg border bg-white p-4" style={{ borderColor: C.border }}>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: C.subtle }}>
+                  Promotion readiness
+                </div>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span className="text-2xl font-bold tracking-tight tabular-nums" style={{ color: C.navy }}>
+                    {readiness}%
+                  </span>
+                  <span className="text-xs" style={{ color: C.subtle }}>
+                    toward {targetLevel}
+                  </span>
+                </div>
+              </div>
+              <div className="min-w-[120px] flex-1 sm:max-w-[160px]">
+                <div className="h-1.5 overflow-hidden rounded-full" style={{ background: "#EBECF0" }}>
+                  <div
+                    className="h-full rounded-full"
+                    style={{ width: `${readiness}%`, background: C.green }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4 space-y-3 border-t pt-4" style={{ borderColor: C.border }}>
+              {HERO_READINESS_SKILLS.map((skill) => (
+                <PreviewCompetencyBar key={skill.name} {...skill} />
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -487,41 +711,26 @@ export function LandingDashboardPreview({
   variant = "full",
 }: {
   className?: string;
-  /** Hero uses a tighter crop; full shows the complete dashboard */
+  /** Hero uses a bridge crop: one win → skill → readiness */
   variant?: "hero" | "full";
 }) {
-  const compact = variant === "hero";
+  if (variant === "hero") {
+    return <LandingHeroBridgePreview className={className} />;
+  }
 
   return (
     <div className={`relative ${className}`}>
       <div
-        className="pointer-events-none absolute -inset-6 rounded-[2rem] opacity-70 blur-3xl"
-        style={{
-          background:
-            "radial-gradient(ellipse at 30% 20%, rgba(0,82,204,0.14), transparent 55%), radial-gradient(ellipse at 80% 60%, rgba(101,84,192,0.1), transparent 50%)",
-        }}
-      />
-      <div className={`relative overflow-hidden ${glass.shell}`}>
-        <div className={`flex ${compact ? "max-h-[520px] overflow-hidden sm:max-h-[580px]" : ""}`}>
-          <PreviewSidebar compact={compact} />
-          <div
-            className={`flex min-w-0 flex-1 flex-col ${compact ? "overflow-hidden" : ""}`}
-            style={{ background: "rgba(250,251,252,0.5)" }}
-          >
-            <PreviewTopHeader compact={compact} />
-            <PreviewDashboardBody compact={compact} />
+        className="relative overflow-hidden border bg-white shadow-sm"
+        style={{ borderColor: C.border, borderRadius: 12 }}
+      >
+        <div className="flex">
+          <PreviewSidebar />
+          <div className="flex min-w-0 flex-1 flex-col" style={{ background: C.bg }}>
+            <PreviewTopHeader />
+            <PreviewDashboardBody />
           </div>
         </div>
-        {compact && (
-          <div
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-16"
-            style={{
-              background:
-                "linear-gradient(to top, rgba(250,251,252,0.98) 0%, rgba(250,251,252,0.85) 40%, transparent 100%)",
-            }}
-            aria-hidden
-          />
-        )}
       </div>
     </div>
   );
@@ -538,14 +747,10 @@ export function LandingReportPreview({ className = "" }: { className?: string })
 
   return (
     <div className={`relative ${className}`}>
-      <div
-        className="pointer-events-none absolute -inset-4 rounded-3xl opacity-60 blur-2xl"
-        style={{ background: "radial-gradient(circle, rgba(0,82,204,0.12), transparent 70%)" }}
-      />
-      <div className={`relative overflow-hidden ${glass.shell}`}>
+      <div className="relative overflow-hidden border bg-white shadow-sm" style={{ borderColor: C.border, borderRadius: 12 }}>
         <div
           className="flex items-center justify-between border-b px-5 py-3"
-          style={{ borderColor: "rgba(223,225,230,0.6)", background: "rgba(255,255,255,0.65)" }}
+          style={{ borderColor: C.border, background: "#fff" }}
         >
           <div className="flex items-center gap-2">
             <BrandMark size={22} />
@@ -638,90 +843,17 @@ export function LandingReportPreview({ className = "" }: { className?: string })
   );
 }
 
-const PREVIEW_LADDER = {
-  currentLevel: "L3 Engineer",
-  targetLevel: "L4 Senior Engineer",
-  readiness: 72,
-  topStrength: { name: "Code Quality", score: 3.75 },
-  primaryGap: { name: "Leadership", score: 2.25 },
-  competencies: [
-    { name: "System Design", current: 2.75, target: 4, isGap: true },
-    { name: "Leadership", current: 2.25, target: 4, isGap: true },
-    { name: "Delivery", current: 3.5, target: 4 },
-    { name: "Communication", current: 3.5, target: 4 },
-    { name: "Code Quality", current: 3.75, target: 4 },
-  ],
-} as const;
-
-function PreviewCompetencyBar({
-  name,
-  current,
-  target,
-  isGap = false,
-}: {
-  name: string;
-  current: number;
-  target: number;
-  isGap?: boolean;
-}) {
-  const currentPct = (current / target) * 100;
-  const targetPct = 100;
-
-  return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-sm font-semibold" style={{ color: C.navy }}>
-            {name}
-          </span>
-          {isGap && (
-            <span
-              className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
-              style={{ background: C.amberSoft, color: "#974F00" }}
-            >
-              Gap
-            </span>
-          )}
-        </div>
-        <span className="shrink-0 text-xs font-medium tabular-nums" style={{ color: C.slate }}>
-          {current.toFixed(2)} / {target}
-        </span>
-      </div>
-      <div className="relative h-2 overflow-hidden rounded-full" style={{ background: "#EBECF0" }}>
-        <div
-          className="absolute inset-y-0 left-0 rounded-full opacity-30"
-          style={{ width: `${targetPct}%`, background: C.primary }}
-        />
-        <div
-          className="absolute inset-y-0 left-0 rounded-full"
-          style={{
-            width: `${currentPct}%`,
-            background: isGap ? "#FF991F" : C.green,
-          }}
-        />
-      </div>
-    </div>
-  );
-}
-
-/** Compact career-ladder preview - mirrors Promotion Readiness view */
+/** Compact skills-preview - mirrors Promotion Readiness view */
 export function LandingLadderPreview({ className = "" }: { className?: string }) {
   const { currentLevel, targetLevel, readiness, topStrength, primaryGap, competencies } =
     PREVIEW_LADDER;
 
   return (
     <div className={`relative ${className}`}>
-      <div
-        className="pointer-events-none absolute -inset-4 rounded-3xl opacity-60 blur-2xl"
-        style={{
-          background:
-            "radial-gradient(circle at 20% 30%, rgba(0,82,204,0.12), transparent 55%), radial-gradient(circle at 80% 70%, rgba(255,153,31,0.08), transparent 50%)",
-        }}
-      />
-      <div className={`relative overflow-hidden ${glass.shell}`}>
+      <div className="relative overflow-hidden border bg-white shadow-sm" style={{ borderColor: C.border, borderRadius: 12 }}>
         <div
           className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5"
-          style={{ borderColor: "rgba(223,225,230,0.6)", background: "rgba(255,255,255,0.65)" }}
+          style={{ borderColor: C.border, background: "#fff" }}
         >
           <div className="flex items-center gap-2">
             <BrandMark size={22} />
@@ -730,7 +862,7 @@ export function LandingLadderPreview({ className = "" }: { className?: string })
                 Promotion Readiness
               </div>
               <div className="text-[11px]" style={{ color: C.subtle }}>
-                Competency ladder mapping
+                Skills for your next level
               </div>
             </div>
           </div>
@@ -792,8 +924,8 @@ export function LandingLadderPreview({ className = "" }: { className?: string })
 
           <div className={`${glass.card} mt-4 p-5`}>
             <PreviewSectionHeader
-              title="Competency Ladder"
-              sub="Current scores vs. L4 target - gaps highlighted"
+              title="Skills for your next level"
+              sub="Current scores vs. L4 target. Gaps highlighted."
             />
             <div className="mt-4 space-y-4">
               {competencies.map((c) => (
@@ -810,8 +942,11 @@ export function LandingLadderPreview({ className = "" }: { className?: string })
 /** Compact inbox-only crop for feature highlights */
 export function LandingInboxPreview({ className = "" }: { className?: string }) {
   return (
-    <div className={`${glass.shell} overflow-hidden ${className}`}>
-      <div className={`${glass.card} m-4 p-5`}>
+    <div
+      className={`overflow-hidden border bg-white shadow-sm ${className}`}
+      style={{ borderColor: C.border, borderRadius: 12 }}
+    >
+      <div className="m-4 border bg-white p-5" style={{ borderColor: C.border, borderRadius: 8 }}>
         <PreviewSectionHeader
           title="Action Inbox"
           sub="Auto-captured events that need your mapping"

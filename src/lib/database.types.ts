@@ -39,6 +39,8 @@ export type Database = {
           skip_level: string | null
           avatar_url: string | null
           job_title: string | null
+          role_intent: string | null
+          active_framework_id: string | null
           created_at: string
           updated_at: string
         }
@@ -54,6 +56,8 @@ export type Database = {
           skip_level?: string | null
           avatar_url?: string | null
           job_title?: string | null
+          role_intent?: string | null
+          active_framework_id?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -69,6 +73,8 @@ export type Database = {
           skip_level?: string | null
           avatar_url?: string | null
           job_title?: string | null
+          role_intent?: string | null
+          active_framework_id?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -80,6 +86,73 @@ export type Database = {
             referencedColumns: ['id']
           }
         ]
+      }
+
+      // ── product_events ────────────────────────────────────────────────────────
+      product_events: {
+        Row: {
+          id: string
+          event: string
+          anon_id: string | null
+          user_id: string | null
+          props: Json
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          event: string
+          anon_id?: string | null
+          user_id?: string | null
+          props?: Json
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          event?: string
+          anon_id?: string | null
+          user_id?: string | null
+          props?: Json
+          created_at?: string
+        }
+        Relationships: []
+      }
+
+      // ── paid_beta_requests ────────────────────────────────────────────────────
+      paid_beta_requests: {
+        Row: {
+          id: string
+          user_id: string | null
+          email: string
+          role_intent: string | null
+          start_date: string | null
+          stated_price_ack: boolean
+          status: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id?: string | null
+          email: string
+          role_intent?: string | null
+          start_date?: string | null
+          stated_price_ack?: boolean
+          status?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string | null
+          email?: string
+          role_intent?: string | null
+          start_date?: string | null
+          stated_price_ack?: boolean
+          status?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
 
       // ── user_settings ─────────────────────────────────────────────────────────
@@ -608,28 +681,37 @@ export type Database = {
       competency_frameworks: {
         Row: {
           id: string
-          user_id: string
+          user_id: string | null
           name: string
+          description: string | null
           version: string | null
           is_active: boolean
+          is_system_default: boolean
+          matrix: Json
           created_at: string
           updated_at: string
         }
         Insert: {
           id?: string
-          user_id: string
+          user_id?: string | null
           name: string
+          description?: string | null
           version?: string | null
           is_active?: boolean
+          is_system_default?: boolean
+          matrix: Json
           created_at?: string
           updated_at?: string
         }
         Update: {
           id?: string
-          user_id?: string
+          user_id?: string | null
           name?: string
+          description?: string | null
           version?: string | null
           is_active?: boolean
+          is_system_default?: boolean
+          matrix?: Json
           created_at?: string
           updated_at?: string
         }

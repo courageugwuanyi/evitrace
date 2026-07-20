@@ -138,14 +138,24 @@ Request and respond to structured peer feedback with execution-vector scoring:
 
 Full control over your profile and the app's behaviour:
 
-- **Profile** — name, email, current level, target level, job title, password/security
+- **Profile** — name, email, current level, target level, job title (session-based saves; SSO or magic link)
 - **Team** — manager relationships and invite flows
 - **Avatar** — upload a profile photo (stored in Supabase Storage)
 - **Notifications** — configure daily reminders, manager approval alerts, weekly digest, browser push, and IANA-based reminder timezone
 - **Extension** — reminder preferences plus per-source auto-capture toggles (Jira, GitHub, Bitbucket, Slack, Teams, Confluence, Notion)
-- **Framework** — select an active built-in/custom template; import competency matrices as JSON or category CSV; export templates for editing
-- **Dashboard** — toggle sample pinned resources and knowledge anchors used for empty-state onboarding
+- **Framework** — select an active built-in/custom template; one-click **mid-level starter skills**; import competency matrices as JSON or category CSV; export templates for editing
+- **Dashboard** — toggle sample pinned resources and knowledge anchors used for empty-state onboarding; activation card for starter skills + first proof of work
 - Active framework changes update `profiles.active_framework_id` and propagate through shared app context/query state
+
+### Auth & activation (GTM)
+
+- **SSO** — Google and Microsoft
+- **Magic link** — email signup/sign-in (no password registration); verifies inbox before use
+- **Path chips** — plain-language next career step (mid-level, senior, staff/principal, manager, or not sure) sets `profiles.role_intent` before the main app
+- **Landing** — company-ready sales page: hero bridge (one captured win → mapped skill → slim readiness), trust strip (SSO, skills list, manager 1:1s), clear Start free CTA; secondary team pilot interest ($12/user/mo)
+- **Product events** — first-party `product_events` funnel table (landing → signup → framework → evidence → paid beta)
+- **Funnel SQL pack** — twice-weekly success-criteria queries in [`docs/funnel-queries.md`](docs/funnel-queries.md)
+- **Paid beta** — `paid_beta_requests` table + event; email locked to verified auth user
 
 ### Manager Invites and Access Control
 
@@ -340,8 +350,10 @@ The schema mirrors the app's domain model. Most tables are user-scoped via `user
 
 | Table | Purpose |
 | --- | --- |
-| `profiles` | User profile data (identity, role metadata, active framework) |
+| `profiles` | User profile data (identity, `role_intent`, active framework) |
 | `user_settings` | Notification and integration preferences (JSONB) |
+| `product_events` | First-party activation funnel events (`landing_view`, `signup_completed`, `framework_set`, …) |
+| `paid_beta_requests` | Paid-beta interest rows (verified email; fail-closed with uniqueness) |
 | `evidence` | Evidence records with competency, status, and archive state |
 | `inbox_events` | Auto-captured integration events pending triage |
 | `objectives` | SMART objectives with success criteria (JSONB; may reference private artifact storage paths) |
@@ -394,7 +406,7 @@ Current extension capabilities include:
 - Direct click-through to the Evitrace evidence workspace tab
 - Framework-reactive capture flows (category/subcategory/capability options come from the active framework)
 
-The extension is not yet published — it is available for local unpacked loading during development.
+The extension is published on the [Chrome Web Store](https://chromewebstore.google.com/detail/evitrace/gfkngeckhhknpdmnllbjealhhnmgodmj). Local unpacked loading via `dist-ext/` remains available for development.
 
 ---
 

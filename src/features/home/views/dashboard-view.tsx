@@ -29,6 +29,7 @@ export function DashboardView({
   onOpenInbox,
   onOpenObjective,
   onOpenEvidence,
+  activationSlot,
 }: {
   workspaceUserId: string;
   inbox: InboxItem[];
@@ -37,6 +38,7 @@ export function DashboardView({
   onOpenInbox: (item: InboxViewItem) => void;
   onOpenObjective: (o: Objective) => void;
   onOpenEvidence: (e: EvidenceRecord) => void;
+  activationSlot?: React.ReactNode;
 }) {
   const stats = useDashboardStats(workspaceUserId, { showSamples: showSampleData });
   const dashboardInbox = useMemo(() => {
@@ -93,6 +95,7 @@ export function DashboardView({
   }
   return (
     <div className="space-y-6">
+      {activationSlot}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <StatCard
           icon={<TrendingUp size={18} />}

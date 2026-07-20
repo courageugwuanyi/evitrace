@@ -1,0 +1,13 @@
+---
+description: Evitrace product copy style (no em dashes, plain language)
+alwaysApply: true
+---
+
+# Evitrace copy style
+
+When writing user-facing product copy (UI strings, landing, emails, toasts, README feature blurbs meant for users):
+
+- **Never use an em dash (—).** Use a period, comma, colon, or parentheses instead.
+- Prefer plain language a non-engineer can follow. Avoid unexplained jargon (IC, SE, SWE, ladder, calibration) unless the surrounding sentence defines it in everyday words.
+- Prefer concrete verbs: save, match, confirm, share, export.
+- Prefer "skills for your next job level" / "skills list" over "ladder" or "competency matrix" in marketing and first-run surfaces. Settings may still say "Competency Framework" as the product feature name.
