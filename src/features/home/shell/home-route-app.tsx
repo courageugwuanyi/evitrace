@@ -149,6 +149,7 @@ import {
 } from "@/features/home/shell/home-evidence-overlays";
 import { ReviewWizard } from "@/features/home/shell/home-review-wizard";
 import { DashboardView } from "@/features/home/views/dashboard-view";
+import { ActivationLadderCard } from "@/features/home/onboarding/activation-ladder-card";
 import { RadarView } from "@/features/home/views/radar-view";
 import { FeedbackView } from "@/features/home/views/feedback-view";
 import { ReportView } from "@/features/home/views/report-view";
@@ -1455,6 +1456,33 @@ function EvitraceApp({
                               });
                               void navigate({ to: getTabPathForCurrentScope("evidence") });
                             }}
+                            activationSlot={
+                              !isManagerWorkspace &&
+                              (contextEvidence?.length ?? 0) === 0 ? (
+                                <ActivationLadderCard
+                                  userId={userId}
+                                  hasFramework={Boolean(
+                                    currentFramework?.categories?.length ||
+                                      frameworkCategories.length,
+                                  )}
+                                  onFrameworkApplied={() => {
+                                    void queryClient.invalidateQueries({
+                                      queryKey: ["active-framework-context", userId],
+                                    });
+                                    void queryClient.invalidateQueries({
+                                      queryKey: ["active-framework-matrix", userId],
+                                    });
+                                    void queryClient.invalidateQueries({
+                                      queryKey: ["framework-options", userId],
+                                    });
+                                    void queryClient.invalidateQueries({
+                                      queryKey: ["profile-active-framework", userId],
+                                    });
+                                  }}
+                                  onCapture={() => setShowCapture(true)}
+                                />
+                              ) : null
+                            }
                           />
                           <TeamSharePanel mode="engineer" />
                         </div>

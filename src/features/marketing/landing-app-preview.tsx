@@ -39,21 +39,21 @@ const PREVIEW_INBOX = [
     source: "Confluence",
     title: "Draft RFC needs competency mapping: checkout resiliency failover strategy",
     suggestion: ["System Design", "Communication"],
-    when: "Sample",
+    when: "2d ago",
   },
   {
     id: "SAMPLE-INBOX-QUERY-02",
     source: "GitHub",
     title: "Merged optimization PR: removed N+1 query bottleneck on order timeline endpoint",
     suggestion: ["Code Quality", "Analytical Thinking"],
-    when: "Sample",
+    when: "5d ago",
   },
   {
     id: "SAMPLE-INBOX-INCIDENT-03",
     source: "PagerDuty",
     title: "Incident note captured: led SEV-2 cache stampede response and postmortem actions",
     suggestion: ["Delivery", "Leadership"],
-    when: "Sample",
+    when: "1w ago",
   },
 ] as const;
 
@@ -104,32 +104,41 @@ function PreviewStatCard({
   const t = toneMap[tone];
 
   return (
-    <div className={`${glass.card} ${compact ? "p-3.5" : "p-5"}`}>
-      <div className="flex items-center justify-between">
-        <div className="text-xs font-semibold uppercase tracking-wide" style={{ color: C.subtle }}>
+    <div
+      className="rounded-lg border bg-white"
+      style={{
+        borderColor: C.border,
+        padding: compact ? "18px 16px" : "20px",
+        minHeight: compact ? 140 : undefined,
+      }}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="text-[11px] font-semibold uppercase tracking-wide leading-snug" style={{ color: C.subtle }}>
           {label}
         </div>
         <div
-          className={`flex items-center justify-center rounded-lg ${compact ? "h-7 w-7" : "h-8 w-8"}`}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md"
           style={{ background: t.bg, color: t.fg }}
         >
           {icon}
         </div>
       </div>
-      <div
-        className={`font-bold tracking-tight ${compact ? "mt-2 text-2xl" : "mt-3 text-3xl"}`}
-        style={{ color: C.navy }}
-      >
+      <div className="mt-4 text-[1.75rem] font-bold leading-none tracking-tight" style={{ color: C.navy }}>
         {value}
       </div>
-      {helperText && (
-        <div
-          className={`mt-1 text-xs leading-snug ${compact ? "line-clamp-1" : ""}`}
-          style={{ color: C.subtle }}
-        >
+      {helperText && !compact ? (
+        <div className="mt-2 text-xs leading-snug" style={{ color: C.subtle }}>
           {helperText}
         </div>
-      )}
+      ) : compact ? (
+        <div className="mt-2 text-xs leading-snug" style={{ color: C.subtle }}>
+          {tone === "info"
+            ? "Logged this cycle"
+            : tone === "success"
+              ? "Weeks with activity"
+              : "Awaiting sign-off"}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -149,37 +158,46 @@ function PreviewPendingReviewCard({ compact = false }: { compact?: boolean }) {
   ].filter((it) => it.count > 0);
 
   return (
-    <div className={`${glass.card} ${compact ? "p-3.5" : "p-5"}`}>
-      <div className="flex items-center justify-between">
-        <div className="text-xs font-semibold uppercase tracking-wide" style={{ color: C.subtle }}>
-          Items Pending Manager Review
+    <div
+      className="rounded-lg border bg-white"
+      style={{
+        borderColor: C.border,
+        padding: compact ? "18px 16px" : "20px",
+        minHeight: compact ? 140 : undefined,
+      }}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="text-[11px] font-semibold uppercase tracking-wide leading-snug" style={{ color: C.subtle }}>
+          Pending review
         </div>
         <div
-          className={`flex items-center justify-center rounded-lg ${compact ? "h-7 w-7" : "h-8 w-8"}`}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md"
           style={{ background: C.amberSoft, color: "#974F00" }}
         >
-          <Calendar size={compact ? 16 : 18} />
+          <Calendar size={18} />
         </div>
       </div>
-      <div
-        className={`font-bold tracking-tight ${compact ? "mt-2 text-2xl" : "mt-3 text-3xl"}`}
-        style={{ color: C.navy }}
-      >
+      <div className="mt-4 text-[1.75rem] font-bold leading-none tracking-tight" style={{ color: C.navy }}>
         {pendingReviewCount}
       </div>
-      <div
-        className={`mt-1 text-xs leading-snug ${compact ? "line-clamp-1" : ""}`}
-        style={{ color: C.subtle }}
-      >
-        Tracked action items currently submitted and awaiting manager sign-off.
-      </div>
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        {items.map((it) => (
-          <Badge key={it.label} tone={it.tone} icon={it.icon}>
-            {it.count} {it.label}
-          </Badge>
-        ))}
-      </div>
+      {!compact ? (
+        <>
+          <div className="mt-2 text-xs leading-snug" style={{ color: C.subtle }}>
+            Tracked action items currently submitted and awaiting manager sign-off.
+          </div>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {items.map((it) => (
+              <Badge key={it.label} tone={it.tone} icon={it.icon}>
+                {it.count} {it.label}
+              </Badge>
+            ))}
+          </div>
+        </>
+      ) : (
+        <div className="mt-2 text-xs leading-snug" style={{ color: C.subtle }}>
+          Awaiting manager sign-off
+        </div>
+      )}
     </div>
   );
 }
@@ -242,13 +260,10 @@ function PreviewInboxRow({
         <div className="mt-0.5 truncate text-sm font-semibold" style={{ color: C.navy }}>
           {title}
         </div>
-        <div className="mt-1 text-[11px]" style={{ color: C.subtle }}>
-          Sample item - this will disappear once real inbox events are available.
-        </div>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <Sparkles size={12} style={{ color: C.primary }} />
           <span className="mr-1 text-[11px]" style={{ color: C.subtle }}>
-            AI suggested:
+            Suggested skills:
           </span>
           {suggestion.map((c) => (
             <span
@@ -260,9 +275,6 @@ function PreviewInboxRow({
             </span>
           ))}
         </div>
-      </div>
-      <div className="flex shrink-0 items-center gap-1 self-center text-xs font-medium" style={{ color: C.subtle }}>
-        Sample
       </div>
     </div>
   );
@@ -365,24 +377,24 @@ function PreviewTopHeader({ compact = false }: { compact?: boolean }) {
 }
 
 function PreviewDashboardBody({ compact = false }: { compact?: boolean }) {
-  const inboxItems = PREVIEW_INBOX;
+  const inboxItems = compact ? PREVIEW_INBOX.slice(0, 2) : PREVIEW_INBOX;
   const focusItems = PREVIEW_OBJECTIVES;
-  const cardPad = compact ? "p-4" : "p-5";
+  const cardPad = "p-4";
 
   return (
-    <div className={`${compact ? "space-y-3 p-3 sm:p-4" : "space-y-4 p-4 sm:p-5"}`}>
-      <div className={`grid grid-cols-1 ${compact ? "gap-2 md:grid-cols-3" : "gap-3 md:grid-cols-3"}`}>
+    <div className={`space-y-4 ${compact ? "p-4" : "p-4 sm:p-5"}`}>
+      <div className={`grid grid-cols-1 gap-3 ${compact ? "sm:grid-cols-3" : "md:grid-cols-3"}`}>
         <PreviewStatCard
-          icon={<TrendingUp size={compact ? 16 : 18} />}
-          label="Evidence This Quarter"
+          icon={<TrendingUp size={18} />}
+          label="Evidence this quarter"
           value={String(PREVIEW_STATS.evidenceThisQuarter)}
           helperText="Total evidence items captured within the current performance evaluation cycle."
           tone="info"
           compact={compact}
         />
         <PreviewStatCard
-          icon={<Calendar size={compact ? 16 : 18} />}
-          label="Current Streak"
+          icon={<Calendar size={18} />}
+          label="Current streak"
           value={`${PREVIEW_STATS.streak} weeks`}
           helperText="Consecutive weeks with at least one active piece of evidence or knowledge log recorded."
           tone="success"
@@ -391,9 +403,9 @@ function PreviewDashboardBody({ compact = false }: { compact?: boolean }) {
         <PreviewPendingReviewCard compact={compact} />
       </div>
 
-      <div className={`grid grid-cols-1 ${compact ? "gap-3 lg:grid-cols-3" : "gap-4 lg:grid-cols-3 lg:gap-5"}`}>
-        <div className="space-y-4 lg:col-span-2">
-          <div className={`${glass.card} ${cardPad}`}>
+      <div className={`grid grid-cols-1 gap-4 ${compact ? "" : "lg:grid-cols-3 lg:gap-5"}`}>
+        <div className={`space-y-4 ${compact ? "" : "lg:col-span-2"}`}>
+          <div className={`rounded-lg border bg-white ${cardPad}`} style={{ borderColor: C.border }}>
             <PreviewSectionHeader
               title="Action Inbox"
               sub="Auto-captured events that need your mapping"
@@ -403,7 +415,7 @@ function PreviewDashboardBody({ compact = false }: { compact?: boolean }) {
                 </Badge>
               }
             />
-            <div className={`divide-y ${compact ? "mt-3" : "mt-4"}`} style={{ borderColor: C.border }}>
+            <div className="mt-3 divide-y" style={{ borderColor: C.border }}>
               {inboxItems.map((item) => (
                 <PreviewInboxRow key={item.id} {...item} compact={compact} />
               ))}
@@ -411,7 +423,7 @@ function PreviewDashboardBody({ compact = false }: { compact?: boolean }) {
           </div>
 
           {!compact && (
-            <div className={`${glass.card} ${cardPad}`}>
+            <div className={`rounded-lg border bg-white ${cardPad}`} style={{ borderColor: C.border }}>
               <PreviewSectionHeader title="Recent Evidence" sub="Latest logged and verified contributions" />
               <div className="relative mt-4">
                 <div
@@ -449,33 +461,35 @@ function PreviewDashboardBody({ compact = false }: { compact?: boolean }) {
           )}
         </div>
 
-        <div className={`${glass.card} h-fit ${cardPad}`}>
-          <PreviewSectionHeader title="Current Focus Areas" sub="Active objectives in flight" />
-          <div className={`space-y-2 ${compact ? "mt-3" : "mt-4"}`}>
-            {focusItems.map((o) => (
-              <div
-                key={o.id}
-                className={`${glass.inset} flex items-start gap-3 transition-colors hover:border-[#0052CC]/30 ${compact ? "p-2.5" : "p-3"}`}
-                style={{ borderColor: C.border }}
-              >
-                <ListTodo size={16} style={{ color: C.primary }} className="mt-0.5 shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold" style={{ color: C.navy }}>
-                    {o.title}
+        {!compact ? (
+          <div className={`rounded-lg border bg-white h-fit ${cardPad}`} style={{ borderColor: C.border }}>
+            <PreviewSectionHeader title="Current Focus Areas" sub="Active objectives in flight" />
+            <div className="mt-4 space-y-2">
+              {focusItems.map((o) => (
+                <div
+                  key={o.id}
+                  className="flex items-start gap-3 rounded-md border p-3 transition-colors hover:border-[#0052CC]/30"
+                  style={{ borderColor: C.border, background: C.bg }}
+                >
+                  <ListTodo size={16} style={{ color: C.primary }} className="mt-0.5 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-semibold" style={{ color: C.navy }}>
+                      {o.title}
+                    </div>
+                    <div
+                      className="mt-1 flex items-center gap-2 text-[11px]"
+                      style={{ color: C.subtle }}
+                    >
+                      <Calendar size={11} />
+                      Due {o.due}
+                    </div>
                   </div>
-                  <div
-                    className="mt-1 flex items-center gap-2 text-[11px]"
-                    style={{ color: C.subtle }}
-                  >
-                    <Calendar size={11} />
-                    Due {o.due}
-                  </div>
+                  <ChevronRight size={14} style={{ color: C.subtle }} className="mt-1 shrink-0" />
                 </div>
-                <ChevronRight size={14} style={{ color: C.subtle }} className="mt-1 shrink-0" />
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
+        ) : null}
       </div>
     </div>
   );
@@ -487,41 +501,121 @@ export function LandingDashboardPreview({
   variant = "full",
 }: {
   className?: string;
-  /** Hero uses a tighter crop; full shows the complete dashboard */
+  /** Hero uses a focused crop that fits the sales column without squashing cards */
   variant?: "hero" | "full";
 }) {
   const compact = variant === "hero";
 
+  if (compact) {
+    return (
+      <div className={`relative ml-auto w-full max-w-[560px] ${className}`}>
+        <div
+          className="relative overflow-hidden border bg-white shadow-sm"
+          style={{ borderColor: C.border, borderRadius: 12 }}
+        >
+          <div className="flex" style={{ background: C.bg }}>
+            <aside
+              className="hidden w-[52px] shrink-0 flex-col border-r sm:flex"
+              style={{ borderColor: C.border, background: "#fff" }}
+              aria-hidden
+            >
+              <div
+                className="flex h-12 items-center justify-center border-b"
+                style={{ borderColor: C.border }}
+              >
+                <BrandMark size={22} />
+              </div>
+              <nav className="flex flex-1 flex-col items-center gap-1 p-2">
+                {SIDEBAR_NAV.slice(0, 5).map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div
+                      key={item.label}
+                      className="flex h-9 w-9 items-center justify-center rounded-md"
+                      style={{
+                        background: item.active ? C.primarySoft : "transparent",
+                        color: item.active ? C.primary : C.subtle,
+                      }}
+                      title={item.label}
+                    >
+                      <Icon size={16} />
+                    </div>
+                  );
+                })}
+              </nav>
+            </aside>
+
+            <div className="flex min-w-0 flex-1 flex-col">
+              <div
+                className="flex h-12 items-center justify-between gap-3 border-b px-4"
+                style={{ borderColor: C.border, background: "#fff" }}
+              >
+                <div className="text-sm font-bold" style={{ color: C.navy }}>
+                  Dashboard
+                </div>
+                <span
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[11px] font-semibold text-white"
+                  style={{ background: C.primary }}
+                >
+                  + Capture Evidence
+                </span>
+              </div>
+
+              <div className="space-y-4 p-4 sm:p-5">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <PreviewStatCard
+                    icon={<TrendingUp size={18} />}
+                    label="Evidence this quarter"
+                    value={String(PREVIEW_STATS.evidenceThisQuarter)}
+                    tone="info"
+                    compact
+                  />
+                  <PreviewStatCard
+                    icon={<Calendar size={18} />}
+                    label="Current streak"
+                    value={`${PREVIEW_STATS.streak} weeks`}
+                    tone="success"
+                    compact
+                  />
+                </div>
+
+                <div className="rounded-lg border bg-white p-4" style={{ borderColor: C.border }}>
+                  <PreviewSectionHeader
+                    title="Action Inbox"
+                    sub="Auto-captured events ready to map to skills"
+                    right={
+                      <Badge tone="warning" icon={<AlertCircle size={12} />}>
+                        {PREVIEW_INBOX.length} pending
+                      </Badge>
+                    }
+                  />
+                  <div className="mt-3 divide-y" style={{ borderColor: C.border }}>
+                    {PREVIEW_INBOX.slice(0, 2).map((item) => (
+                      <PreviewInboxRow key={item.id} {...item} compact />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={`relative ${className}`}>
       <div
-        className="pointer-events-none absolute -inset-6 rounded-[2rem] opacity-70 blur-3xl"
-        style={{
-          background:
-            "radial-gradient(ellipse at 30% 20%, rgba(0,82,204,0.14), transparent 55%), radial-gradient(ellipse at 80% 60%, rgba(101,84,192,0.1), transparent 50%)",
-        }}
-      />
-      <div className={`relative overflow-hidden ${glass.shell}`}>
-        <div className={`flex ${compact ? "max-h-[520px] overflow-hidden sm:max-h-[580px]" : ""}`}>
-          <PreviewSidebar compact={compact} />
-          <div
-            className={`flex min-w-0 flex-1 flex-col ${compact ? "overflow-hidden" : ""}`}
-            style={{ background: "rgba(250,251,252,0.5)" }}
-          >
-            <PreviewTopHeader compact={compact} />
-            <PreviewDashboardBody compact={compact} />
+        className="relative overflow-hidden border bg-white shadow-sm"
+        style={{ borderColor: C.border, borderRadius: 12 }}
+      >
+        <div className="flex">
+          <PreviewSidebar />
+          <div className="flex min-w-0 flex-1 flex-col" style={{ background: C.bg }}>
+            <PreviewTopHeader />
+            <PreviewDashboardBody />
           </div>
         </div>
-        {compact && (
-          <div
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-16"
-            style={{
-              background:
-                "linear-gradient(to top, rgba(250,251,252,0.98) 0%, rgba(250,251,252,0.85) 40%, transparent 100%)",
-            }}
-            aria-hidden
-          />
-        )}
       </div>
     </div>
   );
@@ -538,14 +632,10 @@ export function LandingReportPreview({ className = "" }: { className?: string })
 
   return (
     <div className={`relative ${className}`}>
-      <div
-        className="pointer-events-none absolute -inset-4 rounded-3xl opacity-60 blur-2xl"
-        style={{ background: "radial-gradient(circle, rgba(0,82,204,0.12), transparent 70%)" }}
-      />
-      <div className={`relative overflow-hidden ${glass.shell}`}>
+      <div className="relative overflow-hidden border bg-white shadow-sm" style={{ borderColor: C.border, borderRadius: 12 }}>
         <div
           className="flex items-center justify-between border-b px-5 py-3"
-          style={{ borderColor: "rgba(223,225,230,0.6)", background: "rgba(255,255,255,0.65)" }}
+          style={{ borderColor: C.border, background: "#fff" }}
         >
           <div className="flex items-center gap-2">
             <BrandMark size={22} />
@@ -704,24 +794,17 @@ function PreviewCompetencyBar({
   );
 }
 
-/** Compact career-ladder preview - mirrors Promotion Readiness view */
+/** Compact skills-preview - mirrors Promotion Readiness view */
 export function LandingLadderPreview({ className = "" }: { className?: string }) {
   const { currentLevel, targetLevel, readiness, topStrength, primaryGap, competencies } =
     PREVIEW_LADDER;
 
   return (
     <div className={`relative ${className}`}>
-      <div
-        className="pointer-events-none absolute -inset-4 rounded-3xl opacity-60 blur-2xl"
-        style={{
-          background:
-            "radial-gradient(circle at 20% 30%, rgba(0,82,204,0.12), transparent 55%), radial-gradient(circle at 80% 70%, rgba(255,153,31,0.08), transparent 50%)",
-        }}
-      />
-      <div className={`relative overflow-hidden ${glass.shell}`}>
+      <div className="relative overflow-hidden border bg-white shadow-sm" style={{ borderColor: C.border, borderRadius: 12 }}>
         <div
           className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5"
-          style={{ borderColor: "rgba(223,225,230,0.6)", background: "rgba(255,255,255,0.65)" }}
+          style={{ borderColor: C.border, background: "#fff" }}
         >
           <div className="flex items-center gap-2">
             <BrandMark size={22} />
@@ -730,7 +813,7 @@ export function LandingLadderPreview({ className = "" }: { className?: string })
                 Promotion Readiness
               </div>
               <div className="text-[11px]" style={{ color: C.subtle }}>
-                Competency ladder mapping
+                Skills for your next level
               </div>
             </div>
           </div>
@@ -810,8 +893,11 @@ export function LandingLadderPreview({ className = "" }: { className?: string })
 /** Compact inbox-only crop for feature highlights */
 export function LandingInboxPreview({ className = "" }: { className?: string }) {
   return (
-    <div className={`${glass.shell} overflow-hidden ${className}`}>
-      <div className={`${glass.card} m-4 p-5`}>
+    <div
+      className={`overflow-hidden border bg-white shadow-sm ${className}`}
+      style={{ borderColor: C.border, borderRadius: 12 }}
+    >
+      <div className="m-4 border bg-white p-5" style={{ borderColor: C.border, borderRadius: 8 }}>
         <PreviewSectionHeader
           title="Action Inbox"
           sub="Auto-captured events that need your mapping"

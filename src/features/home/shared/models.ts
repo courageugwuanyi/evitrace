@@ -1,4 +1,8 @@
-import { FileText, Github, MessageSquare } from "lucide-react";
+import {
+  GitHubBrandIcon,
+  JiraBrandIcon,
+  SlackBrandIcon,
+} from "@/features/marketing/brand-tool-icons";
 
 export type RadarPoint = { competency: string; current: number; target: number };
 
@@ -114,7 +118,7 @@ export const initialInbox = [
   {
     id: "IN-1",
     source: "GitHub",
-    icon: Github,
+    icon: GitHubBrandIcon,
     title: "PR merged: feat/observability-traces",
     suggestion: ["System Design", "Code Quality"],
     when: "2h ago",
@@ -122,7 +126,7 @@ export const initialInbox = [
   {
     id: "IN-2",
     source: "Jira",
-    icon: FileText,
+    icon: JiraBrandIcon,
     title: "Story closed: AT-1488 SSO error recovery",
     suggestion: ["Delivery", "Communication"],
     when: "5h ago",
@@ -130,7 +134,7 @@ export const initialInbox = [
   {
     id: "IN-3",
     source: "Slack",
-    icon: MessageSquare,
+    icon: SlackBrandIcon,
     title: "Recognition from @priya in #eng-wins",
     suggestion: ["Leadership"],
     when: "Yesterday",

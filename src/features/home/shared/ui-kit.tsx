@@ -4,17 +4,23 @@ import {
   Eye,
   EyeOff,
   FileText,
-  MessageSquare,
-  Github,
-  BookOpen,
-  Slack,
-  Gitlab,
   Trello,
   Figma,
   FileSpreadsheet,
   Presentation,
   GitBranch,
 } from "lucide-react";
+import {
+  BitbucketBrandIcon,
+  ConfluenceBrandIcon,
+  GitHubBrandIcon,
+  GitLabBrandIcon,
+  JiraBrandIcon,
+  NotionBrandIcon,
+  PagerDutyBrandIcon,
+  SlackBrandIcon,
+  TeamsBrandIcon,
+} from "@/features/marketing/brand-tool-icons";
 
 export const C = {
   bg: "#FAFBFC",
@@ -153,52 +159,67 @@ export function Badge({
   );
 }
 
-const BitbucketIcon = ({ size = 14 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M2.65 3a.65.65 0 0 0-.65.76l2.72 16.5a.88.88 0 0 0 .87.74h13.04a.65.65 0 0 0 .65-.55l2.72-16.69a.65.65 0 0 0-.65-.76zm11.46 11.85h-4.21l-1.14-5.95h6.36z" />
-  </svg>
-);
-
-const JiraIcon = ({ size = 14 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path
-      d="M11.53 2a5.7 5.7 0 0 0 5.7 5.7h2.3v2.23a5.7 5.7 0 0 0 5.7 5.7V2.7a.7.7 0 0 0-.7-.7zM6.18 7.34a5.7 5.7 0 0 0 5.7 5.7h2.3v2.23a5.7 5.7 0 0 0 5.7 5.7V8.04a.7.7 0 0 0-.7-.7zM.84 12.66a5.7 5.7 0 0 0 5.7 5.7h2.3v2.23a5.7 5.7 0 0 0 5.7 5.7V13.36a.7.7 0 0 0-.7-.7z"
-      transform="scale(0.85)"
-    />
-  </svg>
-);
-
-const ConfluenceIcon = BookOpen;
-
 export function SourceIcon({ source, size = 14 }: { source: string; size?: number }) {
   const s = source.toLowerCase();
   const cls = "shrink-0";
   if (s.includes("bitbucket"))
     return (
       <span className={cls} style={{ color: "#2684FF" }}>
-        <BitbucketIcon size={size} />
+        <BitbucketBrandIcon size={size} />
       </span>
     );
   if (s.includes("jira"))
     return (
       <span className={cls} style={{ color: "#2684FF" }}>
-        <JiraIcon size={size} />
+        <JiraBrandIcon size={size} />
       </span>
     );
   if (s.includes("github"))
-    return <Github size={size} className={cls} style={{ color: "#24292F" }} />;
+    return (
+      <span className={cls} style={{ color: "#24292F" }}>
+        <GitHubBrandIcon size={size} />
+      </span>
+    );
   if (s.includes("gitlab"))
-    return <Gitlab size={size} className={cls} style={{ color: "#FC6D26" }} />;
+    return (
+      <span className={cls} style={{ color: "#FC6D26" }}>
+        <GitLabBrandIcon size={size} />
+      </span>
+    );
   if (s.includes("slack"))
-    return <Slack size={size} className={cls} style={{ color: "#4A154B" }} />;
-  if (s.includes("teams") || s.includes("microsoft"))
-    return <MessageSquare size={size} className={cls} style={{ color: "#5059C9" }} />;
+    return (
+      <span className={cls} style={{ color: "#4A154B" }}>
+        <SlackBrandIcon size={size} />
+      </span>
+    );
+  if (s.includes("teams"))
+    return (
+      <span className={cls} style={{ color: "#6264A7" }}>
+        <TeamsBrandIcon size={size} />
+      </span>
+    );
   if (s.includes("excel") || s.includes("sheet"))
     return <FileSpreadsheet size={size} className={cls} style={{ color: "#21A366" }} />;
   if (s.includes("powerpoint") || s.includes("slides"))
     return <Presentation size={size} className={cls} style={{ color: "#D24726" }} />;
   if (s.includes("confluence"))
-    return <ConfluenceIcon size={size} className={cls} style={{ color: "#2684FF" }} />;
+    return (
+      <span className={cls} style={{ color: "#2684FF" }}>
+        <ConfluenceBrandIcon size={size} />
+      </span>
+    );
+  if (s.includes("pagerduty") || s.includes("pager duty"))
+    return (
+      <span className={cls} style={{ color: "#06AC38" }}>
+        <PagerDutyBrandIcon size={size} />
+      </span>
+    );
+  if (s.includes("notion"))
+    return (
+      <span className={cls} style={{ color: "#000000" }}>
+        <NotionBrandIcon size={size} />
+      </span>
+    );
   if (s.includes("trello"))
     return <Trello size={size} className={cls} style={{ color: "#0079BF" }} />;
   if (s.includes("figma"))

@@ -52,15 +52,19 @@ export interface AuthCtx {
   userId: string | null
   /** True only while the initial getSession() call is in-flight. */
   loading: boolean
-  /** True when the signed-in account can sign in with email + password. */
+  /** True when the signed-in account can sign in with email + password (legacy). */
   hasPasswordLogin: boolean
   /** True while a recovery link session is waiting for a new password. */
   passwordRecoveryPending: boolean
+  /** Legacy password sign-in (kept for any remaining password accounts). */
   signin: (email: string, password: string) => Promise<boolean>
-  /** u must contain a `password` field for the signUp call; it is NOT stored. */
+  /** @deprecated Prefer requestMagicLink — password registration removed (D23). */
   signup: (u: AuthUser & { password: string }) => Promise<boolean>
+  /** Email magic-link for signup or sign-in (D23). */
+  requestMagicLink: (email: string, intent?: 'signin' | 'signup') => Promise<boolean>
   signout: () => Promise<void>
-  updateUser: (patch: Partial<AuthUser>, password: string) => Promise<boolean>
+  /** Session-based profile update. Password ignored (D23 clean cut). */
+  updateUser: (patch: Partial<AuthUser>, password?: string) => Promise<boolean>
   /** OAuth helpers — called by SsoButtons. */
   signInWithGoogle: () => Promise<void>
   signInWithMicrosoft: () => Promise<void>
@@ -653,21 +657,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // ── updateUser ────────────────────────────────────────────────────────────
 
   const updateUser = useCallback(
-    async (patch: Partial<AuthUser>, password: string): Promise<boolean> => {
+    async (patch: Partial<AuthUser>, _password?: string): Promise<boolean> => {
       if (!user) return false
 
       const { data: { user: authUser } } = await supabase.auth.getUser()
       if (!authUser) return false
 
-      // Email/password accounts must re-auth. SSO-only sessions are already verified.
-      const canVerifyPassword = userHasPasswordLogin(authUser)
-      if (canVerifyPassword) {
-        const { error: verifyError } = await supabase.auth.signInWithPassword({
-          email: user.email,
-          password,
-        })
-        if (verifyError) return false
-      }
+      // D23: session-based saves for all account types (no password re-auth gate).
 
       // If email is changing, update it in Supabase Auth
       if (patch.email && patch.email !== user.email) {
@@ -701,6 +697,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const unifiedCurrentLevel = patch.jobTitle.trim()
         profilePatch.current_level = unifiedCurrentLevel
         profilePatch.job_title = unifiedCurrentLevel || null
+      }
+      if (patch.roleIntent !== undefined) {
+        profilePatch.role_intent = patch.roleIntent?.trim() ? patch.roleIntent.trim() : null
       }
 
       if (Object.keys(profilePatch).length > 0) {
@@ -744,6 +743,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       toast.error(getOAuthProviderErrorMessage(error.message, 'Microsoft'))
     }
   }, [])
+
+  const requestMagicLink = useCallback(
+    async (email: string, intent: 'signin' | 'signup' = 'signin'): Promise<boolean> => {
+      const normalized = email.trim().toLowerCase()
+      if (!normalized || !normalized.includes('@')) {
+        toast.error('Enter a valid work email.')
+        return false
+      }
+
+      const redirectTo = getOAuthRedirectUrl()
+      const { error } = await supabase.auth.signInWithOtp({
+        email: normalized,
+        options: {
+          emailRedirectTo: redirectTo,
+          shouldCreateUser: intent === 'signup' || intent === 'signin',
+        },
+      })
+
+      if (error) {
+        toast.error(getSafeErrorMessage(error, 'Could not send magic link. Try again or use Google/Microsoft.'))
+        return false
+      }
+
+      toast.success('Check your email for a sign-in link.')
+      return true
+    },
+    [],
+  )
 
   // ── Password linking / recovery ───────────────────────────────────────────
 
@@ -903,6 +930,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     passwordRecoveryPending,
     signin,
     signup,
+    requestMagicLink,
     signout,
     updateUser,
     signInWithGoogle,

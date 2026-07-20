@@ -1,10 +1,18 @@
-import { BookOpen, GitBranch, Github, ListTodo, MessageSquare, Notebook, Slack } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import type { IntegrationPrefs } from "@/lib/api/mappers";
 import { useSaveIntegrations, useSettingsQuery } from "@/lib/api/settings";
 import { useAuth } from "@/lib/auth";
 import { SettingRow, Toggle } from "@/features/home/settings/settings-ui";
 import { C, Card } from "@/features/home/shared/ui-kit";
+import {
+  BitbucketBrandIcon,
+  ConfluenceBrandIcon,
+  GitHubBrandIcon,
+  JiraBrandIcon,
+  NotionBrandIcon,
+  SlackBrandIcon,
+  TeamsBrandIcon,
+} from "@/features/marketing/brand-tool-icons";
 
 function IntegrationRow({
   icon,
@@ -120,9 +128,9 @@ export function ExtensionSettings() {
         </div>
         <div className="mt-3">
           <IntegrationRow
-            icon={<ListTodo size={16} />}
+            icon={<JiraBrandIcon size={16} />}
             iconBg="#DEEBFF"
-            iconColor="#0052CC"
+            iconColor="#2684FF"
             title="Jira"
             desc="Trigger when a ticket moves to Done."
             on={jira}
@@ -132,9 +140,9 @@ export function ExtensionSettings() {
             }}
           />
           <IntegrationRow
-            icon={<Github size={16} />}
+            icon={<GitHubBrandIcon size={16} />}
             iconBg="#F4F5F7"
-            iconColor="#172B4D"
+            iconColor="#24292F"
             title="GitHub"
             desc="Trigger when a PR is merged with you as author or reviewer."
             on={github}
@@ -144,9 +152,9 @@ export function ExtensionSettings() {
             }}
           />
           <IntegrationRow
-            icon={<GitBranch size={16} />}
+            icon={<BitbucketBrandIcon size={16} />}
             iconBg="#DEEBFF"
-            iconColor="#0052CC"
+            iconColor="#2684FF"
             title="Bitbucket"
             desc="Capture merged pull requests and code reviews."
             on={bitbucket}
@@ -169,9 +177,9 @@ export function ExtensionSettings() {
         </div>
         <div className="mt-3">
           <IntegrationRow
-            icon={<Slack size={16} />}
+            icon={<SlackBrandIcon size={16} />}
             iconBg="#F4ECFB"
-            iconColor="#5243AA"
+            iconColor="#4A154B"
             title="Slack"
             desc="Capture saved messages and channel threads tagged with #wins."
             on={slack}
@@ -181,9 +189,9 @@ export function ExtensionSettings() {
             }}
           />
           <IntegrationRow
-            icon={<MessageSquare size={16} />}
-            iconBg="#E6F0FF"
-            iconColor="#4B53BC"
+            icon={<TeamsBrandIcon size={16} />}
+            iconBg="#E8EAF6"
+            iconColor="#6264A7"
             title="Microsoft Teams"
             desc="Capture meeting recaps and team channel mentions."
             on={teams}
@@ -206,9 +214,9 @@ export function ExtensionSettings() {
         </div>
         <div className="mt-3">
           <IntegrationRow
-            icon={<BookOpen size={16} />}
+            icon={<ConfluenceBrandIcon size={16} />}
             iconBg="#DEEBFF"
-            iconColor="#0052CC"
+            iconColor="#2684FF"
             title="Confluence"
             desc="Capture pages you author, edit, or get tagged in."
             on={confluence}
@@ -218,9 +226,9 @@ export function ExtensionSettings() {
             }}
           />
           <IntegrationRow
-            icon={<Notebook size={16} />}
+            icon={<NotionBrandIcon size={16} />}
             iconBg="#F4F5F7"
-            iconColor="#172B4D"
+            iconColor="#000000"
             title="Notion"
             desc="Capture databases and docs you contribute to."
             on={notion}

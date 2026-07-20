@@ -25,7 +25,7 @@ export function ProfileSettings({
   onChange: (next: Partial<ProfileTeamDraft>) => void;
 }) {
   const fileRef = useRef<HTMLInputElement | null>(null);
-  const { user, userId, hasPasswordLogin } = useAuth();
+  const { user, userId } = useAuth();
   const uploadAvatarMutation = useUploadAvatar(userId ?? "");
   const [photo, setPhoto] = useState<string | null>(null);
   const displayName = getDisplayName(draft.fullName, draft.email);
@@ -105,9 +105,7 @@ export function ProfileSettings({
       </div>
       <div className="mt-4 text-xs flex items-center gap-1.5" style={{ color: C.subtle }}>
         <ShieldCheck size={12} />
-        {hasPasswordLogin
-          ? "Identity fields are protected. You'll be asked to confirm your password before saving."
-          : "You signed in with Google or Microsoft. Profile saves use your active SSO session. Set a password below if you also want email sign-in."}
+        Profile saves use your signed-in session (SSO or magic link). No password required.
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
         <Field label="Full name">

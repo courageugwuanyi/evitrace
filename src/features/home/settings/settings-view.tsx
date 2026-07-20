@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, KeyRound, Lock, Save, X } from "lucide-react";
+import { AlertTriangle, Save } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth";
 import { type SettingsSection } from "@/features/home/shared/navigation";
 import { getSettingsSectionPath } from "@/features/home/shell/route-state";
-import { C, Card, Field, GhostBtn, PasswordInput, PrimaryBtn } from "@/features/home/shared/ui-kit";
+import { C, Card, GhostBtn, PrimaryBtn } from "@/features/home/shared/ui-kit";
 import { Backdrop } from "@/features/home/shared/overlays";
 import {
   EMPTY_PROFILE_TEAM_DRAFT,
@@ -19,7 +19,6 @@ import {
   type SampleContentVisibility,
 } from "@/features/home/settings/settings-ui";
 import { ProfileSettings } from "@/features/home/settings/settings-profile";
-import { PasswordSettings } from "@/features/home/settings/settings-password";
 import { TeamSettings } from "@/features/home/settings/settings-team";
 import { NotificationsSettings } from "@/features/home/settings/settings-notifications";
 import { ExtensionSettings } from "@/features/home/settings/settings-extension";
@@ -39,13 +38,11 @@ export function SettingsView({
   section: SettingsSection;
   onSectionChange: (next: SettingsSection) => void;
 }) {
-  const { user, updateUser, hasPasswordLogin } = useAuth();
+  const { user, updateUser } = useAuth();
   const { mode } = useWorkspace();
   const navigate = useNavigate();
   const [draft, setDraft] = useState(EMPTY_PROFILE_TEAM_DRAFT);
-  const [confirmingSave, setConfirmingSave] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
-  const [savePassword, setSavePassword] = useState("");
   const [isSavingAll, setIsSavingAll] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const isProfileOrTeamSection = section === "profile" || section === "team";
@@ -76,41 +73,29 @@ export function SettingsView({
     if (!user) return;
     if (!hasProfileTeamChanges) {
       toast.success("All settings are already up to date.");
-      setConfirmingSave(false);
-      setSavePassword("");
-      return;
-    }
-
-    if (hasPasswordLogin && !savePassword.trim()) {
-      toast.error("Enter your password to save profile changes.");
       return;
     }
 
     setIsSavingAll(true);
     const unifiedCurrentLevel = draft.currentLevel.trim();
-    const ok = await updateUser(
-      {
-        fullName: draft.fullName.trim(),
-        email: draft.email.trim(),
-        currentLevel: unifiedCurrentLevel,
-        jobTitle: unifiedCurrentLevel,
-        targetLevel: draft.targetLevel.trim(),
-        manager: draft.manager.trim(),
-        managerEmail: draft.managerEmail.trim(),
-        team: draft.team.trim(),
-        skipLevel: draft.skipLevel.trim(),
-      },
-      savePassword,
-    );
+    const ok = await updateUser({
+      fullName: draft.fullName.trim(),
+      email: draft.email.trim(),
+      currentLevel: unifiedCurrentLevel,
+      jobTitle: unifiedCurrentLevel,
+      targetLevel: draft.targetLevel.trim(),
+      manager: draft.manager.trim(),
+      managerEmail: draft.managerEmail.trim(),
+      team: draft.team.trim(),
+      skipLevel: draft.skipLevel.trim(),
+    });
     setIsSavingAll(false);
 
     if (!ok) {
-      toast.error(hasPasswordLogin ? "Incorrect password" : "Unable to save settings right now.");
+      toast.error("Unable to save settings right now.");
       return;
     }
 
-    setConfirmingSave(false);
-    setSavePassword("");
     toast.success("All settings saved");
   }
 
@@ -175,7 +160,6 @@ export function SettingsView({
             {(section === "profile" || section === "team") && (
               <>
                 <ProfileSettings draft={draft} onChange={updateDraft} />
-                {section === "profile" && <PasswordSettings />}
                 <TeamSettings />
               </>
             )}
@@ -195,17 +179,9 @@ export function SettingsView({
             {isProfileOrTeamSection && (
               <div className="border-t pt-4" style={{ borderColor: C.border }}>
                 <div className="flex justify-end">
-                  <PrimaryBtn
-                    onClick={() => {
-                      if (!hasPasswordLogin) {
-                        void saveAllSettings();
-                        return;
-                      }
-                      setConfirmingSave(true);
-                    }}
-                  >
+                  <PrimaryBtn onClick={() => void saveAllSettings()} disabled={isSavingAll}>
                     <Save size={14} />
-                    Save All Settings
+                    {isSavingAll ? "Saving..." : "Save All Settings"}
                   </PrimaryBtn>
                 </div>
               </div>
@@ -243,75 +219,6 @@ export function SettingsView({
           </>
         )}
       </div>
-      <AnimatePresence>
-        {confirmingSave && isProfileOrTeamSection && !isManagerMode && (
-          <Backdrop onClose={() => setConfirmingSave(false)}>
-            <motion.div
-              initial={{ opacity: 0, scale: 0.97, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: 8 }}
-              transition={{ duration: 0.2 }}
-              className="bg-white rounded-lg shadow-2xl w-full max-w-md border"
-              style={{ borderColor: C.border }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div
-                className="p-5 border-b flex items-center justify-between"
-                style={{ borderColor: C.border }}
-              >
-                <div className="flex items-center gap-2">
-                  <div
-                    className="w-8 h-8 rounded flex items-center justify-center"
-                    style={{ background: C.primarySoft, color: C.primary }}
-                  >
-                    <Lock size={16} />
-                  </div>
-                  <div>
-                    <div className="text-sm font-bold" style={{ color: C.navy }}>
-                      Confirm your password
-                    </div>
-                    <div className="text-xs" style={{ color: C.subtle }}>
-                      Required to save profile settings.
-                    </div>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setConfirmingSave(false)}
-                  className="p-1 rounded hover:bg-[#F4F5F7]"
-                  style={{ color: C.slate }}
-                >
-                  <X size={16} />
-                </button>
-              </div>
-              <div className="p-5">
-                <Field label="Current password" required>
-                  <PasswordInput
-                    value={savePassword}
-                    onChange={(e) => setSavePassword(e.target.value)}
-                    placeholder="Enter your password"
-                    autoComplete="current-password"
-                    icon={<KeyRound size={14} />}
-                  />
-                </Field>
-              </div>
-              <div
-                className="p-4 border-t flex justify-end gap-2"
-                style={{ borderColor: C.border }}
-              >
-                <GhostBtn onClick={() => setConfirmingSave(false)}>Cancel</GhostBtn>
-                <PrimaryBtn
-                  disabled={!savePassword.trim() || isSavingAll}
-                  onClick={() => {
-                    void saveAllSettings();
-                  }}
-                >
-                  {isSavingAll ? "Saving..." : "Save All Settings"}
-                </PrimaryBtn>
-              </div>
-            </motion.div>
-          </Backdrop>
-        )}
-      </AnimatePresence>
       <AnimatePresence>
         {showConfirmModal && !isManagerMode && (
           <Backdrop onClose={() => setShowConfirmModal(false)}>
