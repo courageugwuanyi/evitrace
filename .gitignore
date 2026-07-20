@@ -42,3 +42,4 @@ supabase/config.toml
 .vercel
 .vercel/output
 .gstack/
+evitrace-extension-*.zip

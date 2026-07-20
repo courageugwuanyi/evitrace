@@ -17,6 +17,10 @@ const SNOOZE_ALARM = "evitrace-snooze";
 const NOTIFICATION_PREFIX = "evitrace-reminder-";
 const PROMPT_NOTIFICATION_ID = `${NOTIFICATION_PREFIX}prompt`;
 const WEB_APP_ORIGIN = "https://getevitrace.com";
+const WEB_APP_MATCH_PATTERNS = [
+  `${WEB_APP_ORIGIN}/*`,
+  "https://evitrace.vercel.app/*",
+];
 const EXT_SUPABASE_SESSION_KEY = "evitrace_supabase_session";
 const EXT_SUPABASE_SESSION_SYNCED_AT_KEY = "evitrace_supabase_session_synced_at";
 const AUTH_STATE_CHANGE_MESSAGE_TYPE = "AUTH_STATE_CHANGE";
@@ -360,7 +364,7 @@ function syncSupabaseProfilePreferences(sendResponse) {
 }
 
 function syncSupabaseSessionFromWebApp(sendResponse) {
-  chrome.tabs.query({ url: [`${WEB_APP_ORIGIN}/*`] }, (tabs) => {
+  chrome.tabs.query({ url: WEB_APP_MATCH_PATTERNS }, (tabs) => {
     if (chrome.runtime.lastError) {
       sendResponse({ ok: false, reason: chrome.runtime.lastError.message });
       return;
