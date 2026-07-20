@@ -26,7 +26,7 @@
   "content_scripts": [
     {
       "matches": [
-        "https://evitrace.vercel.app/*"
+        "https://getevitrace.com/*"
       ],
       "js": ["content.js"],
       "run_at": "document_idle"
@@ -41,7 +41,7 @@
     "scripting"
   ],
   "host_permissions": [
-    "https://evitrace.vercel.app/*",
+    "https://getevitrace.com/*",
     "https://sljzzqxjwtqdzltrjrhc.supabase.co/*"
   ]
 }

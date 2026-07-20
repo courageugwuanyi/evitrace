@@ -737,7 +737,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const redirectTo = getOAuthRedirectUrl()
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'azure',
-      options: { redirectTo },
+      // Supabase requires Azure to return an email; without this scope Auth fails with
+      // "Error getting user email from external provider".
+      options: { redirectTo, scopes: 'email openid profile offline_access' },
     })
     if (error) {
       toast.error(getOAuthProviderErrorMessage(error.message, 'Microsoft'))
