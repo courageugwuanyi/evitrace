@@ -88,6 +88,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:site", content: "@evitrace" },
       { name: "twitter:title", content: "Evitrace" },
       { name: "twitter:description", content: "Save day-to-day work, match it to promotion skills, and review proof with your manager." },
+      {
+        name: "google-site-verification",
+        content: "nzGXnrXQl81CBoRePMp-5m9Gyl3x-R609opTHPF7lZg",
+      },
       { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/5c37ba1b-6d2b-4e6b-b738-05c7773a7689" },
       { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/5c37ba1b-6d2b-4e6b-b738-05c7773a7689" },
     ],

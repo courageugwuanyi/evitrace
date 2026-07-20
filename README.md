@@ -406,7 +406,7 @@ Current extension capabilities include:
 - Direct click-through to the Evitrace evidence workspace tab
 - Framework-reactive capture flows (category/subcategory/capability options come from the active framework)
 
-The extension is published on the [Chrome Web Store](https://chromewebstore.google.com/detail/evitrace/gfkngeckhhknpdmnllbjealhhnmgodmj). Local unpacked loading via `dist-ext/` remains available for development.
+The extension is published on the [Chrome Web Store](https://chromewebstore.google.com/detail/evitrace/gfkngeckhhknpdmnllbjealhhnmgodmj) (current package **1.0.3**). Local unpacked loading via `dist-ext/` remains available for development. Release notes and upload steps: [`docs/chrome-web-store-release.md`](docs/chrome-web-store-release.md).
 
 ---
 

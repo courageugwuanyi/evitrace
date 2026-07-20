@@ -43,6 +43,10 @@ type KnowledgeEntry = {
 };
 
 const WEB_APP_BASE_URL = "https://getevitrace.com";
+const WEB_APP_ORIGINS = [
+  WEB_APP_BASE_URL,
+  "https://evitrace.vercel.app",
+] as const;
 const SETTINGS_URL = `${WEB_APP_BASE_URL}/settings/profile`;
 const PROFILE_SETTINGS_URL = `${WEB_APP_BASE_URL}/settings/profile`;
 const BRAND_ICON_SRC = "/icons/icon128.png?v=20260621";
@@ -95,7 +99,9 @@ function openOrFocusTab(url: string, chromeApi: ChromeApi | undefined) {
   if (chromeApi?.tabs?.query && chromeApi?.tabs?.update && chromeApi?.tabs?.create) {
     chromeApi.tabs.query({}, (tabs: BrowserTab[]) => {
       const exactMatch = tabs.find((tab) => tab.url === url);
-      const webAppMatch = tabs.find((tab) => tab.url?.startsWith(WEB_APP_BASE_URL));
+      const webAppMatch = tabs.find((tab) =>
+        WEB_APP_ORIGINS.some((origin) => tab.url?.startsWith(origin)),
+      );
       const target = exactMatch ?? webAppMatch;
       if (target?.id) {
         chromeApi.tabs.update(target.id, { active: true, url });

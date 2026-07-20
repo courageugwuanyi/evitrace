@@ -22,6 +22,7 @@ const AUTH_STATE_CHANGE_MESSAGE_TYPE = "AUTH_STATE_CHANGE";
 const SYNC_SUPABASE_SESSION_MESSAGE_TYPE = "SYNC_SUPABASE_SESSION";
 const WEB_APP_MATCH_PATTERNS = [
   "https://getevitrace.com/*",
+  "https://evitrace.vercel.app/*",
 ];
 const DEFAULT_CAPTURE_DEEPLINK_URL = "https://getevitrace.com/?action=capture";
 

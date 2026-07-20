@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Evitrace",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Capture evidence and log competencies directly from your active tab.",
   "action": {
     "default_popup": "popup.html",
@@ -26,7 +26,8 @@
   "content_scripts": [
     {
       "matches": [
-        "https://getevitrace.com/*"
+        "https://getevitrace.com/*",
+        "https://evitrace.vercel.app/*"
       ],
       "js": ["content.js"],
       "run_at": "document_idle"
@@ -42,6 +43,7 @@
   ],
   "host_permissions": [
     "https://getevitrace.com/*",
+    "https://evitrace.vercel.app/*",
     "https://sljzzqxjwtqdzltrjrhc.supabase.co/*"
   ]
 }
