@@ -152,7 +152,7 @@ Full control over your profile and the app's behaviour:
 - **SSO** — Google and Microsoft
 - **Magic link** — email signup/sign-in (no password registration); verifies inbox before use
 - **Path chips** — plain-language next career step (mid-level, senior, staff/principal, manager, or not sure) sets `profiles.role_intent` before the main app
-- **Landing** — company-ready sales page: product-first hero, trust strip (SSO, skills list, manager 1:1s), clear Start free CTA; secondary team pilot interest ($12/user/mo)
+- **Landing** — company-ready sales page: hero bridge (one captured win → mapped skill → slim readiness), trust strip (SSO, skills list, manager 1:1s), clear Start free CTA; secondary team pilot interest ($12/user/mo)
 - **Product events** — first-party `product_events` funnel table (landing → signup → framework → evidence → paid beta)
 - **Paid beta** — `paid_beta_requests` table + event; email locked to verified auth user
 

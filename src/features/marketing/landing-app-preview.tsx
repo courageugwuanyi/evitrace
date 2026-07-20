@@ -495,112 +495,227 @@ function PreviewDashboardBody({ compact = false }: { compact?: boolean }) {
   );
 }
 
+const PREVIEW_LADDER = {
+  currentLevel: "L3 Engineer",
+  targetLevel: "L4 Senior Engineer",
+  readiness: 72,
+  topStrength: { name: "Code Quality", score: 3.75 },
+  primaryGap: { name: "Leadership", score: 2.25 },
+  competencies: [
+    { name: "System Design", current: 2.75, target: 4, isGap: true },
+    { name: "Leadership", current: 2.25, target: 4, isGap: true },
+    { name: "Delivery", current: 3.5, target: 4 },
+    { name: "Communication", current: 3.5, target: 4 },
+    { name: "Code Quality", current: 3.75, target: 4 },
+  ],
+} as const;
+
+function PreviewCompetencyBar({
+  name,
+  current,
+  target,
+  isGap = false,
+}: {
+  name: string;
+  current: number;
+  target: number;
+  isGap?: boolean;
+}) {
+  const currentPct = (current / target) * 100;
+  const targetPct = 100;
+
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-sm font-semibold" style={{ color: C.navy }}>
+            {name}
+          </span>
+          {isGap && (
+            <span
+              className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+              style={{ background: C.amberSoft, color: "#974F00" }}
+            >
+              Gap
+            </span>
+          )}
+        </div>
+        <span className="shrink-0 text-xs font-medium tabular-nums" style={{ color: C.slate }}>
+          {current.toFixed(2)} / {target}
+        </span>
+      </div>
+      <div className="relative h-2 overflow-hidden rounded-full" style={{ background: "#EBECF0" }}>
+        <div
+          className="absolute inset-y-0 left-0 rounded-full opacity-30"
+          style={{ width: `${targetPct}%`, background: C.primary }}
+        />
+        <div
+          className="absolute inset-y-0 left-0 rounded-full"
+          style={{
+            width: `${currentPct}%`,
+            background: isGap ? "#FF991F" : C.green,
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+const HERO_BRIDGE_ITEM = PREVIEW_INBOX[1]; // GitHub PR → Code Quality
+const HERO_MAPPED_SKILL = HERO_BRIDGE_ITEM.suggestion[0];
+const HERO_READINESS_SKILLS = [
+  PREVIEW_LADDER.competencies.find((c) => c.name === HERO_MAPPED_SKILL)!,
+  PREVIEW_LADDER.competencies.find((c) => c.name === PREVIEW_LADDER.primaryGap.name)!,
+] as const;
+
+/** Hero bridge: one captured win → mapped skill → slim readiness (not a full screen) */
+function LandingHeroBridgePreview({ className = "" }: { className?: string }) {
+  const { currentLevel, targetLevel, readiness } = PREVIEW_LADDER;
+
+  return (
+    <div className={`relative ml-auto w-full max-w-[560px] ${className}`}>
+      <div
+        className="relative overflow-hidden border bg-white shadow-sm"
+        style={{ borderColor: C.border, borderRadius: 12 }}
+      >
+        <div
+          className="flex items-center justify-between gap-3 border-b px-4 py-3"
+          style={{ borderColor: C.border, background: "#fff" }}
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            <BrandMark size={22} />
+            <div className="min-w-0 leading-tight">
+              <div className="text-sm font-bold" style={{ color: C.navy }}>
+                From work to proof
+              </div>
+              <div className="text-[11px]" style={{ color: C.subtle }}>
+                Capture, match, then see readiness
+              </div>
+            </div>
+          </div>
+          <div
+            className="hidden shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold sm:inline-flex"
+            style={{ background: C.primarySoft, color: C.primary }}
+          >
+            <span>{currentLevel}</span>
+            <ChevronRight size={12} />
+            <span>{targetLevel}</span>
+          </div>
+        </div>
+
+        <div className="space-y-3 p-4 sm:p-5" style={{ background: C.bg }}>
+          <div className="rounded-lg border bg-white p-4" style={{ borderColor: C.border }}>
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: C.subtle }}>
+                From your tools
+              </div>
+              <span className="text-[11px]" style={{ color: C.subtle }}>
+                {HERO_BRIDGE_ITEM.when}
+              </span>
+            </div>
+
+            <div className="mt-3 flex items-start gap-3">
+              <div
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+                style={{ background: "rgba(244, 245, 247, 0.9)", color: C.slate }}
+              >
+                <SourceIcon source={HERO_BRIDGE_ITEM.source} size={16} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: C.subtle }}>
+                  {HERO_BRIDGE_ITEM.source}
+                </div>
+                <div className="mt-0.5 text-sm font-semibold leading-snug" style={{ color: C.navy }}>
+                  {HERO_BRIDGE_ITEM.title}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Sparkles size={12} style={{ color: C.primary }} />
+              <span className="text-[11px]" style={{ color: C.subtle }}>
+                Mapped to
+              </span>
+              <span
+                className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+                style={{
+                  borderColor: "#B3F5FF",
+                  background: C.primarySoft,
+                  color: C.primary,
+                }}
+              >
+                <CheckCircle2 size={12} />
+                {HERO_MAPPED_SKILL}
+              </span>
+              {HERO_BRIDGE_ITEM.suggestion.slice(1).map((skill) => (
+                <span
+                  key={skill}
+                  className="rounded-full border px-2 py-0.5 text-[11px]"
+                  style={{ borderColor: C.border, color: C.slate, background: "rgba(244,245,247,0.8)" }}
+                >
+                  {skill}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex justify-center" aria-hidden>
+            <div
+              className="flex h-7 w-7 items-center justify-center rounded-full border bg-white"
+              style={{ borderColor: C.border, color: C.primary }}
+            >
+              <ChevronRight size={14} className="rotate-90" />
+            </div>
+          </div>
+
+          <div className="rounded-lg border bg-white p-4" style={{ borderColor: C.border }}>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: C.subtle }}>
+                  Promotion readiness
+                </div>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span className="text-2xl font-bold tracking-tight tabular-nums" style={{ color: C.navy }}>
+                    {readiness}%
+                  </span>
+                  <span className="text-xs" style={{ color: C.subtle }}>
+                    toward {targetLevel}
+                  </span>
+                </div>
+              </div>
+              <div className="min-w-[120px] flex-1 sm:max-w-[160px]">
+                <div className="h-1.5 overflow-hidden rounded-full" style={{ background: "#EBECF0" }}>
+                  <div
+                    className="h-full rounded-full"
+                    style={{ width: `${readiness}%`, background: C.green }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4 space-y-3 border-t pt-4" style={{ borderColor: C.border }}>
+              {HERO_READINESS_SKILLS.map((skill) => (
+                <PreviewCompetencyBar key={skill.name} {...skill} />
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** Full app shell + dashboard - mirrors the signed-in Dashboard view */
 export function LandingDashboardPreview({
   className = "",
   variant = "full",
 }: {
   className?: string;
-  /** Hero uses a focused crop that fits the sales column without squashing cards */
+  /** Hero uses a bridge crop: one win → skill → readiness */
   variant?: "hero" | "full";
 }) {
-  const compact = variant === "hero";
-
-  if (compact) {
-    return (
-      <div className={`relative ml-auto w-full max-w-[560px] ${className}`}>
-        <div
-          className="relative overflow-hidden border bg-white shadow-sm"
-          style={{ borderColor: C.border, borderRadius: 12 }}
-        >
-          <div className="flex" style={{ background: C.bg }}>
-            <aside
-              className="hidden w-[52px] shrink-0 flex-col border-r sm:flex"
-              style={{ borderColor: C.border, background: "#fff" }}
-              aria-hidden
-            >
-              <div
-                className="flex h-12 items-center justify-center border-b"
-                style={{ borderColor: C.border }}
-              >
-                <BrandMark size={22} />
-              </div>
-              <nav className="flex flex-1 flex-col items-center gap-1 p-2">
-                {SIDEBAR_NAV.slice(0, 5).map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <div
-                      key={item.label}
-                      className="flex h-9 w-9 items-center justify-center rounded-md"
-                      style={{
-                        background: item.active ? C.primarySoft : "transparent",
-                        color: item.active ? C.primary : C.subtle,
-                      }}
-                      title={item.label}
-                    >
-                      <Icon size={16} />
-                    </div>
-                  );
-                })}
-              </nav>
-            </aside>
-
-            <div className="flex min-w-0 flex-1 flex-col">
-              <div
-                className="flex h-12 items-center justify-between gap-3 border-b px-4"
-                style={{ borderColor: C.border, background: "#fff" }}
-              >
-                <div className="text-sm font-bold" style={{ color: C.navy }}>
-                  Dashboard
-                </div>
-                <span
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[11px] font-semibold text-white"
-                  style={{ background: C.primary }}
-                >
-                  + Capture Evidence
-                </span>
-              </div>
-
-              <div className="space-y-4 p-4 sm:p-5">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <PreviewStatCard
-                    icon={<TrendingUp size={18} />}
-                    label="Evidence this quarter"
-                    value={String(PREVIEW_STATS.evidenceThisQuarter)}
-                    tone="info"
-                    compact
-                  />
-                  <PreviewStatCard
-                    icon={<Calendar size={18} />}
-                    label="Current streak"
-                    value={`${PREVIEW_STATS.streak} weeks`}
-                    tone="success"
-                    compact
-                  />
-                </div>
-
-                <div className="rounded-lg border bg-white p-4" style={{ borderColor: C.border }}>
-                  <PreviewSectionHeader
-                    title="Action Inbox"
-                    sub="Auto-captured events ready to map to skills"
-                    right={
-                      <Badge tone="warning" icon={<AlertCircle size={12} />}>
-                        {PREVIEW_INBOX.length} pending
-                      </Badge>
-                    }
-                  />
-                  <div className="mt-3 divide-y" style={{ borderColor: C.border }}>
-                    {PREVIEW_INBOX.slice(0, 2).map((item) => (
-                      <PreviewInboxRow key={item.id} {...item} compact />
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
+  if (variant === "hero") {
+    return <LandingHeroBridgePreview className={className} />;
   }
 
   return (
@@ -728,72 +843,6 @@ export function LandingReportPreview({ className = "" }: { className?: string })
   );
 }
 
-const PREVIEW_LADDER = {
-  currentLevel: "L3 Engineer",
-  targetLevel: "L4 Senior Engineer",
-  readiness: 72,
-  topStrength: { name: "Code Quality", score: 3.75 },
-  primaryGap: { name: "Leadership", score: 2.25 },
-  competencies: [
-    { name: "System Design", current: 2.75, target: 4, isGap: true },
-    { name: "Leadership", current: 2.25, target: 4, isGap: true },
-    { name: "Delivery", current: 3.5, target: 4 },
-    { name: "Communication", current: 3.5, target: 4 },
-    { name: "Code Quality", current: 3.75, target: 4 },
-  ],
-} as const;
-
-function PreviewCompetencyBar({
-  name,
-  current,
-  target,
-  isGap = false,
-}: {
-  name: string;
-  current: number;
-  target: number;
-  isGap?: boolean;
-}) {
-  const currentPct = (current / target) * 100;
-  const targetPct = 100;
-
-  return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-sm font-semibold" style={{ color: C.navy }}>
-            {name}
-          </span>
-          {isGap && (
-            <span
-              className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
-              style={{ background: C.amberSoft, color: "#974F00" }}
-            >
-              Gap
-            </span>
-          )}
-        </div>
-        <span className="shrink-0 text-xs font-medium tabular-nums" style={{ color: C.slate }}>
-          {current.toFixed(2)} / {target}
-        </span>
-      </div>
-      <div className="relative h-2 overflow-hidden rounded-full" style={{ background: "#EBECF0" }}>
-        <div
-          className="absolute inset-y-0 left-0 rounded-full opacity-30"
-          style={{ width: `${targetPct}%`, background: C.primary }}
-        />
-        <div
-          className="absolute inset-y-0 left-0 rounded-full"
-          style={{
-            width: `${currentPct}%`,
-            background: isGap ? "#FF991F" : C.green,
-          }}
-        />
-      </div>
-    </div>
-  );
-}
-
 /** Compact skills-preview - mirrors Promotion Readiness view */
 export function LandingLadderPreview({ className = "" }: { className?: string }) {
   const { currentLevel, targetLevel, readiness, topStrength, primaryGap, competencies } =
@@ -875,8 +924,8 @@ export function LandingLadderPreview({ className = "" }: { className?: string })
 
           <div className={`${glass.card} mt-4 p-5`}>
             <PreviewSectionHeader
-              title="Competency Ladder"
-              sub="Current scores vs. L4 target - gaps highlighted"
+              title="Skills for your next level"
+              sub="Current scores vs. L4 target. Gaps highlighted."
             />
             <div className="mt-4 space-y-4">
               {competencies.map((c) => (
