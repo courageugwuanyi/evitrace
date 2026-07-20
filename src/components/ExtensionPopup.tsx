@@ -42,7 +42,7 @@ type KnowledgeEntry = {
   userId: string;
 };
 
-const WEB_APP_BASE_URL = "https://evitrace.vercel.app";
+const WEB_APP_BASE_URL = "https://getevitrace.com";
 const SETTINGS_URL = `${WEB_APP_BASE_URL}/settings/profile`;
 const PROFILE_SETTINGS_URL = `${WEB_APP_BASE_URL}/settings/profile`;
 const BRAND_ICON_SRC = "/icons/icon128.png?v=20260621";

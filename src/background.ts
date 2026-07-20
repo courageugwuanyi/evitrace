@@ -21,9 +21,9 @@ const AUTH_SYNC_MESSAGE_TYPE = "AUTH_SYNC_BRIDGE_SESSION";
 const AUTH_STATE_CHANGE_MESSAGE_TYPE = "AUTH_STATE_CHANGE";
 const SYNC_SUPABASE_SESSION_MESSAGE_TYPE = "SYNC_SUPABASE_SESSION";
 const WEB_APP_MATCH_PATTERNS = [
-  "https://evitrace.vercel.app/*",
+  "https://getevitrace.com/*",
 ];
-const DEFAULT_CAPTURE_DEEPLINK_URL = "https://evitrace.vercel.app/?action=capture";
+const DEFAULT_CAPTURE_DEEPLINK_URL = "https://getevitrace.com/?action=capture";
 
 type ChromeApi = {
   storage: {
@@ -320,7 +320,7 @@ function focusWindow(windowId: number): Promise<void> {
 }
 
 async function handleNotificationDeepLink(): Promise<void> {
-  const appUrl = "https://evitrace.vercel.app/?action=capture";
+  const appUrl = "https://getevitrace.com/?action=capture";
   const tabs = await queryTabs(WEB_APP_MATCH_PATTERNS);
   const existingTab = tabs.find((tab) => typeof tab.id === "number");
   if (existingTab?.id) {

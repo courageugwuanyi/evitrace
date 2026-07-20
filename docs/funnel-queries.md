@@ -2,6 +2,8 @@
 
 First-party queries against `public.product_events` (and related tables). Run in the Supabase SQL editor.
 
+**How to run:** Each section below is **one** SQL statement. Copy the whole fenced block, paste once, Run. Supabase shows only the last statement’s result if you paste multiple `select`s, so sections that need several metrics are written as a single query with multiple columns.
+
 **Cadence:** twice per week during the 14-day acquisition window (e.g. Mon + Thu).  
 **Wedge denominator:** `role_intent = 'junior_to_mid'`. Percentages are directional until ≥10 wedge `signup_completed`.
 
@@ -17,7 +19,7 @@ First-party queries against `public.product_events` (and related tables). Run in
 | `manager_review_action` | Manager saves match/status on engineer evidence (`user_id` = manager) |
 | `paid_beta_requested` | Paid-beta form |
 
-Production app: `https://evitrace.vercel.app`  
+Production app: `https://getevitrace.com`  
 Migration: `supabase/migrations/202607200900_gtm_activation_events_and_intent.sql`
 
 ---
@@ -25,7 +27,6 @@ Migration: `supabase/migrations/202607200900_gtm_activation_events_and_intent.sq
 ## 0. Health check (run first)
 
 ```sql
--- Table exists + recent volume
 select event, count(*) as n, max(created_at) as last_at
 from public.product_events
 where created_at > now() - interval '14 days'
@@ -42,14 +43,6 @@ If this errors with "relation does not exist", apply the GTM migration before an
 Success: ≥20 wedge signups **or** ≥5 product-activated (framework + first evidence).
 
 ```sql
--- Wedge signups (N)
-select count(distinct user_id) as wedge_signups
-from public.product_events
-where event = 'signup_completed'
-  and props->>'role_intent' = 'junior_to_mid'
-  and created_at > now() - interval '14 days';
-
--- Product-activated in window (framework_set + first evidence)
 with wedge as (
   select distinct user_id
   from public.product_events
@@ -70,10 +63,14 @@ ev as (
     and (props->>'is_first')::boolean is true
     and created_at > now() - interval '14 days'
 )
-select count(*) as product_activated
-from wedge w
-join fw using (user_id)
-join ev using (user_id);
+select
+  (select count(*) from wedge) as wedge_signups,
+  (
+    select count(*)
+    from wedge w
+    join fw using (user_id)
+    join ev using (user_id)
+  ) as product_activated;
 ```
 
 ---
@@ -233,15 +230,24 @@ select
 Success: ≥3 `paid_beta_requested` **or** ≥1 invoice (invoice is out of band until Stripe).
 
 ```sql
-select count(*) as paid_beta_events
-from public.product_events
-where event = 'paid_beta_requested'
-  and created_at > now() - interval '28 days';
-
-select count(*) as paid_beta_rows,
-       count(*) filter (where status = 'confirmed') as confirmed
-from public.paid_beta_requests
-where created_at > now() - interval '28 days';
+select
+  (
+    select count(*)
+    from public.product_events
+    where event = 'paid_beta_requested'
+      and created_at > now() - interval '28 days'
+  ) as paid_beta_events,
+  (
+    select count(*)
+    from public.paid_beta_requests
+    where created_at > now() - interval '28 days'
+  ) as paid_beta_rows,
+  (
+    select count(*)
+    from public.paid_beta_requests
+    where created_at > now() - interval '28 days'
+      and status = 'confirmed'
+  ) as confirmed;
 ```
 
 ---
@@ -249,44 +255,41 @@ where created_at > now() - interval '28 days';
 ## 6. Top-of-funnel (landing → signup)
 
 ```sql
-with bounds as (
-  select now() - interval '14 days' as since
-)
 select
   count(*) filter (where event = 'landing_view') as landing_views,
   count(*) filter (where event = 'primary_cta_clicked') as cta_clicks,
   count(*) filter (where event = 'signup_started') as signup_started,
   count(*) filter (where event = 'signup_completed') as signup_completed
-from public.product_events, bounds
-where created_at > bounds.since;
+from public.product_events
+where created_at > now() - interval '14 days';
 ```
 
 ---
 
 ## 7. Day-0 timing sample (manual smoke aid)
 
-After a cold account smoke, paste the user_id and check step gaps:
+After a cold account smoke, replace the UUID below, then paste once.
+
+Targets: framework ≤3m, evidence ≤5m, invite ≤2m after evidence.
 
 ```sql
--- replace :uid
-select event, created_at, props
-from public.product_events
-where user_id = :uid
-order by created_at;
-
--- Gaps from signup (targets: framework ≤3m, evidence ≤5m, invite ≤2m after evidence)
-with s as (
-  select min(created_at) as t0
-  from public.product_events
-  where user_id = :uid and event = 'signup_completed'
+with params as (
+  select '00000000-0000-0000-0000-000000000000'::uuid as uid  -- paste smoke user_id
+),
+s as (
+  select min(e.created_at) as t0
+  from public.product_events e, params p
+  where e.user_id = p.uid and e.event = 'signup_completed'
 )
 select
   e.event,
   e.created_at,
-  extract(epoch from (e.created_at - s.t0)) / 60.0 as minutes_from_signup
-from public.product_events e, s
-where e.user_id = :uid
-  and e.event in ('framework_set', 'evidence_created', 'manager_invite_sent')
+  e.props,
+  round(extract(epoch from (e.created_at - s.t0)) / 60.0, 2) as minutes_from_signup
+from public.product_events e
+cross join params p
+left join s on true
+where e.user_id = p.uid
 order by e.created_at;
 ```
 
