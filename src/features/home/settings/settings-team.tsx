@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { createManagerInvite } from "@/lib/api/manager-invites.functions";
+import { track } from "@/lib/analytics/track";
 import { useAuth } from "@/lib/auth";
 import { getSafeErrorMessage } from "@/lib/safe-error-message";
 import { supabase } from "@/lib/supabase";
@@ -115,13 +116,21 @@ export function TeamSettings() {
       setActiveInviteUrl(inviteUrl);
       window.localStorage.setItem(ACTIVE_INVITE_URL_STORAGE_KEY, inviteUrl);
       setPendingInvite({
-        id: `local-${Date.now()}`,
+        id: result.inviteId || `local-${Date.now()}`,
         relationType: "manager",
         expiresAt: result.expiresAt,
         inviteUrl,
       });
       setActiveManager(null);
       setCopied(false);
+      void track(
+        "manager_invite_sent",
+        {
+          invite_id: result.inviteId,
+          relation_type: "manager",
+        },
+        { userId },
+      );
       toast.success("Invite link generated");
     } catch (error) {
       const message = getSafeErrorMessage(error, "Failed to generate invite link.");

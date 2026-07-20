@@ -1,0 +1,10 @@
+---
+description: Never add Cursor as a git commit co-author
+alwaysApply: true
+---
+
+# No Cursor co-author on commits
+
+Never add `Co-authored-by: Cursor <cursoragent@cursor.com>` (or any Cursor/agent co-author trailer) to git commits.
+
+If a hook or tool appends it automatically, strip it before finishing the commit (amend only when amend rules allow; otherwise make a new commit that does not include the trailer).

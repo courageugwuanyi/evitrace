@@ -5,6 +5,18 @@ First-party queries against `public.product_events` (and related tables). Run in
 **Cadence:** twice per week during the 14-day acquisition window (e.g. Mon + Thu).  
 **Wedge denominator:** `role_intent = 'junior_to_mid'`. Percentages are directional until ≥10 wedge `signup_completed`.
 
+**Emitters (client `track()`):**
+
+| Event | When |
+|-------|------|
+| `landing_view` / `primary_cta_clicked` | Marketing landing |
+| `signup_started` / `signup_completed` | Auth + path chips |
+| `framework_set` | Junior→Mid starter apply |
+| `evidence_created` | Evidence insert (`props.is_first`) |
+| `manager_invite_sent` | Settings → Generate invite link (`props.invite_id`) |
+| `manager_review_action` | Manager saves match/status on engineer evidence (`user_id` = manager) |
+| `paid_beta_requested` | Paid-beta form |
+
 Production app: `https://evitrace.vercel.app`  
 Migration: `supabase/migrations/202607200900_gtm_activation_events_and_intent.sql`
 
@@ -140,13 +152,14 @@ invited as (
 reviewed as (
   select distinct i.user_id
   from invited i
-  -- manager_review_action is logged by the manager; stitch via invite_id when present
+  -- manager_review_action is logged as the manager user_id; stitch via engineer_id or invite_id
   where exists (
     select 1
     from public.product_events e
     where e.event = 'manager_review_action'
       and (
-        e.props->>'invite_id' in (
+        e.props->>'engineer_id' = i.user_id::text
+        or e.props->>'invite_id' in (
           select pe.props->>'invite_id'
           from public.product_events pe
           where pe.user_id = i.user_id

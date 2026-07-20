@@ -60,7 +60,7 @@ export interface AuthCtx {
   signin: (email: string, password: string) => Promise<boolean>
   /** @deprecated Prefer requestMagicLink — password registration removed (D23). */
   signup: (u: AuthUser & { password: string }) => Promise<boolean>
-  /** Email magic-link for signup or sign-in (D23). */
+  /** Email sign-in link for signup or sign-in (D23). */
   requestMagicLink: (email: string, intent?: 'signin' | 'signup') => Promise<boolean>
   signout: () => Promise<void>
   /** Session-based profile update. Password ignored (D23 clean cut). */
@@ -762,7 +762,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       })
 
       if (error) {
-        toast.error(getSafeErrorMessage(error, 'Could not send magic link. Try again or use Google/Microsoft.'))
+        // Prefer Auth message/code in toast; banner copy stays plain.
+        // Common cause: custom SMTP misconfigured (Brevo sender ≠ SMTP login).
+        console.error('[auth] signInWithOtp failed', {
+          message: error.message,
+          code: (error as { code?: string }).code,
+          status: error.status,
+        })
+        toast.error(
+          getSafeErrorMessage(
+            error,
+            'Could not send a sign-in link. Check email SMTP in Supabase, or use Google/Microsoft.',
+          ),
+        )
         return false
       }
 

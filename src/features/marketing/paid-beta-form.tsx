@@ -47,7 +47,7 @@ export function PaidBetaInterestForm({
           Request paid beta
         </h3>
         <p className="text-sm mt-2" style={{ color: C.slate }}>
-          Sign in with a verified email (SSO or magic link) so we can follow up without spam.
+          Sign in with a verified email so we can follow up without spam.
         </p>
         <div className="mt-4 flex gap-2">
           <PrimaryBtn type="button" onClick={onNeedSignIn}>
