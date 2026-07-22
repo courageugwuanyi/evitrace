@@ -1463,6 +1463,7 @@ function EvitraceApp({
                               (contextEvidence?.length ?? 0) === 0 ? (
                                 <ActivationLadderCard
                                   userId={userId}
+                                  roleIntent={user?.roleIntent ?? null}
                                   hasFramework={Boolean(
                                     currentFramework?.categories?.length ||
                                       frameworkCategories.length,

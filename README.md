@@ -145,8 +145,8 @@ Full control over your profile and the app's behaviour:
 - **Avatar** — upload a profile photo (stored in Supabase Storage)
 - **Notifications** — configure daily reminders, manager approval alerts, weekly digest, browser push, and IANA-based reminder timezone
 - **Extension** — reminder preferences plus per-source auto-capture toggles (Jira, GitHub, Bitbucket, Slack, Teams, Confluence, Notion)
-- **Framework** — select an active built-in or custom template; **mid-level starter skills** is the built-in default and is applied automatically (reused, never duplicated); build custom frameworks by hand, import competency matrices as JSON or category CSV, or paste handbook/wiki text (each competency becomes a category with its sub-skills, matching the built-in starter format, with an optional Weight/Level Name/Description scale detected automatically); every import lets you set your own framework name and shows a preview before saving; export templates for editing; delete custom frameworks you added (falls back to the built-in default). Built-in frameworks cannot be deleted, and framework names must be unique so duplicates cannot be created
-- **Dashboard** — toggle sample pinned resources and knowledge anchors used for empty-state onboarding; activation card for starter skills + first proof of work
+- **Framework** — select an active built-in or custom template; four built-in starter skills lists ship, one per career step (**Mid-level engineer**, **Senior engineer**, **Staff engineer**, and **Engineering manager** starter skills), and the one matching the user's onboarding choice is applied on the dashboard (reused, never duplicated; **Mid-level engineer starter skills** is the fallback default); build custom frameworks by hand, import competency matrices as JSON or category CSV, or paste handbook/wiki text (each competency becomes a category with its sub-skills, matching the built-in starter format, with an optional Weight/Level Name/Description scale detected automatically); every import lets you set your own framework name and shows a preview before saving; export templates for editing; delete custom frameworks you added (falls back to the built-in default). Built-in frameworks cannot be deleted, and framework names must be unique so duplicates cannot be created
+- **Dashboard** — toggle sample pinned resources and knowledge anchors used for empty-state onboarding; activation card offers the starter skills list that matches the chosen career step plus first proof of work
 - Active framework changes update `profiles.active_framework_id` and propagate through shared app context/query state
 
 ### Auth & activation (GTM)
@@ -376,7 +376,7 @@ The schema mirrors the app's domain model. Most tables are user-scoped via `user
 | `team_shared_resources` | Manager Team Share posts (`kind`: resource / idea / review / feedback; optional `url_context` + `body`) |
 | `pinned_resources` | Workspace-pinned evidence/objective/knowledge/report links |
 | `notifications` | In-app notification records |
-| `competency_frameworks` | Built-in and custom competency framework definitions (built-in default is **Mid-level engineer starter skills**; `is_system_default` marks built-ins; unique name per owner prevents duplicates; RLS lets users read built-ins but only insert/update/delete their own non-default rows, so built-ins cannot be deleted or spoofed) |
+| `competency_frameworks` | Built-in and custom competency framework definitions (four built-in starter skills lists, one per career step: Mid-level, Senior, Staff, and Engineering manager; fallback default is **Mid-level engineer starter skills**; `is_system_default` marks built-ins; unique name per owner prevents duplicates; RLS lets users read built-ins but only insert/update/delete their own non-default rows, so built-ins cannot be deleted or spoofed) |
 | `competency_categories` | Framework category/question definitions |
 
 **Storage buckets**

@@ -1,27 +1,33 @@
 import React, { useState } from "react";
-import { applyJuniorMidStarter } from "@/lib/api/junior-mid-starter";
+import { applyStarterFramework } from "@/lib/api/starter-framework";
+import { getStarterFramework } from "@/features/home/onboarding/starter-frameworks";
 import { C, Card, GhostBtn, PrimaryBtn } from "@/features/home/shared/ui-kit";
 
 /**
  * First-session activation card: one-click starter skills list + capture CTA.
+ * The starter matches the career step the user picked during onboarding
+ * (role_intent), so the copy and applied framework stay consistent.
  */
 export function ActivationLadderCard({
   userId,
+  roleIntent,
   onFrameworkApplied,
   onCapture,
   hasFramework,
 }: {
   userId: string;
+  roleIntent?: string | null;
   onFrameworkApplied: () => void;
   onCapture: () => void;
   hasFramework: boolean;
 }) {
   const [applying, setApplying] = useState(false);
+  const starter = getStarterFramework(roleIntent);
 
   async function handleStarter() {
     setApplying(true);
     try {
-      const id = await applyJuniorMidStarter(userId);
+      const id = await applyStarterFramework(userId, roleIntent);
       if (id) onFrameworkApplied();
     } finally {
       setApplying(false);
@@ -34,8 +40,7 @@ export function ActivationLadderCard({
         Get started in two steps
       </div>
       <p className="text-xs mt-1.5 leading-relaxed" style={{ color: C.slate }}>
-        Add a starter skills list for junior to mid-level. Then save one example from work you
-        already shipped.
+        {starter.cardBlurb}
       </p>
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
         {!hasFramework ? (
@@ -45,7 +50,7 @@ export function ActivationLadderCard({
             onClick={() => void handleStarter()}
             className="justify-center"
           >
-            {applying ? "Applying..." : "Use mid-level starter skills"}
+            {applying ? "Applying..." : starter.applyLabel}
           </PrimaryBtn>
         ) : (
           <PrimaryBtn type="button" onClick={onCapture} className="justify-center">
@@ -54,7 +59,7 @@ export function ActivationLadderCard({
         )}
         {hasFramework ? (
           <GhostBtn type="button" onClick={() => void handleStarter()} disabled={applying}>
-            {applying ? "Applying..." : "Switch to mid-level starter"}
+            {applying ? "Applying..." : starter.switchLabel}
           </GhostBtn>
         ) : (
           <GhostBtn type="button" onClick={onCapture} disabled={!hasFramework}>

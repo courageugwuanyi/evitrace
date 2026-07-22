@@ -86,6 +86,6 @@ export function parseKnowledgeItemRow(item: KnowledgeItemRow): KnowledgeHubItem 
     challenge,
     lesson,
     referenceLinks: mergedReferenceLinks,
-    ...(isSampleKnowledgeId(item.id) ? { isSample: true } : {}),
+    ...(isSampleKnowledgeId(item.id, item.user_id) ? { isSample: true } : {}),
   };
 }
