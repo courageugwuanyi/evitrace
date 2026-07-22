@@ -39,11 +39,7 @@ const buildSampleKnowledgeRows = (userId: string): SampleKnowledgeInsert[] => [
     description:
       "When order timeline endpoints slow down under load, inspect the ORM query count first. Collapsing related fetches into a single join or batched lookup removed the N+1 bottleneck and cut p95 latency.",
     reference_links: [
-      { url: "https://www.youtube.com/watch?v=HXV3zeQKqGY", displayMode: "embed" },
-      {
-        url: "https://docs.google.com/document/d/1h_0CBwlhcvUVPZUnPFht4NmXJSwe3l1PsW5H4xzh3xg/edit",
-        displayMode: "embed",
-      },
+      { url: "https://www.youtube.com/watch?v=lki69QjwU4Y", displayMode: "embed" },
     ],
   },
   {

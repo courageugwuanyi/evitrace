@@ -88,13 +88,11 @@ const buildSampleObjectiveRows = (userId: string) => [
       learn: [
         {
           criteria: "Use online / in-person / written resources to learn about UX Personas",
-          evidence:
-            "https://docs.google.com/document/d/1h_0CBwlhcvUVPZUnPFht4NmXJSwe3l1PsW5H4xzh3xg/edit",
+          evidence: "A documented list of high-level topics and concepts covered by the learning",
         },
         {
           criteria: "Use online / in-person / written resources to learn about goals of good UX",
-          evidence:
-            "https://docs.google.com/document/d/1XdAjX5VBNMUmeohWRfkGeNBa0Enl68a57fK0A4VJfXA/edit",
+          evidence: "A documented list of high-level topics and concepts covered by the learning",
         },
         {
           criteria:
@@ -103,8 +101,7 @@ const buildSampleObjectiveRows = (userId: string) => [
         },
         {
           criteria: "Use online / in-person / written resources to learn about Design System",
-          evidence:
-            "https://docs.google.com/document/d/18sUhUN7q4cjHOU2RihDlJhuuB2YVgbK_7HkDwdwmXSw/edit",
+          evidence: "A documented list of high-level topics and concepts covered by the learning",
         },
         {
           criteria: "Use online / in-person / written resources to learn about UX knowledge",
@@ -247,7 +244,7 @@ const buildSampleObjectiveRows = (userId: string) => [
     title: "Define retry/idempotency policy for payment webhooks",
     competency: "System Design",
     due: "2026-08-21",
-    status: "Pending Approval",
+    status: "In Progress",
     statement:
       "Publish and align on a robust idempotency and retry policy to prevent duplicate payment side effects.",
     date_authored: "2025-09-24",
