@@ -76,7 +76,7 @@ describe("embed + report deep links", () => {
     );
     expect(
       resolveEmbeddableMedia(
-        "https://docs.google.com/document/d/1h_0CBwlhcvUVPZUnPFht4NmXJSwe3l1PsW5H4xzh3xg/edit",
+        "https://docs.google.com/document/d/EXAMPLE_GENERIC_DOC_ID_1234567890/edit",
       )?.kind,
     ).toBe("google");
   });

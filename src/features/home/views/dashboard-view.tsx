@@ -63,22 +63,13 @@ export function DashboardView({
         when: "Sample",
         isSample: true,
       },
-      {
-        id: "SAMPLE-INBOX-INCIDENT-03",
-        source: "PagerDuty",
-        icon: null,
-        title: "Incident note captured: led SEV-2 cache stampede response and postmortem actions",
-        suggestion: ["Delivery", "Leadership"],
-        when: "Sample",
-        isSample: true,
-      },
     ] satisfies InboxViewItem[];
-    if (live.length >= 3) return live;
+    if (live.length >= 2) return live;
     const used = new Set(live.map((item) => item.id));
     const dismissed = new Set(dismissedSampleInboxIds);
     const filler = samples
       .filter((item) => !used.has(item.id) && !dismissed.has(item.id))
-      .slice(0, 3 - live.length);
+      .slice(0, 2 - live.length);
     return [...live, ...filler];
   }, [inbox, showSampleData, dismissedSampleInboxIds]);
   const active = stats.focusAreas;
