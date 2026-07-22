@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AnimatePresence } from "framer-motion";
 import {
   AlertTriangle,
   CloudUpload,
@@ -12,10 +13,10 @@ import {
 } from "lucide-react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { ConfirmDialog } from "@/features/home/shared/overlays";
 import {
   MATRIX_PILLARS,
   SAMPLE_MATRIX_TEMPLATE,
-  buildMatrixFromRawText,
   levelFromCurrentRole,
   normalizeMatrix,
 } from "@/features/home/assessment/competency-matrix";
@@ -24,9 +25,12 @@ import {
   SAMPLE_CATEGORY_FRAMEWORK_TEMPLATE,
   categoryDraftToCsv,
   draftToCategoryMatrix,
+  handbookToMatrix,
   parseCategoryCsv,
   parseCategoryJson,
+  parseHandbookText,
   type CategoryFrameworkDraft,
+  type ParsedHandbook,
 } from "@/features/home/settings/category-framework";
 import {
   parseFrameworkCategoryMap,
@@ -35,7 +39,6 @@ import {
 import { C, Card, Field, GhostBtn, Input, PrimaryBtn, Select } from "@/features/home/shared/ui-kit";
 import { getFrameworkDisplayName, useSetActiveFramework, type FrameworkOption } from "@/lib/api/settings";
 import { useAuth } from "@/lib/auth";
-import { toLocalDateString } from "@/lib/datetime";
 import { getSafeErrorMessage } from "@/lib/safe-error-message";
 import { supabase } from "@/lib/supabase";
 
@@ -66,6 +69,8 @@ export function FrameworkSettings() {
   const [selectedFrameworkId, setSelectedFrameworkId] = useState("");
   const [selectedTrackId, setSelectedTrackId] = useState("");
   const [rawText, setRawText] = useState("");
+  const [handbookName, setHandbookName] = useState("");
+  const [handbookPreview, setHandbookPreview] = useState<ParsedHandbook | null>(null);
 
   const { data: frameworkOptions = [], isLoading: loadingFrameworks } = useQuery({
     queryKey: ["framework-options", frameworkUserId],
@@ -95,6 +100,44 @@ export function FrameworkSettings() {
   });
 
   const setActiveFrameworkMutation = useSetActiveFramework(frameworkUserId);
+  const [frameworkPendingDelete, setFrameworkPendingDelete] = useState<FrameworkOption | null>(null);
+
+  const deleteFrameworkMutation = useMutation({
+    mutationFn: async (framework: FrameworkOption) => {
+      if (!frameworkUserId) throw new Error("Sign in to remove frameworks.");
+      if (framework.is_system_default) {
+        throw new Error("Built-in frameworks cannot be removed.");
+      }
+      const { error } = await (supabase.from("competency_frameworks") as any)
+        .delete()
+        .eq("id", framework.id)
+        .eq("user_id", frameworkUserId)
+        .eq("is_system_default", false);
+      if (error) throw error;
+      return framework.id;
+    },
+    onSuccess: async (deletedId) => {
+      const wasActive = profileActiveFrameworkId === deletedId;
+      const remaining = frameworkOptions.filter((f) => f.id !== deletedId);
+      // When the active framework is removed, fall back to the built-in default.
+      const fallback = remaining.find((f) => f.is_system_default) ?? remaining[0] ?? null;
+      if (wasActive && fallback) {
+        setSelectedFrameworkId(fallback.id);
+        await setActiveFrameworkMutation.mutateAsync(fallback.id);
+      } else if (selectedFrameworkId === deletedId) {
+        setSelectedFrameworkId(fallback?.id ?? "");
+      }
+      void queryClient.invalidateQueries({ queryKey: ["framework-options", frameworkUserId] });
+      void queryClient.invalidateQueries({ queryKey: ["profile-active-framework", frameworkUserId] });
+      void queryClient.invalidateQueries({ queryKey: ["active-framework-context", frameworkUserId] });
+      void queryClient.invalidateQueries({ queryKey: ["active-framework-matrix", frameworkUserId] });
+      void queryClient.invalidateQueries({ queryKey: ["profile", frameworkUserId] });
+      toast.success("Framework removed.");
+    },
+    onError: (error: Error) => {
+      toast.error(getSafeErrorMessage(error, "Unable to remove framework right now."));
+    },
+  });
 
   const saveFrameworkMutation = useMutation({
     mutationFn: async ({
@@ -106,10 +149,29 @@ export function FrameworkSettings() {
       matrix: unknown;
       description?: string;
     }) => {
+      const trimmedName = name.trim();
+      // Prevent duplicates: block names that already exist as a built-in default or
+      // as one of this user's own frameworks (case-insensitive).
+      const { data: existing, error: existingError } = await (
+        supabase.from("competency_frameworks") as any
+      )
+        .select("id,name,is_system_default")
+        .or(`is_system_default.eq.true,user_id.eq.${frameworkUserId}`);
+      if (existingError) throw existingError;
+      const clash = (existing ?? []).find(
+        (f: { name: string }) => f.name.trim().toLowerCase() === trimmedName.toLowerCase(),
+      );
+      if (clash) {
+        throw new Error(
+          clash.is_system_default
+            ? `"${trimmedName}" is a built-in framework. Pick a different name.`
+            : `You already have a framework named "${trimmedName}". Pick a different name or edit the existing one.`,
+        );
+      }
       const { data, error } = await (supabase.from("competency_frameworks") as any)
         .insert({
           user_id: frameworkUserId,
-          name,
+          name: trimmedName,
           description: description ?? null,
           is_system_default: false,
           matrix,
@@ -285,64 +347,45 @@ export function FrameworkSettings() {
   };
 
   const processRawTextIntoFramework = () => {
-    if (!frameworkUserId) {
-      toast.error("Sign in before importing frameworks.");
-      return;
-    }
     if (!rawText.trim()) {
       toast.error("Paste source text before processing.");
       return;
     }
-    const matrix = buildMatrixFromRawText(rawText);
-    saveFrameworkMutation.mutate({
-      name: `Quick-Start Framework ${toLocalDateString()}`,
-      matrix,
-      description: "Generated from quick-start raw text import.",
-    });
+    const parsed = parseHandbookText(rawText);
+    if (!parsed || parsed.categories.length === 0) {
+      toast.error(
+        "Couldn't find competencies in that text. Check that each competency has a name and sub-skills, then try again.",
+      );
+      return;
+    }
+    setHandbookPreview(parsed);
+  };
+
+  const saveHandbookFramework = () => {
+    if (!frameworkUserId) {
+      toast.error("Sign in before importing frameworks.");
+      return;
+    }
+    if (!handbookPreview) return;
+    const name = handbookName.trim() || "Imported competency framework";
+    saveFrameworkMutation.mutate(
+      {
+        name,
+        matrix: handbookToMatrix(handbookPreview),
+        description: "Imported from handbook text.",
+      },
+      {
+        onSuccess: () => {
+          setHandbookPreview(null);
+          setRawText("");
+          setHandbookName("");
+        },
+      },
+    );
   };
 
   return (
     <div className="space-y-6">
-      <Card className="p-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <h3 className="text-base font-bold tracking-tight" style={{ color: C.navy }}>
-              Mid-level starter skills
-            </h3>
-            <p className="text-xs mt-1" style={{ color: C.subtle }}>
-              Starter template. Replace with your company&apos;s skills list later. One click
-              applies about 10 software-engineer skills and makes them active.
-            </p>
-          </div>
-          <PrimaryBtn
-            type="button"
-            disabled={!frameworkUserId || saveFrameworkMutation.isPending}
-            onClick={() => {
-              if (!frameworkUserId) return;
-              void (async () => {
-                const { applyJuniorMidStarter } = await import("@/lib/api/junior-mid-starter");
-                const id = await applyJuniorMidStarter(frameworkUserId);
-                if (!id) return;
-                setSelectedFrameworkId(id);
-                void queryClient.invalidateQueries({ queryKey: ["framework-options", frameworkUserId] });
-                void queryClient.invalidateQueries({
-                  queryKey: ["profile-active-framework", frameworkUserId],
-                });
-                void queryClient.invalidateQueries({
-                  queryKey: ["active-framework-context", frameworkUserId],
-                });
-                void queryClient.invalidateQueries({
-                  queryKey: ["active-framework-matrix", frameworkUserId],
-                });
-              })();
-            }}
-          >
-            <Sparkles size={14} />
-            Use mid-level starter skills
-          </PrimaryBtn>
-        </div>
-      </Card>
-
       <Card className="p-6">
         <div>
           <h3 className="text-base font-bold tracking-tight" style={{ color: C.navy }}>
@@ -355,26 +398,41 @@ export function FrameworkSettings() {
 
         <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
           <Field label="Framework">
-            <Select
-              icon={<Layers size={14} />}
-              value={selectedFrameworkId}
-              disabled={loadingFrameworks || frameworkOptions.length === 0}
-              onChange={(e) => linkSelectedFramework(e.target.value)}
-            >
-              {frameworkOptions.length === 0 ? (
-                <option value="">No frameworks available</option>
-              ) : (
-                frameworkOptions.map((framework) => (
-                  <option
-                    key={framework.id}
-                    value={framework.id}
-                    title={getFrameworkDisplayName(framework)}
-                  >
-                    {truncateFrameworkLabel(getFrameworkDisplayName(framework))}
-                  </option>
-                ))
+            <div className="flex items-center gap-2">
+              <Select
+                icon={<Layers size={14} />}
+                value={selectedFrameworkId}
+                disabled={loadingFrameworks || frameworkOptions.length === 0}
+                onChange={(e) => linkSelectedFramework(e.target.value)}
+              >
+                {frameworkOptions.length === 0 ? (
+                  <option value="">No frameworks available</option>
+                ) : (
+                  frameworkOptions.map((framework) => (
+                    <option
+                      key={framework.id}
+                      value={framework.id}
+                      title={getFrameworkDisplayName(framework)}
+                    >
+                      {truncateFrameworkLabel(getFrameworkDisplayName(framework))}
+                    </option>
+                  ))
+                )}
+              </Select>
+              {activeFramework && !activeFramework.is_system_default && (
+                <button
+                  type="button"
+                  onClick={() => setFrameworkPendingDelete(activeFramework)}
+                  disabled={deleteFrameworkMutation.isPending}
+                  className="shrink-0 h-9 w-9 inline-flex items-center justify-center rounded border transition-colors hover:bg-[#FFEBE6] disabled:opacity-50"
+                  style={{ borderColor: C.border, color: C.red }}
+                  title="Remove this custom framework"
+                  aria-label="Remove this custom framework"
+                >
+                  <Trash2 size={15} />
+                </button>
               )}
-            </Select>
+            </div>
           </Field>
           <div className="text-xs pb-2" style={{ color: C.subtle }}>
             {isActiveSelection ? (
@@ -479,6 +537,23 @@ export function FrameworkSettings() {
         isSaving={saveFrameworkMutation.isPending}
       />
 
+      <AnimatePresence>
+        {frameworkPendingDelete && (
+          <ConfirmDialog
+            destructive
+            title="Remove this framework?"
+            description={`"${getFrameworkDisplayName(frameworkPendingDelete)}" will be permanently removed. If it is your active framework, your workspace switches back to the built-in default.`}
+            confirmLabel="Remove framework"
+            onCancel={() => setFrameworkPendingDelete(null)}
+            onConfirm={() => {
+              const target = frameworkPendingDelete;
+              setFrameworkPendingDelete(null);
+              deleteFrameworkMutation.mutate(target);
+            }}
+          />
+        )}
+      </AnimatePresence>
+
       <Card className="p-6">
         <div>
           <h3 className="text-base font-bold tracking-tight" style={{ color: C.navy }}>
@@ -577,25 +652,90 @@ export function FrameworkSettings() {
           </summary>
           <div className="px-4 pb-4 border-t" style={{ borderColor: C.border }}>
             <p className="mt-3 text-xs leading-relaxed" style={{ color: C.slate }}>
-              Paste competency text from a handbook or wiki. Lines are classified into matrix pillars
-              and saved as a custom framework.
+              Paste competency text from a handbook or wiki. Each competency becomes a category with
+              its sub-skills, matching the built-in starter format. If your text includes a scale
+              table (Weight / Level Name / Description), it is detected automatically.
             </p>
+            <div className="mt-3">
+              <Field label="Framework name">
+                <Input
+                  value={handbookName}
+                  onChange={(e) => setHandbookName(e.target.value)}
+                  placeholder="e.g. Engineering Competency Framework"
+                />
+              </Field>
+            </div>
             <textarea
               value={rawText}
               onChange={(e) => setRawText(e.target.value)}
-              placeholder="Paste competency descriptions or bullet points..."
+              placeholder="Paste your competencies, one per block, each with a name, a short description, and its sub-skills..."
               className="mt-3 w-full min-h-[140px] resize-y rounded-md border p-3 text-sm leading-relaxed outline-none"
               style={{ borderColor: C.border, color: C.navy }}
             />
             <div className="mt-3">
-              <PrimaryBtn
-                onClick={processRawTextIntoFramework}
-                disabled={saveFrameworkMutation.isPending || !rawText.trim()}
-              >
+              <PrimaryBtn onClick={processRawTextIntoFramework} disabled={!rawText.trim()}>
                 <Sparkles size={14} />
                 Process text
               </PrimaryBtn>
             </div>
+
+            {handbookPreview && (
+              <div
+                className="mt-4 rounded-md border p-3"
+                style={{ borderColor: "#B3D4FF", background: C.primarySoft }}
+              >
+                <div className="text-sm font-semibold" style={{ color: C.navy }}>
+                  Import preview ({handbookPreview.categories.length}{" "}
+                  {handbookPreview.categories.length === 1 ? "competency" : "competencies"})
+                </div>
+                {handbookPreview.effectivenessScale &&
+                  handbookPreview.effectivenessScale.length > 0 && (
+                    <div className="mt-1 text-xs" style={{ color: C.slate }}>
+                      Detected a {handbookPreview.effectivenessScale.length}-point effectiveness scale.
+                    </div>
+                  )}
+                <div
+                  className="mt-2 max-h-56 overflow-y-auto text-xs space-y-2"
+                  style={{ color: C.slate }}
+                >
+                  {handbookPreview.categories.map((category, categoryIndex) => (
+                    <div key={`${category.name}-${categoryIndex}`}>
+                      <div className="font-semibold" style={{ color: C.navy }}>
+                        {category.name}{" "}
+                        <span className="font-normal" style={{ color: C.subtle }}>
+                          ({category.items.length})
+                        </span>
+                      </div>
+                      {category.summary && (
+                        <div className="italic" style={{ color: C.subtle }}>
+                          {category.summary}
+                        </div>
+                      )}
+                      <ul className="mt-1 space-y-1 pl-3 list-disc">
+                        {category.items.map((item, index) => (
+                          <li
+                            key={`${category.name}-${index}`}
+                            className="whitespace-pre-wrap leading-relaxed"
+                          >
+                            {item}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-3 flex gap-2">
+                  <PrimaryBtn
+                    onClick={saveHandbookFramework}
+                    disabled={saveFrameworkMutation.isPending || !frameworkUserId}
+                  >
+                    <Save size={14} />
+                    {saveFrameworkMutation.isPending ? "Saving..." : "Save and activate"}
+                  </PrimaryBtn>
+                  <GhostBtn onClick={() => setHandbookPreview(null)}>Dismiss</GhostBtn>
+                </div>
+              </div>
+            )}
           </div>
         </details>
       </Card>

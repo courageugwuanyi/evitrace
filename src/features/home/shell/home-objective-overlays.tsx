@@ -27,10 +27,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { getSafeErrorMessage } from "@/lib/safe-error-message";
-import {
-  openObjectiveArtifactUrl,
-  uploadObjectiveArtifact,
-} from "@/lib/api/objective-artifacts";
+import { openObjectiveArtifactUrl, uploadObjectiveArtifact } from "@/lib/api/objective-artifacts";
 import { useAuth } from "@/lib/auth";
 import {
   Badge,
@@ -42,7 +39,12 @@ import {
   Select,
 } from "@/features/home/shared/ui-kit";
 import { Backdrop, ConfirmDialog, Textarea } from "@/features/home/shared/overlays";
-import { type Objective, type SuccessCriterion, getCriterionEvidenceLinks, withCriterionEvidenceLinks } from "@/features/home/shared/models";
+import {
+  type Objective,
+  type SuccessCriterion,
+  getCriterionEvidenceLinks,
+  withCriterionEvidenceLinks,
+} from "@/features/home/shared/models";
 import {
   COMPETENCY_DESC,
   resolveCategoryFromFramework,
@@ -130,7 +132,7 @@ export function CreateObjectiveModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          className="p-5 border-b flex items-center justify-between"
+          className="p-5 border-b flex items-center justify-between shrink-0"
           style={{ borderColor: C.border }}
         >
           <div>
@@ -153,9 +155,9 @@ export function CreateObjectiveModal({
           </button>
         </div>
 
-        <div className="grid grid-cols-5 flex-1 overflow-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-5 flex-1 min-h-0 overflow-y-auto lg:overflow-hidden">
           {/* Form */}
-          <div className="col-span-3 p-6 overflow-y-auto space-y-6">
+          <div className="lg:col-span-3 p-6 lg:overflow-y-auto space-y-6">
             <div className="space-y-4">
               <div className="text-[11px]" style={{ color: C.subtle }}>
                 Fields marked <span style={{ color: "#DE350B" }}>*</span> are required.
@@ -175,7 +177,7 @@ export function CreateObjectiveModal({
                   placeholder="Describe what you intend to achieve and why it matters."
                 />
               </Field>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field
                   label="Start Date (Authored Date)"
                   required
@@ -315,7 +317,7 @@ export function CreateObjectiveModal({
 
           {/* Guidance */}
           <aside
-            className="col-span-2 border-l p-6 overflow-y-auto"
+            className="lg:col-span-2 border-t lg:border-t-0 lg:border-l p-6 lg:overflow-y-auto"
             style={{ borderColor: C.border, background: C.bg }}
           >
             <div className="flex items-center gap-2 mb-3">
@@ -372,7 +374,7 @@ export function CreateObjectiveModal({
         </div>
 
         <div
-          className="p-4 border-t flex items-center justify-end gap-2"
+          className="p-4 border-t flex items-center justify-end gap-2 shrink-0"
           style={{ borderColor: C.border }}
         >
           <GhostBtn onClick={onClose}>Cancel</GhostBtn>
@@ -1237,79 +1239,81 @@ export function ObjectiveSlideover({
                           {rows.map((r, i) => {
                             const links = getCriterionEvidenceLinks(r);
                             return (
-                            <div
-                              key={i}
-                              className="px-4 py-3 grid grid-cols-[1fr_auto] gap-3 items-start min-w-0"
-                              style={{ borderColor: C.border }}
-                            >
-                              <div className="min-w-0">
-                                <div
-                                  className="text-sm leading-snug break-words"
-                                  style={{ color: C.navy }}
-                                >
-                                  {r.criteria}
+                              <div
+                                key={i}
+                                className="px-4 py-3 grid grid-cols-[1fr_auto] gap-3 items-start min-w-0"
+                                style={{ borderColor: C.border }}
+                              >
+                                <div className="min-w-0">
+                                  <div
+                                    className="text-sm leading-snug break-words"
+                                    style={{ color: C.navy }}
+                                  >
+                                    {r.criteria}
+                                  </div>
+                                  {links.length > 0 && (
+                                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                      {links.map((link) => (
+                                        <a
+                                          key={link}
+                                          href={/^https?:\/\//i.test(link) ? link : undefined}
+                                          target={/^https?:\/\//i.test(link) ? "_blank" : undefined}
+                                          rel="noreferrer"
+                                          className="inline-flex max-w-full items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-semibold truncate"
+                                          style={{
+                                            borderColor: C.border,
+                                            color: /^https?:\/\//i.test(link)
+                                              ? C.primary
+                                              : C.subtle,
+                                            background: "#FFFFFF",
+                                          }}
+                                          title={link}
+                                          onClick={(event) => {
+                                            if (!/^https?:\/\//i.test(link)) event.preventDefault();
+                                          }}
+                                        >
+                                          <Paperclip size={10} />
+                                          <span className="truncate max-w-[220px]">{link}</span>
+                                          {/^https?:\/\//i.test(link) && <ExternalLink size={10} />}
+                                        </a>
+                                      ))}
+                                    </div>
+                                  )}
+                                  {(r.attachments ?? []).length > 0 && (
+                                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                      {(r.attachments ?? []).map((attachment, attachmentIndex) => (
+                                        <button
+                                          key={`${attachment.url}-${attachmentIndex}`}
+                                          type="button"
+                                          onClick={() => {
+                                            void openObjectiveArtifactUrl(attachment.url).catch(
+                                              (error) => {
+                                                toast.error(
+                                                  getSafeErrorMessage(
+                                                    error,
+                                                    "Unable to open attachment.",
+                                                  ),
+                                                );
+                                              },
+                                            );
+                                          }}
+                                          className="inline-flex max-w-[200px] items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-semibold truncate"
+                                          style={{
+                                            borderColor: C.border,
+                                            color: C.primary,
+                                            background: "#DEEBFF",
+                                          }}
+                                          title={attachment.label}
+                                        >
+                                          <ExternalLink size={10} />
+                                          <span className="truncate">{attachment.label}</span>
+                                        </button>
+                                      ))}
+                                    </div>
+                                  )}
                                 </div>
-                                {links.length > 0 && (
-                                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                                    {links.map((link) => (
-                                      <a
-                                        key={link}
-                                        href={/^https?:\/\//i.test(link) ? link : undefined}
-                                        target={/^https?:\/\//i.test(link) ? "_blank" : undefined}
-                                        rel="noreferrer"
-                                        className="inline-flex max-w-full items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-semibold truncate"
-                                        style={{
-                                          borderColor: C.border,
-                                          color: /^https?:\/\//i.test(link) ? C.primary : C.subtle,
-                                          background: "#FFFFFF",
-                                        }}
-                                        title={link}
-                                        onClick={(event) => {
-                                          if (!/^https?:\/\//i.test(link)) event.preventDefault();
-                                        }}
-                                      >
-                                        <Paperclip size={10} />
-                                        <span className="truncate max-w-[220px]">{link}</span>
-                                        {/^https?:\/\//i.test(link) && <ExternalLink size={10} />}
-                                      </a>
-                                    ))}
-                                  </div>
-                                )}
-                                {(r.attachments ?? []).length > 0 && (
-                                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                                    {(r.attachments ?? []).map((attachment, attachmentIndex) => (
-                                      <button
-                                        key={`${attachment.url}-${attachmentIndex}`}
-                                        type="button"
-                                        onClick={() => {
-                                          void openObjectiveArtifactUrl(attachment.url).catch(
-                                            (error) => {
-                                              toast.error(
-                                                getSafeErrorMessage(
-                                                  error,
-                                                  "Unable to open attachment.",
-                                                ),
-                                              );
-                                            },
-                                          );
-                                        }}
-                                        className="inline-flex max-w-[200px] items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-semibold truncate"
-                                        style={{
-                                          borderColor: C.border,
-                                          color: C.primary,
-                                          background: "#DEEBFF",
-                                        }}
-                                        title={attachment.label}
-                                      >
-                                        <ExternalLink size={10} />
-                                        <span className="truncate">{attachment.label}</span>
-                                      </button>
-                                    ))}
-                                  </div>
-                                )}
+                                {r.done ? <Badge tone="success">Done</Badge> : null}
                               </div>
-                              {r.done ? <Badge tone="success">Done</Badge> : null}
-                            </div>
                             );
                           })}
                           {rows.length === 0 && (
@@ -1471,10 +1475,7 @@ export function ObjectiveSlideover({
                     file,
                   })
                     .then((uploaded) => {
-                      setLinks((prev) => [
-                        ...prev,
-                        { label: uploaded.label, url: uploaded.url },
-                      ]);
+                      setLinks((prev) => [...prev, { label: uploaded.label, url: uploaded.url }]);
                       toast.success("Artifact uploaded.");
                     })
                     .catch((error) => {
@@ -1496,10 +1497,7 @@ export function ObjectiveSlideover({
                       file,
                     })
                       .then((uploaded) => {
-                        setLinks((prev) => [
-                          ...prev,
-                          { label: uploaded.label, url: uploaded.url },
-                        ]);
+                        setLinks((prev) => [...prev, { label: uploaded.label, url: uploaded.url }]);
                         toast.success("Artifact uploaded.");
                       })
                       .catch((error) => {

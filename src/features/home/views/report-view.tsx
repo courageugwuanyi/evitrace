@@ -24,7 +24,7 @@ import {
   TrendingUp,
   X,
 } from "lucide-react";
-import { C, Card, GhostBtn, PrimaryBtn, Badge } from "@/features/home/shared/ui-kit";
+import { C, Card, GhostBtn, PrimaryBtn, SecondaryBtn, Badge } from "@/features/home/shared/ui-kit";
 import { type EvidenceRecord, type Objective } from "@/features/home/shared/models";
 import { useFramework } from "@/context/FrameworkContext";
 import {
@@ -34,7 +34,11 @@ import {
 } from "@/features/home/shared/framework-taxonomy";
 import { formatDisplayDate } from "@/features/home/shared/formatters";
 import { AssessmentsArchiveTable } from "@/features/home/assessment/assessment-history";
-import type { Assessment, ReviewSession } from "@/features/home/assessment/assessment-domain";
+import type {
+  Assessment,
+  AssessmentWizardDraft,
+  ReviewSession,
+} from "@/features/home/assessment/assessment-domain";
 import { type InboxViewItem } from "@/features/home/shell/home-route-contracts";
 import {
   buildCategoryPerformance,
@@ -60,6 +64,7 @@ type ReportViewProps = {
   onClearReview: () => void;
   onStartReview: () => void;
   onOpenHistory: () => void;
+  wizardDraft: AssessmentWizardDraft | null;
   pinnedReportIds?: Set<string>;
   onToggleReportPin?: (assessment: Assessment) => void;
 };
@@ -79,15 +84,22 @@ export function ReportView({
   onClearReview,
   onStartReview,
   onOpenHistory,
+  wizardDraft,
   pinnedReportIds,
   onToggleReportPin,
 }: ReportViewProps) {
+  const startReviewLabel = wizardDraft
+    ? "Resume Performance Review"
+    : "Start Performance Review";
   const { categories, getQuestionsForCategory } = useFramework();
   const frameworkCategoryMap = useMemo(
     () => buildFrameworkCategoryMapFromContext(categories, getQuestionsForCategory),
     [categories, getQuestionsForCategory],
   );
-  const categoryEntries = useMemo(() => Object.entries(frameworkCategoryMap), [frameworkCategoryMap]);
+  const categoryEntries = useMemo(
+    () => Object.entries(frameworkCategoryMap),
+    [frameworkCategoryMap],
+  );
   const frameworkCategoryNames = useMemo(
     () => categoryEntries.map(([categoryName]) => categoryName),
     [categoryEntries],
@@ -98,7 +110,10 @@ export function ReportView({
 
   const deltas = useMemo(() => buildReportDeltas(review), [review]);
   const justification = useMemo(() => buildReportJustification(review), [review]);
-  const highlightedEvidence = useMemo(() => buildHighlightedEvidence(review, evidence), [review, evidence]);
+  const highlightedEvidence = useMemo(
+    () => buildHighlightedEvidence(review, evidence),
+    [review, evidence],
+  );
   const overallReadiness = useMemo(() => computeOverallReadiness(review), [review]);
   const reportManagerName = review?.manager?.trim() ?? "";
 
@@ -175,19 +190,19 @@ export function ReportView({
   if (!review) {
     return (
       <div className="space-y-6">
-        <div className="flex items-center justify-between print-hide">
+        <div className="flex flex-col gap-3 print-hide sm:flex-row sm:items-center sm:justify-between">
           <div className="text-sm" style={{ color: C.subtle }}>
             Archive of all performance assessments. Click any row to load its full report.
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <GhostBtn onClick={onOpenHistory}>
               <History size={14} />
               Open in modal
             </GhostBtn>
-            <PrimaryBtn onClick={onStartReview} className="!px-6 !h-10 whitespace-nowrap">
+            <SecondaryBtn onClick={onStartReview} className="!px-6 !h-10 whitespace-nowrap">
               <ClipboardList size={14} />
-              Start Performance Review
-            </PrimaryBtn>
+              {startReviewLabel}
+            </SecondaryBtn>
           </div>
         </div>
 
@@ -211,7 +226,7 @@ export function ReportView({
               No finalized performance review yet
             </h3>
             <p className="mt-2 text-sm leading-relaxed" style={{ color: C.slate }}>
-              Click "Start Performance Review" above to launch the wizard. Once finalized, this page
+              Click "{startReviewLabel}" above to launch the wizard. Once finalized, this page
               auto-generates a shareable summary with the competency delta, justification notes,
               highlighted evidence, and a 1-on-1 talking points checklist.
             </p>
@@ -223,19 +238,19 @@ export function ReportView({
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6 print-hide gap-3">
+      <div className="flex flex-wrap items-center justify-between mb-6 print-hide gap-3">
         <GhostBtn onClick={onClearReview} className="-ml-2">
           <ArrowLeft size={14} />
           Back to Assessments Archive
         </GhostBtn>
-        <PrimaryBtn onClick={onStartReview} className="!px-6 !h-10 whitespace-nowrap">
+        <SecondaryBtn onClick={onStartReview} className="!px-6 !h-10 whitespace-nowrap">
           <ClipboardList size={14} />
-          Start Performance Review
-        </PrimaryBtn>
+          {startReviewLabel}
+        </SecondaryBtn>
       </div>
 
       <article
-        className="max-w-4xl mx-auto bg-white border rounded shadow-md p-10 print-document print:w-full print:m-0 print:p-0 print:text-slate-900 print:border-slate-200"
+        className="max-w-4xl mx-auto bg-white border rounded shadow-md p-5 sm:p-10 print-document print:w-full print:m-0 print:p-0 print:text-slate-900 print:border-slate-200"
         style={{ borderColor: C.border }}
       >
         <header className="print:break-inside-avoid">
@@ -297,7 +312,10 @@ export function ReportView({
             <span style={{ color: C.navy, fontWeight: 600 }}>
               {formatCategoryNames(
                 lowestOpportunityCategories,
-                formatCategoryNames(categoriesForSummary.slice(-1), "the current framework baseline"),
+                formatCategoryNames(
+                  categoriesForSummary.slice(-1),
+                  "the current framework baseline",
+                ),
               )}
             </span>
             . Current readiness remains{" "}
@@ -358,9 +376,10 @@ export function ReportView({
               const categoryScores = Object.values(review.scores[categoryName] ?? {});
               const avgCurrent =
                 categoryScores.length > 0
-                  ? +(categoryScores.reduce((sum, score) => sum + score.next, 0) / categoryScores.length).toFixed(
-                      2,
-                    )
+                  ? +(
+                      categoryScores.reduce((sum, score) => sum + score.next, 0) /
+                      categoryScores.length
+                    ).toFixed(2)
                   : DEFAULT_EFFECTIVENESS_WEIGHT;
               const mappedEvidence = approved.filter((record) => {
                 const matched =
@@ -370,7 +389,11 @@ export function ReportView({
               });
               const expectationCount = frameworkCategoryMap[categoryName]?.items.length ?? 0;
               return (
-                <div key={categoryName} className="rounded border p-4" style={{ borderColor: C.border }}>
+                <div
+                  key={categoryName}
+                  className="rounded border p-4"
+                  style={{ borderColor: C.border }}
+                >
                   <div className="text-sm font-semibold" style={{ color: C.navy }}>
                     {categoryName}
                   </div>
@@ -378,8 +401,8 @@ export function ReportView({
                     {frameworkCategoryMap[categoryName]?.summary || "No summary provided."}
                   </div>
                   <div className="text-xs mt-2" style={{ color: C.slate }}>
-                    Avg Score: {avgCurrent.toFixed(2)} / 5 · Evidence Logged: {mappedEvidence.length} · Rubric
-                    Items: {expectationCount}
+                    Avg Score: {avgCurrent.toFixed(2)} / 5 · Evidence Logged:{" "}
+                    {mappedEvidence.length} · Rubric Items: {expectationCount}
                   </div>
                 </div>
               );
@@ -579,7 +602,7 @@ export function ReportView({
               ))}
             </ol>
 
-            <div className="mt-4 flex items-center gap-2">
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
               <input
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
@@ -590,7 +613,7 @@ export function ReportView({
                 className="flex-1 h-9 px-3 text-sm rounded border bg-white focus:outline-none"
                 style={{ borderColor: C.border, color: C.navy }}
               />
-              <GhostBtn onClick={addTopic}>
+              <GhostBtn onClick={addTopic} className="justify-center">
                 <Plus size={14} />
                 Add Topic
               </GhostBtn>
@@ -608,14 +631,15 @@ export function ReportView({
             </div>
             {!isPersistedAssessment && review && (
               <div className="mt-2 text-xs" style={{ color: C.subtle }}>
-                Sample assessments are read-only. Finalize a live assessment to persist 1-on-1 topics.
+                Sample assessments are read-only. Finalize a live assessment to persist 1-on-1
+                topics.
               </div>
             )}
           </div>
         </section>
 
         <footer
-          className="mt-10 pt-6 border-t text-xs flex items-center justify-between"
+          className="mt-10 pt-6 border-t text-xs flex flex-wrap items-center justify-between gap-2"
           style={{ borderColor: C.border, color: C.subtle }}
         >
           <span>Generated by Evitrace · Confidential</span>
@@ -668,16 +692,16 @@ function LearningResourceModal({
   }, [competency, options]);
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
       style={{ background: "rgba(9, 30, 66, 0.54)", backdropFilter: "blur(2px)" }}
       onClick={onCancel}
     >
       <div
-        className="bg-white rounded-lg shadow-2xl w-full max-w-lg border"
+        className="bg-white rounded-lg shadow-2xl w-full max-w-lg border flex max-h-[92vh] flex-col"
         style={{ borderColor: C.border }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="p-5 border-b" style={{ borderColor: C.border }}>
+        <div className="p-5 border-b shrink-0" style={{ borderColor: C.border }}>
           <div className="text-base font-bold" style={{ color: C.navy }}>
             Add Learning Resource
           </div>
@@ -685,7 +709,7 @@ function LearningResourceModal({
             Curate a resource to help close the gap on a target competency.
           </div>
         </div>
-        <div className="p-5 space-y-4">
+        <div className="p-5 space-y-4 flex-1 overflow-y-auto">
           <div>
             <label
               className="text-xs font-semibold uppercase tracking-wide"
@@ -753,7 +777,7 @@ function LearningResourceModal({
           </div>
         </div>
         <div
-          className="px-5 py-3 border-t flex items-center justify-end gap-2"
+          className="px-5 py-3 border-t flex items-center justify-end gap-2 shrink-0"
           style={{ borderColor: C.border, background: C.bg }}
         >
           <GhostBtn onClick={onCancel}>Cancel</GhostBtn>

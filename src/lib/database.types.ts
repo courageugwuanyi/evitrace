@@ -278,6 +278,7 @@ export type Database = {
           success_criteria: Json
           is_archived: boolean
           archived_date: string | null
+          sort_order: number
           created_at: string
           updated_at: string
         }
@@ -300,6 +301,7 @@ export type Database = {
           success_criteria?: Json
           is_archived?: boolean
           archived_date?: string | null
+          sort_order?: number
           created_at?: string
           updated_at?: string
         }
@@ -322,6 +324,7 @@ export type Database = {
           success_criteria?: Json
           is_archived?: boolean
           archived_date?: string | null
+          sort_order?: number
           created_at?: string
           updated_at?: string
         }

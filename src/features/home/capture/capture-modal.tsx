@@ -15,7 +15,7 @@ import {
 import { toast } from "sonner";
 import { useFramework } from "@/context/FrameworkContext";
 import { useWorkspace } from "@/features/home/context/WorkspaceContext";
-import { C, Field, GhostBtn, Input, PrimaryBtn, Select } from "@/features/home/shared/ui-kit";
+import { C, Dropdown, Field, GhostBtn, Input, PrimaryBtn } from "@/features/home/shared/ui-kit";
 import { inferCompetencyFromText, polishText } from "@/features/home/shared/text-utils";
 
 function Backdrop({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
@@ -25,7 +25,7 @@ function Backdrop({ children, onClose }: { children: React.ReactNode; onClose: (
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.15 }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
       style={{ background: "rgba(9, 30, 66, 0.54)", backdropFilter: "blur(2px)" }}
       onClick={onClose}
     >
@@ -114,21 +114,44 @@ export function CaptureModal({
   const knowledgeInputValid =
     !knowledgeReferenceInput || /^https?:\/\/\S+\.\S+/i.test(knowledgeReferenceInput);
 
+  const [suggestedCategory, setSuggestedCategory] = useState<string | null>(null);
+
   function onCategoryChange(v: string) {
     setCategory(v);
     setSubcategory(categoryMap[v]?.items[0] ?? "");
+    // The user made an explicit choice, so drop any pending suggestion.
+    setSuggestedCategory(null);
   }
 
-  function handleAutoMapCompetency() {
+  // Non-destructive: propose a category from keywords instead of overwriting the
+  // user's current selection. They apply or dismiss it explicitly.
+  function handleSuggestCompetency() {
+    if (!hasFrameworkTaxonomy) {
+      toast.info("Add a competency framework in Settings first.");
+      return;
+    }
+    if (!title.trim() && !description.trim()) {
+      toast.info("Add a title or description first.");
+      return;
+    }
     const inferred = inferCompetencyFromText(title, description);
-    const mappedCategory = categories.includes(inferred)
+    const match = categories.includes(inferred)
       ? inferred
-      : (categories.find((candidate) => candidate.toLowerCase().includes(inferred.toLowerCase())) ??
-        categories[0] ??
-        "");
-    setCategory(mappedCategory);
-    setSubcategory(categoryMap[mappedCategory]?.items[0] ?? "");
-    toast.success("Competency auto-mapped.");
+      : categories.find((candidate) =>
+          candidate.toLowerCase().includes(inferred.toLowerCase()),
+        );
+    if (!match) {
+      toast.info("Could not confidently match a competency. Please pick one below.");
+      return;
+    }
+    setSuggestedCategory(match);
+  }
+
+  function applySuggestedCompetency() {
+    if (!suggestedCategory) return;
+    setCategory(suggestedCategory);
+    setSubcategory(categoryMap[suggestedCategory]?.items[0] ?? "");
+    setSuggestedCategory(null);
   }
 
   useEffect(() => {
@@ -139,6 +162,9 @@ export function CaptureModal({
 
   useEffect(() => {
     if (isLoading) return;
+    if (suggestedCategory && !categories.includes(suggestedCategory)) {
+      setSuggestedCategory(null);
+    }
     if (categories.length === 0) {
       if (category) setCategory("");
       if (subcategory) setSubcategory("");
@@ -161,16 +187,27 @@ export function CaptureModal({
     initialCategory,
     initialSubcategory,
     isLoading,
+    suggestedCategory,
   ]);
 
-  function handlePolishContent() {
+  function handleTidyFormatting() {
     if (!title.trim() && !description.trim()) {
-      toast.info("Add title or description first.");
+      toast.info("Add a title or description first.");
       return;
     }
+    const previousTitle = title;
+    const previousDescription = description;
     if (title.trim()) setTitle((prev) => polishText(prev));
     if (description.trim()) setDescription((prev) => polishText(prev));
-    toast.success("Content polished.");
+    toast.success("Formatting tidied.", {
+      action: {
+        label: "Undo",
+        onClick: () => {
+          setTitle(previousTitle);
+          setDescription(previousDescription);
+        },
+      },
+    });
   }
 
   function resetKnowledgeFields() {
@@ -205,12 +242,12 @@ export function CaptureModal({
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.96 }}
         transition={{ duration: 0.18 }}
-        className="bg-white rounded-lg shadow-2xl w-full max-w-xl border"
+        className="bg-white rounded-lg shadow-2xl w-full max-w-xl border flex max-h-[92vh] flex-col"
         style={{ borderColor: C.border }}
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          className="p-5 border-b flex items-center justify-between"
+          className="p-5 border-b flex items-center justify-between shrink-0"
           style={{ borderColor: C.border }}
         >
           <div>
@@ -237,7 +274,7 @@ export function CaptureModal({
             <X size={18} />
           </button>
         </div>
-        <div className="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
+        <div className="p-5 space-y-4 flex-1 overflow-y-auto">
           {!isManagerPersona && (
             <div
               className="inline-flex rounded-md border p-0.5"
@@ -297,29 +334,60 @@ export function CaptureModal({
                 style={{ borderColor: C.border, background: "#FAFBFC" }}
               >
                 <div className="text-[11px] font-semibold" style={{ color: C.slate }}>
-                  AI Assistant Actions
+                  Writing helpers
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <GhostBtn
                     type="button"
                     className="border h-8 px-2.5"
-                    onClick={handlePolishContent}
+                    onClick={handleTidyFormatting}
                   >
                     <Sparkles size={13} />
-                    Polish Content
+                    Tidy formatting
                   </GhostBtn>
                   <GhostBtn
                     type="button"
                     className="border h-8 px-2.5"
-                    onClick={handleAutoMapCompetency}
+                    onClick={handleSuggestCompetency}
                   >
-                    <Sparkles size={13} />
-                    Auto-Map Competency
+                    <Wrench size={13} />
+                    Suggest competency
                   </GhostBtn>
                 </div>
+                {suggestedCategory && (
+                  <div
+                    className="flex items-center justify-between gap-2 rounded border px-2.5 py-1.5"
+                    style={{ borderColor: C.border, background: "#fff" }}
+                  >
+                    <div className="text-[11px]" style={{ color: C.slate }}>
+                      Suggested competency:{" "}
+                      <span className="font-semibold" style={{ color: C.navy }}>
+                        {suggestedCategory}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={applySuggestedCompetency}
+                        className="inline-flex items-center rounded px-2 h-7 text-[11px] font-semibold text-white"
+                        style={{ background: C.primary }}
+                      >
+                        Apply
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSuggestedCategory(null)}
+                        className="rounded px-2 h-7 text-[11px] font-medium"
+                        style={{ color: C.slate }}
+                      >
+                        Dismiss
+                      </button>
+                    </div>
+                  </div>
+                )}
                 <div className="text-[11px]" style={{ color: C.subtle }}>
-                  AI will clean up your engineering shorthand for corporate clarity and auto-select
-                  matching competency options.
+                  Tidy formatting cleans up spacing and punctuation. Suggest competency picks a
+                  likely category from your text. Review before saving.
                 </div>
               </div>
               <Field label="Source Link" optional>
@@ -345,14 +413,17 @@ export function CaptureModal({
               {!isManagerPersona && (
                 <>
                   <Field label="Core Competency Tag" required>
-                    <Select value={category} onChange={(e) => onCategoryChange(e.target.value)}>
-                      {hasFrameworkTaxonomy ? null : (
-                        <option value="">No framework categories available</option>
-                      )}
-                      {categories.map((c) => (
-                        <option key={c}>{c}</option>
-                      ))}
-                    </Select>
+                    <Dropdown
+                      value={category}
+                      options={categories}
+                      onChange={onCategoryChange}
+                      placeholder={
+                        hasFrameworkTaxonomy
+                          ? "Select a competency category…"
+                          : "No framework categories available"
+                      }
+                      disabled={!hasFrameworkTaxonomy}
+                    />
                     <div className="text-[11px] mt-1.5 leading-relaxed" style={{ color: C.subtle }}>
                       {categoryMap[category]?.summary ||
                         competencyDescriptions[category] ||
@@ -360,18 +431,19 @@ export function CaptureModal({
                     </div>
                   </Field>
                   <Field label="Subcategory / Question" required>
-                    <Select
+                    <Dropdown
                       value={subcategory}
-                      onChange={(e) => setSubcategory(e.target.value)}
+                      options={categoryMap[category]?.items ?? []}
+                      onChange={setSubcategory}
+                      placeholder={
+                        !hasFrameworkTaxonomy
+                          ? "No framework categories available"
+                          : category
+                            ? "Select a subcategory / question…"
+                            : "Pick a category first"
+                      }
                       disabled={!hasFrameworkTaxonomy || !category}
-                    >
-                      {!hasFrameworkTaxonomy ? (
-                        <option value="">No framework categories available</option>
-                      ) : null}
-                      {(categoryMap[category]?.items ?? []).map((s) => (
-                        <option key={s}>{s}</option>
-                      ))}
-                    </Select>
+                    />
                   </Field>
                 </>
               )}
@@ -383,9 +455,7 @@ export function CaptureModal({
                   value={challenge}
                   onChange={(e) => setChallenge(e.target.value)}
                   placeholder={
-                    isManagerPersona
-                      ? "Summary label..."
-                      : "What challenge did you run into?"
+                    isManagerPersona ? "Summary label..." : "What challenge did you run into?"
                   }
                   rows={4}
                 />
@@ -474,7 +544,7 @@ export function CaptureModal({
           )}
         </div>
         <div
-          className="p-4 border-t flex items-center justify-end gap-2"
+          className="p-4 border-t flex items-center justify-end gap-2 shrink-0"
           style={{ borderColor: C.border }}
         >
           <GhostBtn onClick={onClose}>Cancel</GhostBtn>

@@ -79,10 +79,12 @@ SMART objective tracking with a Kanban-style board:
 
 - Create objectives with full SMART fields (Specific, Measurable, Achievable, Relevant, Time-bound)
 - Move objectives through **Pending Approval → In Progress → Completed**
+- Reorder cards within any board column by dragging (desktop) or using the up/down controls (mobile); the order is saved per column via each objective's `sort_order`
 - Completing an objective automatically creates a linked evidence entry
 - Define success criteria across three dimensions: Learn, Demonstrate, and Share
-- Attach supporting **artifacts** (PDF, images, docs, and similar) stored in a private Supabase Storage bucket (`objective-artifacts`), opened via short-lived signed URLs — not public links
+- Attach supporting **artifacts** (PDF, images, docs, and similar) stored in a private Supabase Storage bucket (`objective-artifacts`), opened via short-lived signed URLs, not public links
 - Archive, restore, or delete objectives as needed
+- Board, cards, and the create-objective and capture-evidence modals are responsive and usable on mobile
 
 ### Knowledge Hub
 
@@ -143,7 +145,7 @@ Full control over your profile and the app's behaviour:
 - **Avatar** — upload a profile photo (stored in Supabase Storage)
 - **Notifications** — configure daily reminders, manager approval alerts, weekly digest, browser push, and IANA-based reminder timezone
 - **Extension** — reminder preferences plus per-source auto-capture toggles (Jira, GitHub, Bitbucket, Slack, Teams, Confluence, Notion)
-- **Framework** — select an active built-in/custom template; one-click **mid-level starter skills**; import competency matrices as JSON or category CSV; export templates for editing
+- **Framework** — select an active built-in or custom template; **mid-level starter skills** is the built-in default and is applied automatically (reused, never duplicated); build custom frameworks by hand, import competency matrices as JSON or category CSV, or paste handbook/wiki text (each competency becomes a category with its sub-skills, matching the built-in starter format, with an optional Weight/Level Name/Description scale detected automatically); every import lets you set your own framework name and shows a preview before saving; export templates for editing; delete custom frameworks you added (falls back to the built-in default). Built-in frameworks cannot be deleted, and framework names must be unique so duplicates cannot be created
 - **Dashboard** — toggle sample pinned resources and knowledge anchors used for empty-state onboarding; activation card for starter skills + first proof of work
 - Active framework changes update `profiles.active_framework_id` and propagate through shared app context/query state
 
@@ -173,7 +175,7 @@ Evitrace includes manager invitation and relationship controls backed by SQL fun
 A floating panel inside the web app that simulates the Chrome extension capture experience:
 
 - Uses the same active framework taxonomy as the main app
-- Dynamically populates Category / Subcategory / Capability selectors from framework definitions
+- Capture Evidence uses Category / Subcategory selectors populated from framework definitions (wrapping dropdowns keep long option text inside the panel); Log Knowledge keeps the challenge → lesson → references flow without framework selectors
 - Shows active framework label (including built-in template naming)
 - Saves directly to your Evidence Log and Knowledge Log without leaving your current context
 
@@ -232,9 +234,16 @@ Create a `.env.local` file in the project root:
 ```env
 VITE_SUPABASE_URL=https://your-project-ref.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-key-here
+
+# Optional: only used by the Chrome extension build (bun run build:ext).
+# Points the extension's "Open Web App", capture deep links, session sync, and
+# manifest permissions at a specific web app origin. Defaults to
+# https://getevitrace.com when unset. Set this to test the extension against a
+# local web app.
+VITE_WEB_APP_URL=http://localhost:3000
 ```
 
-Both values are available in your Supabase project under **Settings → API**. These are the public anon credentials — all data access is enforced at the database level via Row Level Security policies.
+The Supabase values are available in your Supabase project under **Settings → API**. These are the public anon credentials — all data access is enforced at the database level via Row Level Security policies.
 
 > The app will throw a clear error at startup if either variable is missing or empty.
 
@@ -356,7 +365,7 @@ The schema mirrors the app's domain model. Most tables are user-scoped via `user
 | `paid_beta_requests` | Paid-beta interest rows (verified email; fail-closed with uniqueness) |
 | `evidence` | Evidence records with competency, status, and archive state |
 | `inbox_events` | Auto-captured integration events pending triage |
-| `objectives` | SMART objectives with success criteria (JSONB; may reference private artifact storage paths) |
+| `objectives` | SMART objectives with success criteria (JSONB; may reference private artifact storage paths); `sort_order` drives per-column card order on the board |
 | `assessments` | Finalized assessment snapshots and 1:1 topics |
 | `assessment_categories` | Per-category assessment rollups |
 | `assessment_questions` | Per-question scores, rationale, and linked evidence |
@@ -367,7 +376,7 @@ The schema mirrors the app's domain model. Most tables are user-scoped via `user
 | `team_shared_resources` | Manager Team Share posts (`kind`: resource / idea / review / feedback; optional `url_context` + `body`) |
 | `pinned_resources` | Workspace-pinned evidence/objective/knowledge/report links |
 | `notifications` | In-app notification records |
-| `competency_frameworks` | Built-in and custom competency framework definitions |
+| `competency_frameworks` | Built-in and custom competency framework definitions (built-in default is **Mid-level engineer starter skills**; `is_system_default` marks built-ins; unique name per owner prevents duplicates; RLS lets users read built-ins but only insert/update/delete their own non-default rows, so built-ins cannot be deleted or spoofed) |
 | `competency_categories` | Framework category/question definitions |
 
 **Storage buckets**
@@ -395,6 +404,14 @@ Build and load flow:
 3. Enable **Developer mode**
 4. Click **Load unpacked** and select `dist-ext/`
 
+> **Targeting a local web app:** the extension's web app origin is baked in at build time from `VITE_WEB_APP_URL` (defaults to `https://getevitrace.com`). Set it to your dev server to test locally, for example add `VITE_WEB_APP_URL=http://localhost:3000` to `.env.local` (then `bun run build:ext` targets localhost automatically) or pass it inline: `VITE_WEB_APP_URL=http://localhost:3000 bun run build:ext`. The build injects that origin into the popup, rewrites the service worker's web app origin, and adds it to the manifest host permissions and content-script matches so "Open Web App", capture deep links, and Supabase session sync (sign in/out between the popup and web app) all use localhost.
+>
+> **Important:** the extension and the web app must be on the **same origin** for sign in/out to sync, because the session bridge (content script + `chrome.scripting`) only runs on the origin baked into the build. A `localhost` web app plus a `getevitrace.com`-targeted extension will not share a session.
+>
+> **Packaging for the Chrome Web Store:** run `bun run build:ext:prod`, which forces `VITE_WEB_APP_URL=https://getevitrace.com` and overrides any local `.env.local` value.
+>
+> After rebuilding, reload the unpacked extension at `chrome://extensions`, then refresh the web app tab so the updated content script is injected.
+
 Current extension capabilities include:
 
 - Share authentication with the web app via `chrome.storage.local`
@@ -404,9 +421,9 @@ Current extension capabilities include:
 - Primary reminder cards with action buttons (**Log Evidence Now** / **Snooze**)
 - Offscreen audio ping before primary reminder delivery
 - Direct click-through to the Evitrace evidence workspace tab
-- Framework-reactive capture flows (category/subcategory/capability options come from the active framework)
+- Framework-reactive evidence capture (category/subcategory options come from the active framework; long options render in wrapping dropdowns that stay within the container)
 
-The extension is published on the [Chrome Web Store](https://chromewebstore.google.com/detail/evitrace/gfkngeckhhknpdmnllbjealhhnmgodmj) (current package **1.0.3**). Local unpacked loading via `dist-ext/` remains available for development. Release notes and upload steps: [`docs/chrome-web-store-release.md`](docs/chrome-web-store-release.md).
+The extension is published on the [Chrome Web Store](https://chromewebstore.google.com/detail/evitrace/gfkngeckhhknpdmnllbjealhhnmgodmj) (current package **1.0.4**). Package **1.0.4** keeps the popup signed in whenever the web app is signed in (the popup now persists its mirrored session in `localStorage`, since cookie storage is a no-op on `chrome-extension://` pages), and aligns the shipped service worker with the web app's IANA reminder time zones (for example `America/New_York`), which the previous UTC-offset scheduling could not parse. Local unpacked loading via `dist-ext/` remains available for development. Release notes and upload steps: [`docs/chrome-web-store-release.md`](docs/chrome-web-store-release.md).
 
 ---
 

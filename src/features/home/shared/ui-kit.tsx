@@ -88,6 +88,27 @@ export function PrimaryBtn({
   );
 }
 
+// Emphasized but non-primary action: outlined in the brand color so it stands
+// apart from the single filled PrimaryBtn on a screen (e.g. the global Capture
+// button) without reading as a plain GhostBtn.
+export function SecondaryBtn({
+  children,
+  className = "",
+  ...rest
+}: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      {...rest}
+      className={`inline-flex items-center gap-2 px-3 h-9 text-sm font-medium rounded border transition-colors ${className}`}
+      style={{ color: C.primary, borderColor: C.primary, background: C.card }}
+      onMouseEnter={(e) => (e.currentTarget.style.background = C.primarySoft)}
+      onMouseLeave={(e) => (e.currentTarget.style.background = C.card)}
+    >
+      {children}
+    </button>
+  );
+}
+
 export function GhostBtn({
   children,
   className = "",

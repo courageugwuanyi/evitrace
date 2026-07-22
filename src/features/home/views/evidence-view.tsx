@@ -204,8 +204,8 @@ export function EvidenceView({
       </div>
       <Card className="overflow-hidden">
         <div className="p-4 border-b space-y-3" style={{ borderColor: C.border }}>
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="w-72">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center">
+            <div className="w-full lg:w-72">
               <Input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
@@ -213,7 +213,7 @@ export function EvidenceView({
                 icon={<Search size={14} />}
               />
             </div>
-            <div className="w-40">
+            <div className="w-full lg:w-40">
               <Select
                 icon={<Calendar size={14} />}
                 value={dateRange}
@@ -225,7 +225,7 @@ export function EvidenceView({
                 <option value="This quarter">This quarter</option>
               </Select>
             </div>
-            <div className="w-48">
+            <div className="w-full lg:w-48">
               <Select
                 icon={<Filter size={14} />}
                 value={comp}
@@ -237,7 +237,7 @@ export function EvidenceView({
                 ))}
               </Select>
             </div>
-            <div className="w-44">
+            <div className="w-full lg:w-44">
               <Select
                 icon={<Filter size={14} />}
                 value={status}
@@ -248,7 +248,7 @@ export function EvidenceView({
                 <option>Reviewed</option>
               </Select>
             </div>
-            <div className="w-40">
+            <div className="w-full lg:w-40">
               <Select
                 icon={<Filter size={14} />}
                 value={source}
@@ -264,7 +264,11 @@ export function EvidenceView({
                 <option>Confluence</option>
               </Select>
             </div>
-            <GhostBtn onClick={resetFiltersToDefault} disabled={filtersAtDefault}>
+            <GhostBtn
+              onClick={resetFiltersToDefault}
+              disabled={filtersAtDefault}
+              className="w-full justify-center sm:col-span-2 lg:w-auto lg:justify-start"
+            >
               <RotateCcw size={14} />
               Reset to default
             </GhostBtn>

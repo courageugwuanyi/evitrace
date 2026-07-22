@@ -119,8 +119,8 @@ export function DashboardView({
         />
       </div>
 
-      <div className="grid grid-cols-3 gap-6">
-        <div className="col-span-2 space-y-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
           <Card className="p-5">
             <SectionHeader
               title="Action Inbox"
@@ -180,7 +180,8 @@ export function DashboardView({
                         </div>
                         {ev.isSample && (
                           <div className="text-[11px] mt-1" style={{ color: C.subtle }}>
-                            Sample evidence - replace this with your own records as you log activity.
+                            Sample evidence - replace this with your own records as you log
+                            activity.
                           </div>
                         )}
                         <div
@@ -298,8 +299,18 @@ function PendingReviewCard({
   peerReviewCount: number;
 }) {
   const items = [
-    { label: "Evidence Logs", count: evidenceCount, tone: "warning" as const, icon: <FileText size={12} /> },
-    { label: "SMART Objectives", count: objectiveCount, tone: "info" as const, icon: <Target size={12} /> },
+    {
+      label: "Evidence Logs",
+      count: evidenceCount,
+      tone: "warning" as const,
+      icon: <FileText size={12} />,
+    },
+    {
+      label: "SMART Objectives",
+      count: objectiveCount,
+      tone: "info" as const,
+      icon: <Target size={12} />,
+    },
     {
       label: "Peer Feedback",
       count: peerReviewCount,
@@ -382,7 +393,9 @@ function InboxRow({
   isSample?: boolean;
 }) {
   const safeItem = item ?? ({} as Partial<InboxItem>);
-  const canOpen = Boolean(onOpen && typeof safeItem.id === "string" && safeItem.id.trim().length > 0);
+  const canOpen = Boolean(
+    onOpen && typeof safeItem.id === "string" && safeItem.id.trim().length > 0,
+  );
   const sourceLabel = safeItem.source || "Unknown source";
   const timeLabel = safeItem.when || "Unknown time";
   const titleLabel = safeItem.title || "Untitled action";
