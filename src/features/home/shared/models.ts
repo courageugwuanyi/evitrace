@@ -183,6 +183,7 @@ export type Objective = {
   status: "Pending Approval" | "In Progress" | "Completed";
   statement?: string;
   dateAuthored?: string;
+  sortOrder?: number;
   isArchived?: boolean;
   archivedDate?: string;
   specific?: string;

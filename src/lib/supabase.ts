@@ -24,8 +24,32 @@ const browserAuthOptions = {
   autoRefreshToken: true,
 }
 
+// The Chrome extension popup runs on a chrome-extension:// page where cookie
+// writes are a silent no-op. The SSR browser client persists the session in
+// cookies, so a session mirrored from the web app never sticks and the popup
+// reads back as "signed out". In that context, use the standard supabase-js
+// client, which persists to localStorage (fully supported on extension pages).
+function isExtensionRuntime(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    return window.location?.protocol === 'chrome-extension:'
+  } catch {
+    return false
+  }
+}
+
 function createAppSupabaseClient(): SupabaseClient<Database> {
   if (typeof window !== 'undefined') {
+    if (isExtensionRuntime()) {
+      return createClient<Database>(url, key, {
+        auth: {
+          ...browserAuthOptions,
+          storage: window.localStorage,
+          storageKey: 'evitrace-extension-auth',
+        },
+      })
+    }
+
     return createBrowserClient<Database>(url, key, {
       auth: browserAuthOptions,
     })

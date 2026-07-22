@@ -325,6 +325,7 @@ export function useObjectivesQuery(userId: string, opts: UseObjectivesQueryOpts 
         .select("*")
         .eq("user_id", userId)
         .eq("is_archived", archived)
+        .order("sort_order", { ascending: true })
         .order("due", { ascending: true });
       if (error) throw error;
       const records = (data ?? []).map(objectiveRowToObjective);
@@ -488,6 +489,61 @@ export function useMoveObjective(userId: string) {
           queryKey: evidenceActiveKey(userId),
         });
       }
+    },
+  });
+}
+
+// ── useReorderObjectives ───────────────────────────────────────────────────────
+
+/**
+ * Persists a new card order within a single board column.
+ * Accepts the ordered list of objective ids for the column and writes each row's
+ * sort_order to match its index. Optimistically reorders the active cache so the
+ * board reflects the change immediately.
+ */
+export function useReorderObjectives(userId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    onMutate: async (orderedIds: string[]) => {
+      await queryClient.cancelQueries({ queryKey: ["objectives", userId] });
+      const orderMap = new Map(orderedIds.map((id, index) => [id, index]));
+      const caches = queryClient.getQueriesData<Objective[]>({
+        queryKey: ["objectives", userId],
+      });
+      const snapshots: Array<[readonly unknown[], Objective[] | undefined]> = [];
+      caches.forEach(([key, value]) => {
+        snapshots.push([key, value]);
+        if (!Array.isArray(value)) return;
+        const next = value
+          .map((row) => (orderMap.has(row.id) ? { ...row, sortOrder: orderMap.get(row.id)! } : row))
+          .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+        queryClient.setQueryData(key, next);
+      });
+      return { snapshots };
+    },
+    mutationFn: async (orderedIds: string[]) => {
+      await Promise.all(
+        orderedIds.map((id, index) =>
+          supabase
+            .from("objectives")
+            .update({ sort_order: index })
+            .eq("id", id)
+            .eq("user_id", userId)
+            .then(({ error }) => {
+              if (error) throw error;
+            }),
+        ),
+      );
+    },
+    onError: (error: Error, _ids, context) => {
+      context?.snapshots.forEach(([key, value]) => {
+        queryClient.setQueryData(key, value);
+      });
+      toast.error(getSafeErrorMessage(error, "Unable to reorder objectives right now."));
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ["objectives", userId] });
     },
   });
 }

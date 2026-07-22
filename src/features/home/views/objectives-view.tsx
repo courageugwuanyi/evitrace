@@ -7,6 +7,8 @@ import {
   ArchiveRestore,
   Calendar,
   CheckCircle,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Eye,
   GripVertical,
@@ -28,14 +30,20 @@ type ConfirmDialogProps = {
   onCancel: () => void;
 };
 
-function OverlayBackdrop({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
+function OverlayBackdrop({
+  children,
+  onClose,
+}: {
+  children: React.ReactNode;
+  onClose: () => void;
+}) {
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.15 }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
       style={{ background: "rgba(9, 30, 66, 0.54)", backdropFilter: "blur(2px)" }}
       onClick={onClose}
     >
@@ -286,6 +294,11 @@ function ObjectiveCard({
   onTogglePin,
   onDragStart,
   onDragEnd,
+  onDropOnCard,
+  onMoveUp,
+  onMoveDown,
+  canMoveUp = false,
+  canMoveDown = false,
   dragging,
   formatObjectiveCode,
 }: {
@@ -296,6 +309,11 @@ function ObjectiveCard({
   onTogglePin: () => void;
   onDragStart?: () => void;
   onDragEnd?: () => void;
+  onDropOnCard?: () => void;
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
+  canMoveUp?: boolean;
+  canMoveDown?: boolean;
   dragging?: boolean;
   formatObjectiveCode: (o: Objective) => string;
 }) {
@@ -305,6 +323,7 @@ function ObjectiveCard({
     ) : (
       <Clock size={13} style={{ color: C.amber }} />
     );
+  const reorderEnabled = !readOnly && Boolean(onMoveUp || onMoveDown);
   return (
     <motion.div
       whileHover={{ y: -2 }}
@@ -317,9 +336,22 @@ function ObjectiveCard({
         onDragStart?.();
       }}
       onDragEnd={onDragEnd}
+      onDragOver={(e) => {
+        if (readOnly || !onDropOnCard) return;
+        e.preventDefault();
+      }}
+      onDrop={(e) => {
+        if (readOnly || !onDropOnCard) return;
+        e.preventDefault();
+        e.stopPropagation();
+        onDropOnCard();
+      }}
       style={{ opacity: dragging ? 0.4 : 1 }}
     >
-      <Card className="relative p-4 hover:border-[#0052CC] transition-colors cursor-pointer" onClick={onOpen}>
+      <Card
+        className="relative p-4 hover:border-[#0052CC] transition-colors cursor-pointer"
+        onClick={onOpen}
+      >
         <button
           type="button"
           onMouseDown={(event) => event.stopPropagation()}
@@ -344,8 +376,44 @@ function ObjectiveCard({
           >
             {formatObjectiveCode(o)}
           </div>
-          {o.status !== "Completed" && <GripVertical size={14} style={{ color: C.subtle }} />}
-          {o.status === "Completed" && <Lock size={12} style={{ color: C.subtle }} />}
+          <div className="flex items-center gap-0.5">
+            {reorderEnabled && (
+              <>
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onMoveUp?.();
+                  }}
+                  disabled={!canMoveUp}
+                  className="p-1 rounded hover:bg-[#F4F5F7] disabled:opacity-30 disabled:cursor-not-allowed"
+                  style={{ color: C.subtle }}
+                  title="Move up"
+                  aria-label={`Move ${o.title} up`}
+                >
+                  <ChevronUp size={14} />
+                </button>
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onMoveDown?.();
+                  }}
+                  disabled={!canMoveDown}
+                  className="p-1 rounded hover:bg-[#F4F5F7] disabled:opacity-30 disabled:cursor-not-allowed"
+                  style={{ color: C.subtle }}
+                  title="Move down"
+                  aria-label={`Move ${o.title} down`}
+                >
+                  <ChevronDown size={14} />
+                </button>
+              </>
+            )}
+            {o.status !== "Completed" && (
+              <GripVertical size={14} className="hidden md:inline" style={{ color: C.subtle }} />
+            )}
+            {o.status === "Completed" && <Lock size={12} style={{ color: C.subtle }} />}
+          </div>
         </div>
         <div className="text-sm font-semibold mt-1 leading-snug" style={{ color: C.navy }}>
           {o.title}
@@ -353,7 +421,10 @@ function ObjectiveCard({
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Badge tone="info">{o.competency}</Badge>
           {o.isSample && (
-            <span className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: C.subtle }}>
+            <span
+              className="text-[10px] font-semibold uppercase tracking-wider"
+              style={{ color: C.subtle }}
+            >
               Sample
             </span>
           )}
@@ -384,6 +455,7 @@ export function ObjectivesView({
   pinnedObjectiveIds,
   onTogglePin,
   onMove,
+  onReorder,
   onRestore,
   onDelete,
   formatObjectiveCode,
@@ -396,6 +468,7 @@ export function ObjectivesView({
   pinnedObjectiveIds: Set<string>;
   onTogglePin: (o: Objective) => void;
   onMove: (id: string, status: Objective["status"]) => void;
+  onReorder?: (orderedIds: string[]) => void;
   onRestore: (o: Objective) => void;
   onDelete: (o: Objective) => void;
   formatObjectiveCode: (o: Objective) => string;
@@ -414,9 +487,47 @@ export function ObjectivesView({
   const active = items.filter((i) => !i.isArchived);
   const archived = items.filter((i) => i.isArchived);
 
+  const columnIds = (status: Objective["status"]) =>
+    active.filter((i) => i.status === status).map((i) => i.id);
+
+  function reorderWithinColumn(status: Objective["status"], draggedId: string, targetId: string) {
+    if (readOnly || !onReorder || draggedId === targetId) return;
+    const ids = columnIds(status);
+    const from = ids.indexOf(draggedId);
+    const to = ids.indexOf(targetId);
+    if (from === -1 || to === -1) return;
+    const next = [...ids];
+    next.splice(from, 1);
+    next.splice(to, 0, draggedId);
+    onReorder(next);
+  }
+
+  function moveCardBy(status: Objective["status"], id: string, direction: -1 | 1) {
+    if (readOnly || !onReorder) return;
+    const ids = columnIds(status);
+    const index = ids.indexOf(id);
+    const swapWith = index + direction;
+    if (index === -1 || swapWith < 0 || swapWith >= ids.length) return;
+    const next = [...ids];
+    [next[index], next[swapWith]] = [next[swapWith], next[index]];
+    onReorder(next);
+  }
+
+  function handleCardDrop(status: Objective["status"], targetId: string) {
+    if (!dragId) return;
+    const sameColumnIds = columnIds(status);
+    if (sameColumnIds.includes(dragId)) {
+      reorderWithinColumn(status, dragId, targetId);
+    } else {
+      onMove(dragId, status);
+    }
+    setDragId(null);
+    setOverCol(null);
+  }
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <PrimaryBtn onClick={onCreate} className="whitespace-nowrap" disabled={readOnly}>
             <Plus size={16} />
@@ -444,7 +555,7 @@ export function ObjectivesView({
           formatDisplayDate={formatDisplayDate}
         />
       ) : (
-        <div className="grid grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
           {cols.map((col) => {
             const list = active.filter((i) => i.status === col.id);
             const isOver = overCol === col.id;
@@ -476,7 +587,7 @@ export function ObjectivesView({
                   </div>
                 </div>
                 <div className="space-y-3 min-h-[200px]">
-                  {list.map((o) => (
+                  {list.map((o, index) => (
                     <ObjectiveCard
                       key={o.id}
                       o={o}
@@ -489,6 +600,11 @@ export function ObjectivesView({
                         setDragId(null);
                         setOverCol(null);
                       }}
+                      onDropOnCard={onReorder ? () => handleCardDrop(col.id, o.id) : undefined}
+                      onMoveUp={onReorder ? () => moveCardBy(col.id, o.id, -1) : undefined}
+                      onMoveDown={onReorder ? () => moveCardBy(col.id, o.id, 1) : undefined}
+                      canMoveUp={index > 0}
+                      canMoveDown={index < list.length - 1}
                       dragging={dragId === o.id}
                       formatObjectiveCode={formatObjectiveCode}
                     />

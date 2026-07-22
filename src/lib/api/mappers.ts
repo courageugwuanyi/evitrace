@@ -88,6 +88,7 @@ export type Objective = {
   status: 'Pending Approval' | 'In Progress' | 'Completed'
   statement?: string
   dateAuthored?: string
+  sortOrder?: number
   isArchived?: boolean
   archivedDate?: string
   specific?: string
@@ -491,6 +492,7 @@ export function objectiveRowToObjective(row: ObjectiveRow): Objective {
     status: row.status as Objective['status'],
     ...(row.statement != null ? { statement: row.statement } : {}),
     ...(row.date_authored != null ? { dateAuthored: row.date_authored } : {}),
+    sortOrder: row.sort_order ?? 0,
     isArchived: row.is_archived,
     ...(row.archived_date != null ? { archivedDate: row.archived_date } : {}),
     ...(row.specific != null ? { specific: row.specific } : {}),

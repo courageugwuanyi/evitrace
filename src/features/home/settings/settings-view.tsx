@@ -48,7 +48,10 @@ export function SettingsView({
   const isProfileOrTeamSection = section === "profile" || section === "team";
   const isManagerMode = mode === "manager";
   const visibleSettingsSections = useMemo(
-    () => (isManagerMode ? SETTINGS_SECTION_ITEMS.filter((item) => item.id === "profile") : SETTINGS_SECTION_ITEMS),
+    () =>
+      isManagerMode
+        ? SETTINGS_SECTION_ITEMS.filter((item) => item.id === "profile")
+        : SETTINGS_SECTION_ITEMS,
     [isManagerMode],
   );
 
@@ -63,7 +66,10 @@ export function SettingsView({
     void navigate({ to: getSettingsSectionPath("profile") });
   }, [isManagerMode, navigate, onSectionChange, section]);
 
-  const hasProfileTeamChanges = useMemo(() => hasProfileTeamDraftChanges(draft, user), [draft, user]);
+  const hasProfileTeamChanges = useMemo(
+    () => hasProfileTeamDraftChanges(draft, user),
+    [draft, user],
+  );
 
   function updateDraft(next: Partial<typeof draft>) {
     setDraft((prev) => ({ ...prev, ...next }));
@@ -117,9 +123,9 @@ export function SettingsView({
   }
 
   return (
-    <div className="grid grid-cols-4 gap-6">
-      <Card className="col-span-1 p-2 h-fit">
-        <nav className="space-y-0.5">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
+      <Card className="p-2 h-fit lg:col-span-1">
+        <nav className="flex gap-1 overflow-x-auto lg:flex-col lg:gap-0.5 lg:overflow-visible">
           {visibleSettingsSections.map((it) => {
             const Icon = it.icon;
             const active = section === it.id;
@@ -128,7 +134,7 @@ export function SettingsView({
                 key={it.id}
                 to={getSettingsSectionPath(it.id)}
                 onClick={() => onSectionChange(it.id)}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded text-left text-sm font-medium transition-colors"
+                className="flex shrink-0 items-center gap-2.5 rounded px-3 py-2 text-left text-sm font-medium whitespace-nowrap transition-colors lg:w-full lg:shrink"
                 style={{
                   background: active ? C.primarySoft : "transparent",
                   color: active ? C.primary : C.slate,
@@ -140,15 +146,15 @@ export function SettingsView({
                   if (!active) e.currentTarget.style.background = "transparent";
                 }}
               >
-                <Icon size={16} />
-                {it.label}
+                <Icon size={16} className="shrink-0" />
+                <span className="truncate">{it.label}</span>
               </Link>
             );
           })}
         </nav>
       </Card>
 
-      <div className="col-span-3 space-y-6">
+      <div className="space-y-6 lg:col-span-3">
         {isManagerMode ? (
           <ManagerIdentityCard
             fullName={user?.fullName ?? null}
@@ -196,12 +202,15 @@ export function SettingsView({
                     <AlertTriangle size={16} style={{ color: C.subtle }} />
                   </div>
                   <div className="flex-1">
-                    <div className="text-xs font-bold uppercase tracking-wider" style={{ color: C.subtle }}>
+                    <div
+                      className="text-xs font-bold uppercase tracking-wider"
+                      style={{ color: C.subtle }}
+                    >
                       Danger Zone
                     </div>
                     <p className="mt-1 text-sm leading-relaxed" style={{ color: C.slate }}>
-                      Permanently delete your account and all related workspace data. This action cannot
-                      be undone.
+                      Permanently delete your account and all related workspace data. This action
+                      cannot be undone.
                     </p>
                     <button
                       type="button"
@@ -244,8 +253,8 @@ export function SettingsView({
                       Delete account permanently?
                     </div>
                     <div className="text-sm mt-1.5 leading-relaxed" style={{ color: C.slate }}>
-                      This removes your login, evidence logs, objectives, and reporting relationships.
-                      This action cannot be undone.
+                      This removes your login, evidence logs, objectives, and reporting
+                      relationships. This action cannot be undone.
                     </div>
                   </div>
                 </div>
@@ -294,7 +303,10 @@ function ManagerIdentityCard({
       <div className="p-5 grid grid-cols-1 md:grid-cols-3 gap-6">
         <IdentityField label="Full Name" value={fullName ?? "Not Provided"} />
         <IdentityField label="Corporate Email" value={email ?? "Not Provided"} />
-        <IdentityField label="Current Corporate Title" value={currentLevel ?? "Manager Profile Context"} />
+        <IdentityField
+          label="Current Corporate Title"
+          value={currentLevel ?? "Manager Profile Context"}
+        />
       </div>
       <div className="px-5 py-3 bg-slate-50/30 border-t border-slate-100 flex items-center gap-2">
         <span className="text-[10px] bg-slate-100 border border-slate-200 text-slate-500 rounded px-1.5 py-0.5 font-mono">
@@ -312,7 +324,9 @@ function ManagerIdentityCard({
 function IdentityField({ label, value }: { label: string; value: string }) {
   return (
     <div className="space-y-1">
-      <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">{label}</span>
+      <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+        {label}
+      </span>
       <span className="text-xs font-semibold text-slate-800 block truncate" title={value}>
         {value}
       </span>

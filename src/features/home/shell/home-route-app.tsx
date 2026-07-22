@@ -15,6 +15,7 @@ import {
   useObjectivesQuery,
   useCreateObjective,
   useMoveObjective,
+  useReorderObjectives,
   useSaveObjective,
   useArchiveObjective,
   useRestoreObjective,
@@ -557,6 +558,7 @@ function EvitraceApp({
   const { data: archivedObjectives = [] } = useObjectivesQuery(userId, { archived: true });
   const createObjectiveMutation = useCreateObjective(userId);
   const moveObjectiveMutation = useMoveObjective(userId);
+  const reorderObjectivesMutation = useReorderObjectives(userId);
   const saveObjectiveMutation = useSaveObjective(userId);
   const moveSelectedEngineerObjectiveMutation = useMoveObjective(selectedEngineerId ?? "");
   const saveSelectedEngineerObjectiveMutation = useSaveObjective(selectedEngineerId ?? "");
@@ -1602,6 +1604,10 @@ function EvitraceApp({
                               },
                             });
                           }}
+                          onReorder={(orderedIds) => {
+                            if (isManagerWorkspace) return;
+                            reorderObjectivesMutation.mutate(orderedIds);
+                          }}
                           onMove={(id, status) => {
                             const target = [
                               ...contextObjectives,
@@ -1675,6 +1681,7 @@ function EvitraceApp({
                           onClearReview={() => setReview(null)}
                           onStartReview={() => setShowWizard(true)}
                           onOpenHistory={() => setShowHistory(true)}
+                          wizardDraft={wizardDraft}
                           pinnedReportIds={pinnedReportIds}
                           onToggleReportPin={(assessment) => {
                             void handleToggleReportPin(assessment);

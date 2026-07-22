@@ -34,9 +34,8 @@ export function ActivationLadderCard({
         Get started in two steps
       </div>
       <p className="text-xs mt-1.5 leading-relaxed" style={{ color: C.slate }}>
-        First, apply a starter list of skills for growing into a mid-level engineer role (you can
-        replace it with your company&apos;s list later). Then save one piece of proof from work you
-        already did.
+        Add a starter skills list for junior to mid-level. Then save one example from work you
+        already shipped.
       </p>
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
         {!hasFramework ? (
@@ -55,7 +54,7 @@ export function ActivationLadderCard({
         )}
         {hasFramework ? (
           <GhostBtn type="button" onClick={() => void handleStarter()} disabled={applying}>
-            {applying ? "Applying..." : "Replace with starter skills"}
+            {applying ? "Applying..." : "Switch to mid-level starter"}
           </GhostBtn>
         ) : (
           <GhostBtn type="button" onClick={onCapture} disabled={!hasFramework}>
@@ -64,8 +63,7 @@ export function ActivationLadderCard({
         )}
       </div>
       <p className="text-[11px] mt-3" style={{ color: C.subtle }}>
-        Starter template. Replace with your company&apos;s skills list anytime in Settings →
-        Competency Framework.
+        Change skills anytime in Settings → Competency Framework.
       </p>
     </Card>
   );

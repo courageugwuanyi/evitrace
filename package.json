@@ -7,6 +7,7 @@
     "dev": "vite dev",
     "build": "vite build",
     "build:ext": "npm run generate:ext-icons && vite build -c vite.config.ext.ts",
+    "build:ext:prod": "VITE_WEB_APP_URL=https://getevitrace.com npm run build:ext",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "generate:ext-icons": "node scripts/generate-extension-icons.mjs",

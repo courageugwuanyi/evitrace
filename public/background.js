@@ -17,20 +17,44 @@ const SNOOZE_ALARM = "evitrace-snooze";
 const NOTIFICATION_PREFIX = "evitrace-reminder-";
 const PROMPT_NOTIFICATION_ID = `${NOTIFICATION_PREFIX}prompt`;
 const WEB_APP_ORIGIN = "https://getevitrace.com";
-const WEB_APP_MATCH_PATTERNS = [
-  `${WEB_APP_ORIGIN}/*`,
-  "https://evitrace.vercel.app/*",
-];
+const WEB_APP_MATCH_PATTERNS = [`${WEB_APP_ORIGIN}/*`, "https://evitrace.vercel.app/*"];
 const EXT_SUPABASE_SESSION_KEY = "evitrace_supabase_session";
 const EXT_SUPABASE_SESSION_SYNCED_AT_KEY = "evitrace_supabase_session_synced_at";
 const AUTH_STATE_CHANGE_MESSAGE_TYPE = "AUTH_STATE_CHANGE";
+
+function getSystemTimeZone() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch (_error) {
+    return "UTC";
+  }
+}
+
+// Legacy UTC-offset labels are migrated to IANA identifiers so the extension and
+// the web app (which now stores IANA time zones like "America/New_York") agree.
+function normalizeTimezoneLabel(value) {
+  const trimmed = String(value ?? "").trim();
+  if (!trimmed) return getSystemTimeZone();
+  const legacyMap = {
+    "UTC-08:00 (PST)": "America/Los_Angeles",
+    "UTC-05:00 (EST)": "America/New_York",
+    "UTC+00:00 (GMT/UTC Standard)": "UTC",
+    "UTC+01:00 (BST)": "Europe/London",
+    "UTC+05:30 (IST)": "Asia/Kolkata",
+    "UTC+08:00 (SGT)": "Asia/Singapore",
+    "UTC+09:00 (JST)": "Asia/Tokyo",
+    "UTC+10:00 (AEST)": "Australia/Sydney",
+    GMT: "UTC",
+  };
+  return legacyMap[trimmed] ?? trimmed;
+}
 
 function defaultConfig() {
   return {
     [STORAGE_KEYS.schedule]: ["16:00"],
     [STORAGE_KEYS.snoozeMinutes]: 15,
     [STORAGE_KEYS.weekdaysOnly]: true,
-    [STORAGE_KEYS.timezone]: "UTC+00:00 (GMT/UTC Standard)",
+    [STORAGE_KEYS.timezone]: getSystemTimeZone(),
     [STORAGE_KEYS.promptActive]: false,
     [STORAGE_KEYS.snoozeCount]: 0,
     [STORAGE_KEYS.currentPromptLabel]: "",
@@ -46,47 +70,118 @@ function parseHourMinute(timeText) {
   return { hour, minute };
 }
 
+function isDateLikeValue(value) {
+  return !Number.isNaN(new Date(value).getTime());
+}
+
 function normalizePromptTimes(values) {
   if (!Array.isArray(values)) return [];
-  return [...new Set(values.map((value) => String(value).trim()).filter((value) => parseHourMinute(value)))].sort();
+  return [
+    ...new Set(
+      values
+        .map((value) => String(value).trim())
+        .filter((value) => parseHourMinute(value) || isDateLikeValue(value)),
+    ),
+  ].sort();
 }
 
-function parseTimezoneOffsetMinutes(timezoneLabel) {
-  const label = String(timezoneLabel ?? "").trim();
-  if (!label) return 0;
-  const utcMatch = label.match(/UTC([+-])(\d{2}):(\d{2})/i);
-  if (utcMatch) {
-    const sign = utcMatch[1] === "-" ? -1 : 1;
-    const hour = Number(utcMatch[2]);
-    const minute = Number(utcMatch[3]);
-    if (Number.isFinite(hour) && Number.isFinite(minute)) {
-      return sign * (hour * 60 + minute);
-    }
+function isValidTimeZone(timeZone) {
+  if (!timeZone) return false;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone }).format(new Date());
+    return true;
+  } catch (_error) {
+    return false;
   }
-  if (/^GMT$/i.test(label) || /^UTC$/i.test(label)) return 0;
-  return 0;
 }
 
-function getTimezoneDiscrepancyMinutes(timezoneLabel) {
-  const profileOffsetMinutes = parseTimezoneOffsetMinutes(timezoneLabel);
-  const systemOffsetMinutes = -new Date().getTimezoneOffset();
-  return profileOffsetMinutes - systemOffsetMinutes;
+function resolveTimeZone(timezoneLabel) {
+  const zone = normalizeTimezoneLabel(timezoneLabel);
+  return isValidTimeZone(zone) ? zone : getSystemTimeZone();
 }
 
+// Offset (in minutes) between the given IANA time zone and UTC for a specific
+// instant, so daylight-saving transitions resolve dynamically.
+function getTimeZoneOffsetMinutes(timeZone, date) {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hour12: false,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    }).formatToParts(date);
+    const map = {};
+    for (const part of parts) map[part.type] = part.value;
+    const asUtc = Date.UTC(
+      Number(map.year),
+      Number(map.month) - 1,
+      Number(map.day),
+      Number(map.hour),
+      Number(map.minute),
+      Number(map.second),
+    );
+    return (asUtc - date.getTime()) / 60000;
+  } catch (_error) {
+    return -date.getTimezoneOffset();
+  }
+}
+
+function getZoneDateParts(timeZone, date) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const map = {};
+  for (const part of parts) map[part.type] = part.value;
+  return { year: Number(map.year), month: Number(map.month), day: Number(map.day) };
+}
+
+// UTC timestamp for a wall-clock time (Y-M-D H:M) in the given IANA time zone.
+function zonedWallClockToUtc(timeZone, year, month, day, hour, minute) {
+  const guess = Date.UTC(year, month - 1, day, hour, minute, 0);
+  const offsetMinutes = getTimeZoneOffsetMinutes(timeZone, new Date(guess));
+  return guess - offsetMinutes * 60000;
+}
+
+// Next occurrence of the scheduled hour:minute interpreted in the profile's IANA
+// time zone. Matches the web app, which stores IANA identifiers like
+// "America/New_York" (the previous UTC-offset math could not parse these).
 function nextAlarmTimeMs(timeText, timezoneLabel) {
   const parsed = parseHourMinute(timeText);
   if (!parsed) return null;
-  const discrepancyMinutes = getTimezoneDiscrepancyMinutes(timezoneLabel);
-  const targetMinutesInSystemClock = parsed.hour * 60 + parsed.minute - discrepancyMinutes;
 
-  const now = new Date();
-  const next = new Date(now);
-  next.setHours(0, 0, 0, 0);
-  next.setMinutes(targetMinutesInSystemClock, 0, 0);
-  if (next.getTime() <= now.getTime()) {
-    next.setDate(next.getDate() + 1);
+  const zone = resolveTimeZone(timezoneLabel);
+  const now = Date.now();
+
+  const todayParts = getZoneDateParts(zone, new Date(now));
+  let target = zonedWallClockToUtc(
+    zone,
+    todayParts.year,
+    todayParts.month,
+    todayParts.day,
+    parsed.hour,
+    parsed.minute,
+  );
+
+  if (target <= now) {
+    const tomorrowParts = getZoneDateParts(zone, new Date(now + 24 * 60 * 60 * 1000));
+    target = zonedWallClockToUtc(
+      zone,
+      tomorrowParts.year,
+      tomorrowParts.month,
+      tomorrowParts.day,
+      parsed.hour,
+      parsed.minute,
+    );
   }
-  return next.getTime();
+
+  return target;
 }
 
 function shouldSuppressWeekend(weekdaysOnly) {
@@ -251,12 +346,14 @@ function getSupabaseProjectRef(session) {
 function normalizeSupabasePromptPreferences(profileRow, userSettingsRow) {
   const notifications = userSettingsRow?.notifications ?? {};
 
-  const timezone =
+  const timezone = normalizeTimezoneLabel(
     typeof profileRow?.timezone === "string" && profileRow.timezone.trim().length > 0
       ? profileRow.timezone
-      : typeof notifications.extensionTimezone === "string" && notifications.extensionTimezone.trim().length > 0
+      : typeof notifications.extensionTimezone === "string" &&
+          notifications.extensionTimezone.trim().length > 0
         ? notifications.extensionTimezone
-        : defaultConfig()[STORAGE_KEYS.timezone];
+        : defaultConfig()[STORAGE_KEYS.timezone],
+  );
 
   const promptTimes = normalizePromptTimes(
     Array.isArray(profileRow?.prompt_times)
@@ -273,12 +370,11 @@ function normalizeSupabasePromptPreferences(profileRow, userSettingsRow) {
         ? notifications.extensionWeekdaysOnly
         : defaultConfig()[STORAGE_KEYS.weekdaysOnly];
 
-  const snoozeMinutesRaw =
-    Number.isFinite(Number(profileRow?.snooze_duration_minutes))
-      ? Number(profileRow.snooze_duration_minutes)
-      : Number.isFinite(Number(notifications.extensionSnoozeMinutes))
-        ? Number(notifications.extensionSnoozeMinutes)
-        : defaultConfig()[STORAGE_KEYS.snoozeMinutes];
+  const snoozeMinutesRaw = Number.isFinite(Number(profileRow?.snooze_duration_minutes))
+    ? Number(profileRow.snooze_duration_minutes)
+    : Number.isFinite(Number(notifications.extensionSnoozeMinutes))
+      ? Number(notifications.extensionSnoozeMinutes)
+      : defaultConfig()[STORAGE_KEYS.snoozeMinutes];
 
   return {
     [STORAGE_KEYS.schedule]: promptTimes,
@@ -545,7 +641,8 @@ function syncSupabaseSessionFromWebApp(sendResponse) {
         const matchedEntry = {
           accessToken: scriptResult.accessToken,
           refreshToken: scriptResult.refreshToken,
-          storageKey: typeof scriptResult.storageKey === "string" ? scriptResult.storageKey : undefined,
+          storageKey:
+            typeof scriptResult.storageKey === "string" ? scriptResult.storageKey : undefined,
           sourceUrl: targetTab.url ?? WEB_APP_ORIGIN,
           syncedAt: Date.now(),
         };
@@ -621,10 +718,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           ? Number(message.snoozeMinutes)
           : 15,
       [STORAGE_KEYS.weekdaysOnly]: message.weekdaysOnly !== false,
-      [STORAGE_KEYS.timezone]:
+      [STORAGE_KEYS.timezone]: normalizeTimezoneLabel(
         typeof message.timezone === "string" && message.timezone.trim().length > 0
           ? message.timezone
           : defaultConfig()[STORAGE_KEYS.timezone],
+      ),
     };
     chrome.storage.local.set(payload, () => {
       schedulePromptAlarms(scheduleTimes, payload[STORAGE_KEYS.timezone]);
@@ -652,10 +750,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === AUTH_STATE_CHANGE_MESSAGE_TYPE) {
     const parsed = parseAuthStateChangeSession(message.session);
     if (!parsed) {
-      chrome.storage.local.remove([EXT_SUPABASE_SESSION_KEY, EXT_SUPABASE_SESSION_SYNCED_AT_KEY], () => {
-        clearPromptActiveState();
-        sendResponse({ ok: true, status: "NO_SESSION" });
-      });
+      chrome.storage.local.remove(
+        [EXT_SUPABASE_SESSION_KEY, EXT_SUPABASE_SESSION_SYNCED_AT_KEY],
+        () => {
+          clearPromptActiveState();
+          sendResponse({ ok: true, status: "NO_SESSION" });
+        },
+      );
       return true;
     }
     const mirrored = {
@@ -726,12 +827,13 @@ chrome.alarms.onAlarm.addListener((alarm) => {
         const schedule = Array.isArray(stored[STORAGE_KEYS.schedule])
           ? stored[STORAGE_KEYS.schedule]
           : defaultConfig()[STORAGE_KEYS.schedule];
-        const slotIndex = Number(
-          alarm.name
-            .replace(ALARM_TRIGGER_PREFIX, "")
-            .replace(ALARM_PREFIX, "")
-            .replace(ALARM_WARNING_PREFIX, ""),
-        ) || 0;
+        const slotIndex =
+          Number(
+            alarm.name
+              .replace(ALARM_TRIGGER_PREFIX, "")
+              .replace(ALARM_PREFIX, "")
+              .replace(ALARM_WARNING_PREFIX, ""),
+          ) || 0;
         const promptLabel =
           alarm.name === SNOOZE_ALARM
             ? String(stored[STORAGE_KEYS.currentPromptLabel] ?? "Snoozed reminder")

@@ -198,6 +198,7 @@ export function useEvidenceQuery(
         .eq('user_id', userId)
         .eq('is_archived', archived)
         .order('date', { ascending: false })
+        .order('created_at', { ascending: false })
       if (error) throw error
       const records = (data ?? []).map(evidenceRowToRecord)
       if (includeSamples) return records

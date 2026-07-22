@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useFramework } from "@/context/FrameworkContext";
-import { C, Card, GhostBtn, PrimaryBtn } from "@/features/home/shared/ui-kit";
+import { C, Card, GhostBtn, PrimaryBtn, SecondaryBtn } from "@/features/home/shared/ui-kit";
 import {
   DEFAULT_EFFECTIVENESS_WEIGHT,
   EFFECTIVENESS_SCALE,
@@ -432,10 +432,18 @@ function HierarchicalMatrix({
                       style={{ transform: showUnmappedHistory ? "rotate(0deg)" : "rotate(-90deg)" }}
                     />
                     Unmapped History
+                    <span
+                      title="These records were saved under a competency that is not in your active framework, usually after you switched or edited it. They stay here for reference and do not count toward your current scores or gap analysis."
+                      className="inline-flex"
+                    >
+                      <Info size={13} className="shrink-0" style={{ color: C.subtle }} />
+                    </span>
                   </button>
                 </Td>
                 <td className="px-4 py-3 align-middle" colSpan={8} style={{ color: C.subtle }}>
-                  Legacy records from categories not present in the current framework.
+                  Saved under a competency that is not in your active framework, usually after you
+                  switched or edited it. Kept for reference, and not counted toward your current
+                  scores or gap analysis.
                 </td>
               </tr>
               {showUnmappedHistory &&
@@ -633,7 +641,7 @@ export function RadarView({
                 <div className="flex flex-wrap items-center gap-2">
                   <PrimaryBtn onClick={onResumeDraft}>
                     <ClipboardList size={14} />
-                    Resume Assessment
+                    Resume Performance Review
                   </PrimaryBtn>
                   <GhostBtn onClick={onDiscardDraft}>
                     <Trash2 size={14} />
@@ -660,10 +668,10 @@ export function RadarView({
             <History size={14} />
             Assessment History
           </GhostBtn>
-          <PrimaryBtn onClick={onStartReview}>
+          <SecondaryBtn onClick={onStartReview}>
             <ClipboardList size={14} />
-            {wizardDraft ? "Resume Assessment" : "Start Assessment"}
-          </PrimaryBtn>
+            {wizardDraft ? "Resume Performance Review" : "Start Performance Review"}
+          </SecondaryBtn>
         </div>
       </div>
 

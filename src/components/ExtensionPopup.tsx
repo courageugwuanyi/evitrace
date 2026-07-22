@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
-  Bot,
   CheckCircle,
+  ChevronDown,
   ExternalLink,
   Link as LinkIcon,
   Plus,
@@ -42,11 +42,15 @@ type KnowledgeEntry = {
   userId: string;
 };
 
-const WEB_APP_BASE_URL = "https://getevitrace.com";
-const WEB_APP_ORIGINS = [
-  WEB_APP_BASE_URL,
-  "https://evitrace.vercel.app",
-] as const;
+const PRODUCTION_WEB_APP_URL = "https://getevitrace.com";
+// Resolved at build time from VITE_WEB_APP_URL (see vite.config.ext.ts). Falls
+// back to production so a plain `vite dev` of the web app still behaves.
+const WEB_APP_BASE_URL =
+  (import.meta.env.VITE_WEB_APP_URL as string | undefined)?.trim().replace(/\/$/, "") ||
+  PRODUCTION_WEB_APP_URL;
+const WEB_APP_ORIGINS = Array.from(
+  new Set([WEB_APP_BASE_URL, PRODUCTION_WEB_APP_URL, "https://evitrace.vercel.app"]),
+) as readonly string[];
 const SETTINGS_URL = `${WEB_APP_BASE_URL}/settings/profile`;
 const PROFILE_SETTINGS_URL = `${WEB_APP_BASE_URL}/settings/profile`;
 const BRAND_ICON_SRC = "/icons/icon128.png?v=20260621";
@@ -176,6 +180,83 @@ function inferCompetency(
   return { competency: bestCategory, category: bestCategory };
 }
 
+// Wrapping dropdown so long category/subcategory text stays inside the popup
+// instead of a native <select> list overflowing past the popup edges.
+function PopupDropdown({
+  value,
+  onChange,
+  options,
+  placeholder,
+  disabled = false,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  options: string[];
+  placeholder: string;
+  disabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handle = (event: MouseEvent) => {
+      if (ref.current && !ref.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handle);
+    return () => document.removeEventListener("mousedown", handle);
+  }, [open]);
+
+  useEffect(() => {
+    if (disabled) setOpen(false);
+  }, [disabled]);
+
+  return (
+    <div ref={ref} className="relative w-full max-w-full">
+      <button
+        type="button"
+        disabled={disabled}
+        title={value || placeholder}
+        onClick={() => setOpen((current) => !current)}
+        className="w-full max-w-full min-w-0 min-h-10 py-2 pl-3 pr-8 text-sm rounded border bg-[#F4F5F7] hover:bg-white outline-none text-left whitespace-normal wrap-break-word leading-snug transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        style={{ borderColor: "#DFE1E6", color: value ? "#172B4D" : "#6B778C" }}
+      >
+        {value || placeholder}
+      </button>
+      <ChevronDown
+        size={14}
+        className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-[#6B778C]"
+      />
+      {open && !disabled ? (
+        <div
+          className="absolute z-30 mt-1 w-full max-w-full rounded border bg-white shadow-lg overflow-y-auto max-h-56"
+          style={{ borderColor: "#DFE1E6" }}
+        >
+          {options.length === 0 ? (
+            <div className="px-3 py-2 text-sm text-[#6B778C]">No options available</div>
+          ) : (
+            options.map((option) => (
+              <button
+                key={option}
+                type="button"
+                onClick={() => {
+                  onChange(option);
+                  setOpen(false);
+                }}
+                className="w-full px-3 py-2 text-left text-sm whitespace-normal wrap-break-word leading-snug hover:bg-[#F4F5F7] text-[#172B4D]"
+              >
+                {option}
+              </button>
+            ))
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function defaultPromptState(): PromptState {
   return {
     schedule: ["16:00"],
@@ -222,8 +303,6 @@ export function ExtensionPopup({
 
   const [challenge, setChallenge] = useState("");
   const [lesson, setLesson] = useState("");
-  const [knowledgeCategory, setKnowledgeCategory] = useState("");
-  const [knowledgeCapability, setKnowledgeCapability] = useState("");
   const [knowledgeReferenceInput, setKnowledgeReferenceInput] = useState("");
   const [knowledgeReferenceLinks, setKnowledgeReferenceLinks] = useState<string[]>([]);
 
@@ -256,8 +335,6 @@ export function ExtensionPopup({
       if (category) setCategory("");
       if (subcategory) setSubcategory("");
       if (competency) setCompetency("");
-      if (knowledgeCategory) setKnowledgeCategory("");
-      if (knowledgeCapability) setKnowledgeCapability("");
       return;
     }
     if (!categoryOptions.includes(category)) {
@@ -274,27 +351,7 @@ export function ExtensionPopup({
         setCompetency(category);
       }
     }
-
-    if (!categoryOptions.includes(knowledgeCategory)) {
-      const nextCategory = categoryOptions[0];
-      setKnowledgeCategory(nextCategory);
-      setKnowledgeCapability(categoryMap[nextCategory]?.[0] ?? "");
-    } else {
-      const knowledgeOptions = categoryMap[knowledgeCategory] ?? [];
-      if (!knowledgeOptions.includes(knowledgeCapability)) {
-        setKnowledgeCapability(knowledgeOptions[0] ?? "");
-      }
-    }
-  }, [
-    category,
-    categoryMap,
-    competencies,
-    competency,
-    knowledgeCapability,
-    knowledgeCategory,
-    isLoading,
-    subcategory,
-  ]);
+  }, [category, categoryMap, competencies, competency, isLoading, subcategory]);
 
   useEffect(() => {
     if (!chromeApi?.storage?.local) return;
@@ -381,11 +438,8 @@ export function ExtensionPopup({
 
   const canSaveKnowledge =
     Boolean(userId) &&
-    hasFrameworkTaxonomy &&
     challenge.trim().length > 0 &&
     lesson.trim().length > 0 &&
-    knowledgeCategory.trim().length > 0 &&
-    knowledgeCapability.trim().length > 0 &&
     knowledgeReferenceInputValid;
 
   useEffect(() => {
@@ -444,7 +498,7 @@ export function ExtensionPopup({
     openOrFocusTab(PROFILE_SETTINGS_URL, chromeApi);
   }
 
-  function handleAiAssist() {
+  function handleWritingHelpers() {
     if (!hasFrameworkTaxonomy) {
       toast.info("No active framework categories available yet.");
       return;
@@ -458,12 +512,24 @@ export function ExtensionPopup({
       toast.info("No active framework categories available yet.");
       return;
     }
+    const previous = { title, description, category, competency, subcategory };
     setCategory(mapped.category);
     setCompetency(mapped.competency);
     setSubcategory(categoryMap[mapped.category]?.[0] ?? "");
     if (title.trim()) setTitle(polishText(title));
     if (description.trim()) setDescription(polishText(description));
-    toast.success("AI assist applied: polished text + mapped competency.");
+    toast.success("Formatting tidied and competency suggested.", {
+      action: {
+        label: "Undo",
+        onClick: () => {
+          setTitle(previous.title);
+          setDescription(previous.description);
+          setCategory(previous.category);
+          setCompetency(previous.competency);
+          setSubcategory(previous.subcategory);
+        },
+      },
+    });
   }
 
   function handleSaveEvidence() {
@@ -507,11 +573,10 @@ export function ExtensionPopup({
       knowledgeReferenceLinks.length > 0
         ? `\n\nReference Links:\n${knowledgeReferenceLinks.map((link) => `- ${link}`).join("\n")}`
         : "";
-    const categorySummary = `\n\nCategory: ${knowledgeCategory.trim()}\nCapability Item: ${knowledgeCapability.trim()}`;
     const payload = {
       user_id: userId,
       title: challenge.trim(),
-      description: `${lesson.trim()}${categorySummary}${referencesSummary}`,
+      description: `${lesson.trim()}${referencesSummary}`,
       reference_links: knowledgeReferenceLinks,
     };
     setIsSavingKnowledge(true);
@@ -528,16 +593,12 @@ export function ExtensionPopup({
           createdAt: new Date().toISOString(),
           challenge: challenge.trim(),
           lesson: lesson.trim(),
-          category: knowledgeCategory.trim(),
-          capability: knowledgeCapability.trim(),
           referenceLinks: knowledgeReferenceLinks,
           userId,
         };
         setKnowledgeLog((previous) => [entry, ...previous].slice(0, 40));
         setChallenge("");
         setLesson("");
-        setKnowledgeCategory(competencies[0] ?? "");
-        setKnowledgeCapability(categoryMap[competencies[0] ?? ""]?.[0] ?? "");
         setKnowledgeReferenceInput("");
         setKnowledgeReferenceLinks([]);
         showSuccessBannerMessage("Knowledge log saved!");
@@ -804,77 +865,56 @@ export function ExtensionPopup({
               <label className="text-[10px] font-bold uppercase tracking-wider mb-1 block text-[#6B778C]">
                 Competency Category <span className="text-[#DE350B]">*</span>
               </label>
-              <select
+              <PopupDropdown
                 value={category}
-                onChange={(event) => {
-                  const nextCategory = event.target.value;
+                onChange={(nextCategory) => {
                   setCategory(nextCategory);
                   setCompetency(nextCategory);
                   setSubcategory("");
                 }}
-                className="w-full h-10 rounded border px-3 text-sm text-[#172B4D] bg-[#F4F5F7] focus:bg-white outline-none"
-                style={{ borderColor: "#DFE1E6" }}
+                options={competencies}
+                placeholder={
+                  hasFrameworkTaxonomy ? "Select category" : "No framework categories available"
+                }
                 disabled={!hasFrameworkTaxonomy}
-              >
-                <option value="">
-                  {hasFrameworkTaxonomy ? "Select category" : "No framework categories available"}
-                </option>
-                {competencies.map((key) => (
-                  <option key={key}>{key}</option>
-                ))}
-              </select>
+              />
             </div>
             <div>
               <label className="text-[10px] font-bold uppercase tracking-wider mb-1 block text-[#6B778C]">
                 Subcategory <span className="text-[#DE350B]">*</span>
               </label>
-              <select
+              <PopupDropdown
                 value={subcategory}
-                onChange={(event) => setSubcategory(event.target.value)}
-                className="w-full h-10 rounded border px-3 text-sm text-[#172B4D] bg-[#F4F5F7] focus:bg-white outline-none truncate"
-                style={{ borderColor: "#DFE1E6" }}
-                title={subcategory}
-                disabled={!hasFrameworkTaxonomy || !category}
-              >
-                <option value="">
-                  {!hasFrameworkTaxonomy
+                onChange={setSubcategory}
+                options={category ? (categoryMap[category] ?? []) : []}
+                placeholder={
+                  !hasFrameworkTaxonomy
                     ? "No framework categories available"
                     : category
                       ? "Select subcategory"
-                      : "Select category first"}
-                </option>
-                {category
-                  ? (categoryMap[category] ?? []).map((item) => (
-                      <option key={item} value={item}>
-                        {item}
-                      </option>
-                    ))
-                  : null}
-              </select>
-              {subcategory ? (
-                <div className="mt-1 text-[11px] text-[#6B778C] wrap-break-word">
-                  Selected: <span className="font-medium text-[#42526E]">{subcategory}</span>
-                </div>
-              ) : null}
+                      : "Select category first"
+                }
+                disabled={!hasFrameworkTaxonomy || !category}
+              />
             </div>
             <div className="rounded border p-2.5 bg-[#FAFBFC]" style={{ borderColor: "#DFE1E6" }}>
               <div className="text-[11px] font-semibold text-[#42526E] flex items-center gap-1.5">
-                <Bot size={12} />
-                AI Support
+                <Sparkles size={12} />
+                Writing helpers
               </div>
               <div className="mt-1 text-[11px] text-[#6B778C]">
-                AI Assist maps the best competency from your title + context, then polishes wording
-                for clarity without changing your technical meaning.
+                Cleans up spacing and punctuation, and suggests a likely competency from your text.
+                Review before saving.
               </div>
               <button
                 type="button"
-                onClick={handleAiAssist}
+                onClick={handleWritingHelpers}
                 className="mt-2 h-8 px-2.5 rounded border text-[11px] font-semibold inline-flex items-center gap-1"
                 style={{ borderColor: "#DFE1E6", color: "#0052CC" }}
                 disabled={!hasFrameworkTaxonomy}
               >
                 <Sparkles size={12} />
-                AI Assist (Map + Polish)
+                Tidy + suggest competency
               </button>
               <div className="mt-1 text-[11px] text-[#6B778C]">
                 Suggested competency:{" "}
@@ -911,54 +951,6 @@ export function ExtensionPopup({
                 className="w-full min-h-[180px] resize-y rounded border bg-[#F4F5F7] p-3 text-sm leading-relaxed text-[#172B4D] outline-none transition-all focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
                 style={{ borderColor: "#DFE1E6" }}
               />
-            </div>
-            <div>
-              <label className="text-[10px] font-bold uppercase tracking-wider mb-1 block text-[#6B778C]">
-                Competency Category <span className="text-[#DE350B]">*</span>
-              </label>
-              <select
-                value={knowledgeCategory}
-                onChange={(event) => {
-                  const nextCategory = event.target.value;
-                  setKnowledgeCategory(nextCategory);
-                  setKnowledgeCapability(categoryMap[nextCategory]?.[0] ?? "");
-                }}
-                className="w-full h-10 rounded border px-3 text-sm text-[#172B4D] bg-[#F4F5F7] focus:bg-white outline-none"
-                style={{ borderColor: "#DFE1E6" }}
-                disabled={!hasFrameworkTaxonomy}
-              >
-                <option value="">
-                  {hasFrameworkTaxonomy ? "Select category" : "No framework categories available"}
-                </option>
-                {competencies.map((key) => (
-                  <option key={key}>{key}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="text-[10px] font-bold uppercase tracking-wider mb-1 block text-[#6B778C]">
-                Capability Item <span className="text-[#DE350B]">*</span>
-              </label>
-              <select
-                value={knowledgeCapability}
-                onChange={(event) => setKnowledgeCapability(event.target.value)}
-                className="w-full h-10 rounded border px-3 text-sm text-[#172B4D] bg-[#F4F5F7] focus:bg-white outline-none truncate"
-                style={{ borderColor: "#DFE1E6" }}
-                disabled={!hasFrameworkTaxonomy || !knowledgeCategory}
-              >
-                <option value="">
-                  {!hasFrameworkTaxonomy
-                    ? "No framework categories available"
-                    : knowledgeCategory
-                      ? "Select capability item"
-                      : "Select category first"}
-                </option>
-                {(categoryMap[knowledgeCategory] ?? []).map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
             </div>
             <div>
               <label className="text-[10px] font-bold uppercase tracking-wider mb-1 block text-[#6B778C]">
