@@ -152,19 +152,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "canonical", href: `${SITE_URL}/` },
-      {
-        rel: "icon",
-        type: "image/png",
-        href: "/icons/favicon.png?v=20260621",
-      },
-      {
-        rel: "shortcut icon",
-        href: "/icons/favicon.png?v=20260621",
-      },
-      {
-        rel: "apple-touch-icon",
-        href: "/icons/icon128.png?v=20260621",
-      },
+      // Google only shows square favicons in search results. Reference square
+      // sizes (multiples of 48px) and a square .ico fallback.
+      { rel: "icon", type: "image/png", sizes: "96x96", href: "/icons/favicon-96.png?v=20260722" },
+      { rel: "icon", type: "image/png", sizes: "48x48", href: "/icons/favicon-48.png?v=20260722" },
+      { rel: "shortcut icon", href: "/favicon.ico" },
+      { rel: "apple-touch-icon", href: "/icons/icon128.png?v=20260722" },
       {
         rel: "stylesheet",
         href: appCss,
