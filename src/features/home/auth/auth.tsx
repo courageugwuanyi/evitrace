@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useState } from "react";
 import { CheckCircle, AlertCircle, Mail, LogIn, KeyRound, User, Building2 } from "lucide-react";
 import {
   GoogleBrandIcon,
@@ -40,11 +40,55 @@ function hasPendingWorkspaceInviteHash(): boolean {
 }
 
 function isManagerOnboardingContext(): boolean {
+  // Guard against server-side rendering, where `sessionStorage` is undefined.
+  if (typeof window === "undefined") return false;
   return (
     hasPendingWorkspaceInviteHash() ||
     Boolean(sessionStorage.getItem(PENDING_INVITE_CODE_KEY)) ||
     sessionStorage.getItem(MANAGER_ONBOARDING_CONTEXT_KEY) === "1"
   );
+}
+
+// useLayoutEffect runs before the browser paints (so we can suppress the landing
+// flash for returning users), but it must fall back to useEffect on the server
+// to avoid React's SSR warning.
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+/**
+ * Synchronously (client-only) detects whether a Supabase session is already
+ * stored, so a returning signed-in user is not shown the marketing landing while
+ * the async session check resolves. The web app persists the session in cookies
+ * (@supabase/ssr); the extension uses localStorage. This is a best-effort hint,
+ * not an auth decision — the real check still runs in AuthProvider.
+ */
+function hasStoredSupabaseSession(): boolean {
+  const authTokenPattern = /^sb-.*-auth-token/;
+  if (typeof document !== "undefined") {
+    try {
+      const hasCookie = document.cookie.split("; ").some((entry) => {
+        const [name, ...rest] = entry.split("=");
+        return authTokenPattern.test(name ?? "") && rest.join("=").length > 0;
+      });
+      if (hasCookie) return true;
+    } catch {
+      /* ignore */
+    }
+  }
+  if (typeof window !== "undefined" && window.localStorage) {
+    try {
+      for (let i = 0; i < window.localStorage.length; i += 1) {
+        const storageKey = window.localStorage.key(i);
+        if (!storageKey) continue;
+        const isAuthKey =
+          authTokenPattern.test(storageKey) || storageKey === "evitrace-extension-auth";
+        if (isAuthKey && window.localStorage.getItem(storageKey)) return true;
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  return false;
 }
 
 function isSafeAppReturnPath(path: string): boolean {
@@ -737,8 +781,24 @@ function PasswordRecoveryForm() {
   );
 }
 
-function AppGate({ EvitraceApp }: { EvitraceApp: React.ComponentType }) {
+function AppGate({
+  EvitraceApp,
+  landingWhileLoading = false,
+  initialHasSession = false,
+}: {
+  EvitraceApp: React.ComponentType;
+  landingWhileLoading?: boolean;
+  initialHasSession?: boolean;
+}) {
   const { user, userId, loading, passwordRecoveryPending } = useAuth();
+  // Seeded from the server's session-cookie hint so the server and the first
+  // client render agree (no hydration mismatch) AND the server never emits the
+  // landing markup for a signed-in request (no flash on refresh). The layout
+  // effect re-confirms on the client to cover client-side navigations.
+  const [hasStoredSession, setHasStoredSession] = useState(initialHasSession);
+  useIsomorphicLayoutEffect(() => {
+    if (hasStoredSupabaseSession()) setHasStoredSession(true);
+  }, []);
   const managerOnboarding = isManagerOnboardingContext();
   const profileComplete = user ? isProfileComplete(user, { managerOnboarding }) : false;
   const isProtectedDeepLink =
@@ -773,7 +833,19 @@ function AppGate({ EvitraceApp }: { EvitraceApp: React.ComponentType }) {
     }
   }, [user, profileComplete, passwordRecoveryPending]);
 
-  if (loading) return null;
+  if (loading) {
+    // On the public homepage, render the marketing landing during the initial
+    // session check so its content is present in server-rendered HTML for search
+    // engines and social crawlers. Other routes stay blank while loading to avoid
+    // flashing marketing content over protected deep links (they redirect to
+    // sign-in once loading resolves).
+    //
+    // If a stored session is detected (returning signed-in user), stay blank
+    // instead of showing the landing, so refreshing "/" goes straight to the
+    // dashboard with no landing flash. Crawlers and logged-out visitors have no
+    // stored session and still receive the full landing.
+    return landingWhileLoading && !hasStoredSession ? <AuthScreens /> : null;
+  }
   if (passwordRecoveryPending) return <PasswordRecoveryForm />;
   if (!user) {
     // Avoid flashing the landing page on protected deep links while we redirect to sign-in.
@@ -840,11 +912,23 @@ function PaidBetaGate() {
   );
 }
 
-export function HomeAuthApp({ EvitraceApp }: { EvitraceApp: React.ComponentType }) {
+export function HomeAuthApp({
+  EvitraceApp,
+  landingWhileLoading = false,
+  initialHasSession = false,
+}: {
+  EvitraceApp: React.ComponentType;
+  landingWhileLoading?: boolean;
+  initialHasSession?: boolean;
+}) {
   return (
     <AuthProvider>
       <FrameworkProvider>
-        <AppGate EvitraceApp={EvitraceApp} />
+        <AppGate
+          EvitraceApp={EvitraceApp}
+          landingWhileLoading={landingWhileLoading}
+          initialHasSession={initialHasSession}
+        />
       </FrameworkProvider>
     </AuthProvider>
   );

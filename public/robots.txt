@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+
+# Auth-gated / per-user routes carry no crawlable content.
+Disallow: /invite
+Disallow: /settings
+Disallow: /team
+
+Sitemap: https://getevitrace.com/sitemap.xml

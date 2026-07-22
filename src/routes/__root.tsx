@@ -13,6 +13,58 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 
+// ── Canonical brand + SEO constants ──────────────────────────────────────────
+// Keep these in sync across every head() so search engines and social crawlers
+// receive one consistent story about what Evitrace is.
+const SITE_URL = "https://getevitrace.com";
+const SITE_NAME = "Evitrace";
+const SITE_TITLE = "Evitrace: Career evidence and promotion tracking for engineers";
+const SITE_DESCRIPTION =
+  "Evitrace helps engineers save day-to-day work, match it to the skills their company uses for promotions, and review proof with their manager before review season.";
+const OG_IMAGE = `${SITE_URL}/og-image.png`;
+
+// Structured data (JSON-LD). This is the strongest signal we can give Google to
+// disambiguate "Evitrace" (career/promotion software) from similarly spelled
+// products, and to establish the brand as an entity.
+const STRUCTURED_DATA = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${SITE_URL}/#organization`,
+      name: SITE_NAME,
+      url: SITE_URL,
+      logo: `${SITE_URL}/icons/icon128.png`,
+      description: SITE_DESCRIPTION,
+      sameAs: ["https://twitter.com/evitrace"],
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      url: SITE_URL,
+      name: SITE_NAME,
+      description: SITE_DESCRIPTION,
+      publisher: { "@id": `${SITE_URL}/#organization` },
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": `${SITE_URL}/#software`,
+      name: SITE_NAME,
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      url: SITE_URL,
+      description: SITE_DESCRIPTION,
+      publisher: { "@id": `${SITE_URL}/#organization` },
+      offers: {
+        "@type": "Offer",
+        price: "12",
+        priceCurrency: "USD",
+        description: "Team pilot pricing per user, per month. Free during beta.",
+      },
+    },
+  ],
+};
+
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -78,24 +130,28 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Evitrace: Career evidence for engineering teams" },
-      { name: "description", content: "Save day-to-day work, match it to the skills your company uses for promotions, and review proof with your manager before review season." },
-      { name: "author", content: "Evitrace" },
-      { property: "og:title", content: "Evitrace" },
-      { property: "og:description", content: "Save day-to-day work, match it to promotion skills, and review proof with your manager." },
+      { title: SITE_TITLE },
+      { name: "description", content: SITE_DESCRIPTION },
+      { name: "author", content: SITE_NAME },
+      { name: "application-name", content: SITE_NAME },
+      { property: "og:site_name", content: SITE_NAME },
+      { property: "og:title", content: SITE_TITLE },
+      { property: "og:description", content: SITE_DESCRIPTION },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { property: "og:url", content: SITE_URL },
+      { property: "og:image", content: OG_IMAGE },
+      { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@evitrace" },
-      { name: "twitter:title", content: "Evitrace" },
-      { name: "twitter:description", content: "Save day-to-day work, match it to promotion skills, and review proof with your manager." },
+      { name: "twitter:title", content: SITE_TITLE },
+      { name: "twitter:description", content: SITE_DESCRIPTION },
+      { name: "twitter:image", content: OG_IMAGE },
       {
         name: "google-site-verification",
         content: "nzGXnrXQl81CBoRePMp-5m9Gyl3x-R609opTHPF7lZg",
       },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/5c37ba1b-6d2b-4e6b-b738-05c7773a7689" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/5c37ba1b-6d2b-4e6b-b738-05c7773a7689" },
     ],
     links: [
+      { rel: "canonical", href: `${SITE_URL}/` },
       {
         rel: "icon",
         type: "image/png",
@@ -112,6 +168,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         rel: "stylesheet",
         href: appCss,
+      },
+    ],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify(STRUCTURED_DATA),
       },
     ],
   }),
