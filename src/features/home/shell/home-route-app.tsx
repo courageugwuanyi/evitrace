@@ -306,9 +306,13 @@ export function HomeRouteApp({
   activeSettingsSection = "profile",
   openCaptureOnLoad = false,
   routedEngineerId = null,
+  landingWhileLoading = false,
+  initialHasSession = false,
 }: HomeRouteAppProps) {
   return (
     <HomeAuthApp
+      landingWhileLoading={landingWhileLoading}
+      initialHasSession={initialHasSession}
       EvitraceApp={() => (
         <WorkspaceProvider>
           <EvitraceApp
@@ -539,7 +543,7 @@ function EvitraceApp({
     userId,
   ]);
 
-  const { data: evidence = [] } = useEvidenceQuery(userId, {
+  const { data: evidence = [], isPending: isEvidencePending } = useEvidenceQuery(userId, {
     includeSamples: sampleContent.evidence,
   });
   const { data: archivedEvidence = [] } = useEvidenceQuery(userId, { archived: true });
@@ -903,6 +907,17 @@ function EvitraceApp({
     managerWorkspaceData: selectedEngineerEvidence,
     personalWorkspaceData: visibleEvidence,
   });
+  // Count only real (non-sample) evidence so the activation card reflects whether
+  // the user has actually started, independent of seeded sample rows.
+  const realPersonalEvidenceCount = useMemo(
+    () => evidence.filter((item) => !item.isSample).length,
+    [evidence],
+  );
+  // Show the "Get started" card only once we know the user has no real evidence.
+  // While the evidence query is still loading (e.g. a dashboard refresh), suppress
+  // it so the card does not flash before real evidence arrives.
+  const showActivationCard =
+    !isManagerWorkspace && !isEvidencePending && realPersonalEvidenceCount === 0;
   const contextArchivedEvidence = pickWorkspaceData({
     isManagerWorkspace,
     managerWorkspaceData: selectedEngineerArchivedEvidence,
@@ -1459,8 +1474,7 @@ function EvitraceApp({
                               void navigate({ to: getTabPathForCurrentScope("evidence") });
                             }}
                             activationSlot={
-                              !isManagerWorkspace &&
-                              (contextEvidence?.length ?? 0) === 0 ? (
+                              showActivationCard ? (
                                 <ActivationLadderCard
                                   userId={userId}
                                   roleIntent={user?.roleIntent ?? null}

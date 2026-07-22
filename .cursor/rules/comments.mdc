@@ -1,0 +1,32 @@
+---
+description: Keep inline comments purposeful, not noise
+alwaysApply: true
+---
+
+# Comment only where it helps
+
+Do not add unnecessary inline comments. Only add a comment where it is actually useful, that is, where it explains something the code cannot express on its own.
+
+Add a comment when it explains:
+
+- **Why**, not what: intent, trade-offs, or a non-obvious decision.
+- Non-obvious behaviour: edge cases, workarounds, ordering constraints, or subtle bugs being avoided.
+- External context: links to specs/tickets, protocol quirks, or third-party API caveats.
+
+Do not add a comment when it:
+
+- Restates the code (`// increment i`, `// set the title`).
+- Narrates obvious steps or labels self-evident blocks.
+- Duplicates a clear function or variable name.
+
+Prefer clear names and small functions over explanatory comments. If code needs a comment to be understood, first consider whether it can be rewritten to be clearer.
+
+```ts
+// BAD: restates the code
+// loop over users and send each an email
+for (const user of users) sendEmail(user);
+
+// GOOD: explains a non-obvious constraint
+// Stripe rejects more than 100 items per batch, so chunk before sending.
+for (const batch of chunk(users, 100)) sendBatch(batch);
+```

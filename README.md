@@ -189,6 +189,14 @@ The extension service worker includes a live reminder engine that:
 - Applies weekend suppression when `weekdays_only` is enabled
 - Supports reminder snooze cycles and click-through to the evidence workspace
 
+### SEO & Discoverability
+
+- The public marketing landing page is server-rendered for logged-out visitors and crawlers. The `/` route renders the landing during the initial auth check (`landingWhileLoading`), so search engines receive real content instead of an empty app shell. Protected routes stay blank until auth resolves.
+- To avoid a landing-page flash when a signed-in user refreshes `/`, the route loader reads the Supabase session cookie during SSR (`src/lib/api/session-hint.functions.ts`, `getServerSessionHint`). When a session cookie is present the server renders a blank shell instead of the landing, so the page goes straight to the dashboard. Logged-out requests and crawlers (no cookie) still receive the full landing.
+- Canonical brand metadata (title, description, Open Graph, Twitter Card) is defined once in `src/routes/__root.tsx` and mirrored on the home route (`src/features/home/shell/route-config.ts`).
+- `src/routes/__root.tsx` emits JSON-LD structured data (`Organization`, `WebSite`, `SoftwareApplication`) to establish Evitrace as a distinct entity.
+- `public/robots.txt` and `public/sitemap.xml` guide crawling; `public/og-image.png` is the branded social share image.
+
 ---
 
 ## Tech Stack
@@ -344,7 +352,10 @@ src/
 public/
 ├── manifest.json                      # Extension Manifest V3 definition
 ├── background.js                      # Built/served extension service worker entry
-└── content.js                         # Web app auth/session bridge content script
+├── content.js                         # Web app auth/session bridge content script
+├── robots.txt                         # Crawler rules + sitemap reference
+├── sitemap.xml                        # Public URLs (/, /privacy, /terms)
+└── og-image.png                       # Branded Open Graph / social share image
 supabase/
 ├── migrations/                        # Timestamped SQL migration files
 └── snippets/                          # Security/regression SQL helpers

@@ -959,9 +959,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider value={value}>
-      {/* Render nothing while the initial session check is in flight.
-          This prevents both the app and the sign-in screen from flashing. */}
-      {loading ? null : children}
+      {/* Children are always rendered so consumers can decide what to show while
+          the initial session check is in flight. This is required for server-side
+          rendering of the public landing page (crawlable SEO content). Each
+          consumer (AppGate, ExtensionPopup) handles its own `loading` state. */}
+      {children}
     </AuthContext.Provider>
   )
 }
