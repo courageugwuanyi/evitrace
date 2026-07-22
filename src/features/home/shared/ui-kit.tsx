@@ -40,7 +40,7 @@ export const C = {
   red: "#DE350B",
 };
 
-const BRAND_ICON_SRC = "/icons/icon128.png?v=20260621";
+const BRAND_ICON_SRC = "/icons/icon128.png?v=20260722";
 
 export function BrandMark({ size = 32 }: { size?: number }) {
   return (

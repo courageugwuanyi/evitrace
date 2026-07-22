@@ -53,7 +53,7 @@ const WEB_APP_ORIGINS = Array.from(
 ) as readonly string[];
 const SETTINGS_URL = `${WEB_APP_BASE_URL}/settings/profile`;
 const PROFILE_SETTINGS_URL = `${WEB_APP_BASE_URL}/settings/profile`;
-const BRAND_ICON_SRC = "/icons/icon128.png?v=20260621";
+const BRAND_ICON_SRC = "/icons/icon128.png?v=20260722";
 const KNOWLEDGE_LOG_STORAGE_KEY_PREFIX = "evitrace.extension.knowledgeLog";
 
 type BrowserTab = { id?: number; url?: string; windowId?: number };

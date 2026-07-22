@@ -34,7 +34,7 @@ const STRUCTURED_DATA = {
       "@id": `${SITE_URL}/#organization`,
       name: SITE_NAME,
       url: SITE_URL,
-      logo: `${SITE_URL}/icons/icon128.png`,
+      logo: `${SITE_URL}/icons/favicon-192.png`,
       description: SITE_DESCRIPTION,
       sameAs: ["https://twitter.com/evitrace"],
     },
@@ -156,8 +156,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // sizes (multiples of 48px) and a square .ico fallback.
       { rel: "icon", type: "image/png", sizes: "96x96", href: "/icons/favicon-96.png?v=20260722" },
       { rel: "icon", type: "image/png", sizes: "48x48", href: "/icons/favicon-48.png?v=20260722" },
-      { rel: "shortcut icon", href: "/favicon.ico" },
-      { rel: "apple-touch-icon", href: "/icons/icon128.png?v=20260722" },
+      { rel: "shortcut icon", href: "/favicon.ico?v=20260722" },
+      { rel: "apple-touch-icon", href: "/icons/favicon-192.png?v=20260722" },
       {
         rel: "stylesheet",
         href: appCss,
