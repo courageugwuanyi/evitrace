@@ -8,6 +8,7 @@ import { getSafeErrorMessage } from "../safe-error-message";
 import { supabase } from "../supabase";
 import { toLocalDateString } from "../datetime";
 import { objectiveRowToObjective, objectiveToRow, type Objective } from "./mappers";
+import { deriveSampleRowId } from "@/features/home/shared/sample-ids";
 import { notificationContent } from "./notification-copy";
 import { notifyUser, resolveDirectManagerId } from "./notifications";
 
@@ -62,7 +63,15 @@ function objectiveLinksToLogText(links?: { label: string; url: string }[]): stri
 
 const demonstrateEvidence = "Link to examples of work done that demonstrates this skill";
 
-const buildSampleObjectives = (userId: string) => [
+const buildSampleObjectives = (userId: string) =>
+  buildSampleObjectiveRows(userId).map((row) => ({
+    ...row,
+    // Sample rows share fixed base UUIDs; scope each id to the owner so every
+    // user seeds and reads their own copy instead of colliding on a global PK.
+    id: deriveSampleRowId(row.id, userId),
+  }));
+
+const buildSampleObjectiveRows = (userId: string) => [
   {
     id: "00000000-0000-4000-8000-000000001011",
     user_id: userId,

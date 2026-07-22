@@ -1,13 +1,27 @@
 import { supabase } from "@/lib/supabase";
 import type { KnowledgeReferenceLink } from "@/features/home/knowledge/knowledge";
+import { deriveSampleRowId } from "@/features/home/shared/sample-ids";
 
+/** Fixed base UUIDs for sample knowledge; scoped per user before seeding. */
 export const SAMPLE_KNOWLEDGE_IDS = [
   "00000000-0000-4000-8000-000000003001",
   "00000000-0000-4000-8000-000000003002",
 ] as const;
 
-export const isSampleKnowledgeId = (id: string): boolean =>
-  (SAMPLE_KNOWLEDGE_IDS as readonly string[]).includes(id);
+/** Per-user sample knowledge ids (what actually lands in the database). */
+export const sampleKnowledgeIdsForOwner = (ownerId: string): string[] =>
+  SAMPLE_KNOWLEDGE_IDS.map((baseId) => deriveSampleRowId(baseId, ownerId));
+
+/**
+ * A knowledge item is a sample when its id matches this owner's derived sample
+ * ids. Legacy base ids are also matched so historical rows keep their sample
+ * flag. `ownerId` is optional for call sites that only have the row id.
+ */
+export const isSampleKnowledgeId = (id: string, ownerId?: string | null): boolean => {
+  if ((SAMPLE_KNOWLEDGE_IDS as readonly string[]).includes(id)) return true;
+  if (!ownerId) return false;
+  return sampleKnowledgeIdsForOwner(ownerId).includes(id);
+};
 
 type SampleKnowledgeInsert = {
   id: string;
@@ -19,7 +33,7 @@ type SampleKnowledgeInsert = {
 
 const buildSampleKnowledgeRows = (userId: string): SampleKnowledgeInsert[] => [
   {
-    id: SAMPLE_KNOWLEDGE_IDS[0],
+    id: deriveSampleRowId(SAMPLE_KNOWLEDGE_IDS[0], userId),
     user_id: userId,
     title: "Debugging N+1 queries with query plans",
     description:
@@ -33,7 +47,7 @@ const buildSampleKnowledgeRows = (userId: string): SampleKnowledgeInsert[] => [
     ],
   },
   {
-    id: SAMPLE_KNOWLEDGE_IDS[1],
+    id: deriveSampleRowId(SAMPLE_KNOWLEDGE_IDS[1], userId),
     user_id: userId,
     title: "Incident communication checklist",
     description:

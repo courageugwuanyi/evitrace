@@ -8,6 +8,7 @@ import { track } from '@/lib/analytics/track'
 import { getSafeErrorMessage } from '../safe-error-message'
 import { supabase } from '../supabase'
 import { toLocalDateString } from '../datetime'
+import { deriveSampleRowId } from '@/features/home/shared/sample-ids'
 import {
   evidenceRowToRecord,
   evidenceRecordToRow,
@@ -29,7 +30,7 @@ function buildSampleEvidence(userId: string) {
     return toLocalDateString(d)
   }
 
-  return [
+  const rows = [
     {
       id: '00000000-0000-4000-8000-000000002001',
       user_id: userId,
@@ -159,6 +160,10 @@ function buildSampleEvidence(userId: string) {
       is_archived: false,
     },
   ]
+
+  // Sample rows share fixed base UUIDs; scope each id to the owner so every user
+  // seeds and reads their own copy instead of colliding on a global primary key.
+  return rows.map((row) => ({ ...row, id: deriveSampleRowId(row.id, userId) }))
 }
 
 // ── useEvidenceQuery ───────────────────────────────────────────────────────────
