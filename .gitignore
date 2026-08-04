@@ -43,3 +43,14 @@ supabase/config.toml
 .vercel/output
 .gstack/
 evitrace-extension-*.zip
+
+# Local marketing / growth content (keep out of the repo)
+.agents/product-marketing.md
+docs/ad-creative-pack-25.md
+docs/ad-scripts-6.md
+docs/demo-seed-data.md
+docs/instagram-setup-and-carousels.md
+docs/marketing-angles.md
+docs/x-30-day-content.md
+public/icons/linkedin-cover.png
+public/icons/linkedin-cover.svg

@@ -25,6 +25,7 @@ import {
   POST_AUTH_REDIRECT_KEY,
 } from "@/features/home/shared/constants";
 import { LandingPage } from "@/features/marketing/landing-page";
+import { TeamPilotScreen } from "@/features/marketing/team-pilot-screen";
 import { track } from "@/lib/analytics/track";
 import {
   needsPathChips,
@@ -601,10 +602,19 @@ function ProfileOnboardingForm({
 
 function AuthScreens() {
   const [showLanding, setShowLanding] = useState(() => !shouldOpenSignInDirectly());
+  const [showTeamPilot, setShowTeamPilot] = useState(false);
   const [mode, setMode] = useState<"signin" | "signup">(() =>
     hasPendingWorkspaceInviteHash() ? "signup" : "signin",
   );
   const [signinNotice, setSigninNotice] = useState<string | null>(null);
+
+  function markPilotIntent() {
+    try {
+      window.sessionStorage.setItem("evitrace_open_paid_beta", "1");
+    } catch {
+      /* ignore */
+    }
+  }
 
   if (showLanding) {
     return (
@@ -620,14 +630,34 @@ function AuthScreens() {
           setShowLanding(false);
         }}
         onRequestPaidBeta={() => {
-          try {
-            window.sessionStorage.setItem("evitrace_open_paid_beta", "1");
-          } catch {
-            /* ignore */
-          }
-          setMode("signin");
+          void track("primary_cta_clicked", { cta_id: "request_team_pilot" });
           setShowLanding(false);
-          setSigninNotice("Sign in with a verified email to request paid beta ($12/mo provisional).");
+          setShowTeamPilot(true);
+        }}
+      />
+    );
+  }
+
+  if (showTeamPilot) {
+    return (
+      <TeamPilotScreen
+        onBack={() => {
+          setShowTeamPilot(false);
+          setShowLanding(true);
+        }}
+        onCreateAccount={() => {
+          markPilotIntent();
+          setShowTeamPilot(false);
+          setMode("signup");
+          setSigninNotice(null);
+        }}
+        onSignIn={() => {
+          markPilotIntent();
+          setShowTeamPilot(false);
+          setMode("signin");
+          setSigninNotice(
+            "Sign in with a verified email to finish your team pilot request ($12/user/mo provisional).",
+          );
         }}
       />
     );
@@ -636,7 +666,7 @@ function AuthScreens() {
   return (
     <div
       className="min-h-screen flex items-center justify-center px-4 py-10"
-      style={{ background: C.bg, color: C.navy, fontFamily: "Inter, system-ui, sans-serif" }}
+      style={{ background: C.bg, color: C.navy, fontFamily: '"IBM Plex Sans", "Segoe UI", sans-serif' }}
     >
       <div className={`w-full ${mode === "signup" ? "max-w-lg" : "max-w-md"}`}>
         <div className="flex items-center justify-center gap-2 mb-6">

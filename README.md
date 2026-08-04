@@ -154,7 +154,7 @@ Full control over your profile and the app's behaviour:
 - **SSO** — Google and Microsoft
 - **Email sign-in link** — email signup/sign-in (no password registration); verifies inbox before use
 - **Path chips** — plain-language next career step (mid-level, senior, staff/principal, manager, or not sure) sets `profiles.role_intent` before the main app
-- **Landing** — company-ready sales page: hero bridge (one captured win → mapped skill → slim readiness), trust strip (skills list, manager 1:1s, workspace-scoped data), clear Start free CTA; secondary team pilot interest ($12/user/mo)
+- **Landing** — split-poster hero (loud brand + living work-to-proof surface with live readiness), Before → After, one product walkthrough, pricing (Free beta / Team pilot $12), trust strip; dual CTAs to different doors (Start free → signup; Request team pilot → dedicated manager pilot screen). Design tokens in [`DESIGN.md`](DESIGN.md)
 - **Product events** — first-party `product_events` funnel table (landing → signup → framework → evidence → invite → manager review → paid beta)
 - **Funnel SQL pack** — twice-weekly success-criteria queries in [`docs/funnel-queries.md`](docs/funnel-queries.md)
 - **Paid beta** — `paid_beta_requests` table + event; email locked to verified auth user
