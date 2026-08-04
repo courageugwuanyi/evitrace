@@ -44,7 +44,7 @@ export function PaidBetaInterestForm({
     return (
       <div className="rounded-xl border bg-white p-6 max-w-md w-full" style={{ borderColor: C.border }}>
         <h3 className="text-lg font-bold" style={{ color: C.navy }}>
-          Request paid beta
+          Request team pilot
         </h3>
         <p className="text-sm mt-2" style={{ color: C.slate }}>
           Sign in with a verified email so we can follow up without spam.
@@ -68,7 +68,7 @@ export function PaidBetaInterestForm({
       style={{ borderColor: C.border }}
     >
       <h3 className="text-lg font-bold" style={{ color: C.navy }}>
-        Request paid beta
+        Request team pilot
       </h3>
       <p className="text-sm" style={{ color: C.slate }}>
         Provisional <strong>$12/user/month</strong> for 3 months: full product + extension + founder
@@ -87,12 +87,12 @@ export function PaidBetaInterestForm({
           onChange={(e) => setAck(e.target.checked)}
           className="mt-0.5"
         />
-        I understand the provisional price is $12/mo and this is a paid-beta interest request (no
+        I understand the provisional price is $12/mo and this is a team-pilot interest request (no
         charge today).
       </label>
       <div className="flex gap-2">
         <PrimaryBtn type="submit" disabled={submitting || !ack}>
-          {submitting ? "Submitting..." : "Request paid beta"}
+          {submitting ? "Submitting..." : "Submit team pilot request"}
         </PrimaryBtn>
         <GhostBtn type="button" onClick={onClose}>
           Cancel

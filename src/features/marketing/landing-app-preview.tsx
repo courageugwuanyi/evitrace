@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
   AlertCircle,
   AlertTriangle,
@@ -21,6 +22,7 @@ import {
 } from "lucide-react";
 import { initialEvidence, initialObjectives } from "@/features/home/shared/models";
 import { Badge, BrandMark, C, SourceIcon } from "@/features/home/shared/ui-kit";
+import { motion, useReducedMotion } from "framer-motion";
 
 /** Shared glass surface tokens for marketing previews */
 export const glass = {
@@ -561,143 +563,155 @@ function PreviewCompetencyBar({
   );
 }
 
-const HERO_BRIDGE_ITEM = PREVIEW_INBOX[1]; // GitHub PR → Code Quality
-const HERO_MAPPED_SKILL = HERO_BRIDGE_ITEM.suggestion[0];
-const HERO_READINESS_SKILLS = [
-  PREVIEW_LADDER.competencies.find((c) => c.name === HERO_MAPPED_SKILL)!,
-  PREVIEW_LADDER.competencies.find((c) => c.name === PREVIEW_LADDER.primaryGap.name)!,
+const HERO_WINS = [
+  {
+    id: "w1",
+    repo: "github · api · merged",
+    title: "Cut p95 checkout latency 38% under load",
+    skills: ["System Design", "Ownership"],
+    active: true,
+  },
+  {
+    id: "w2",
+    repo: "jira · ENG-1842 · done",
+    title: "Unblocked billing incident runbook",
+    skills: ["Incident response"],
+    active: false,
+  },
+  {
+    id: "w3",
+    repo: "1:1 note · May 12",
+    title: "Mentored two engineers through design review",
+    skills: ["Mentorship"],
+    active: false,
+  },
 ] as const;
 
-/** Hero bridge: one captured win → mapped skill → slim readiness (not a full screen) */
+/** Split-poster hero: living work-to-proof surface (Variant A). */
 function LandingHeroBridgePreview({ className = "" }: { className?: string }) {
-  const { currentLevel, targetLevel, readiness } = PREVIEW_LADDER;
+  const reduceMotion = useReducedMotion();
+  const targetReadiness = PREVIEW_LADDER.readiness;
+  const [readiness, setReadiness] = useState(reduceMotion ? targetReadiness : Math.max(0, targetReadiness - 4));
+
+  useEffect(() => {
+    if (reduceMotion) return;
+    const t = window.setTimeout(() => setReadiness(targetReadiness), 600);
+    return () => window.clearTimeout(t);
+  }, [reduceMotion, targetReadiness]);
 
   return (
-    <div className={`relative ml-auto w-full max-w-[560px] ${className}`}>
+    <div className={`relative w-full max-w-full ${className}`}>
       <div
-        className="relative overflow-hidden border bg-white shadow-sm"
-        style={{ borderColor: C.border, borderRadius: 12 }}
+        className="relative overflow-hidden border bg-white shadow-[0_24px_48px_-24px_rgba(9,30,66,0.28)]"
+        style={{ borderColor: C.border, borderRadius: 10 }}
       >
         <div
-          className="flex items-center justify-between gap-3 border-b px-4 py-3"
-          style={{ borderColor: C.border, background: "#fff" }}
+          className="flex items-center justify-between gap-2 border-b px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3"
+          style={{ borderColor: C.border, background: "#F4F5F7" }}
         >
-          <div className="flex min-w-0 items-center gap-2">
-            <BrandMark size={22} />
-            <div className="min-w-0 leading-tight">
-              <div className="text-sm font-bold" style={{ color: C.navy }}>
-                From work to proof
-              </div>
-              <div className="text-[11px]" style={{ color: C.subtle }}>
-                Capture, match, then see readiness
-              </div>
-            </div>
+          <div className="flex min-w-0 items-center gap-2 text-xs font-semibold" style={{ color: C.slate }}>
+            <span
+              className="inline-block h-1.5 w-1.5 shrink-0 rounded-full"
+              style={{
+                background: C.green,
+                boxShadow: "0 0 0 3px rgba(54,179,126,0.25)",
+              }}
+              aria-hidden
+            />
+            <span className="truncate">Evidence · live</span>
           </div>
-          <div
-            className="hidden shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold sm:inline-flex"
-            style={{ background: C.primarySoft, color: C.primary }}
-          >
-            <span>{currentLevel}</span>
-            <ChevronRight size={12} />
-            <span>{targetLevel}</span>
-          </div>
+          <span className="shrink-0 text-[11px] font-medium sm:text-xs" style={{ color: C.subtle }}>
+            {PREVIEW_LADDER.currentLevel} → {PREVIEW_LADDER.targetLevel}
+          </span>
         </div>
 
-        <div className="space-y-3 p-4 sm:p-5" style={{ background: C.bg }}>
-          <div className="rounded-lg border bg-white p-4" style={{ borderColor: C.border }}>
-            <div className="flex items-center justify-between gap-2">
-              <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: C.subtle }}>
-                From your tools
-              </div>
-              <span className="text-[11px]" style={{ color: C.subtle }}>
-                {HERO_BRIDGE_ITEM.when}
-              </span>
-            </div>
-
-            <div className="mt-3 flex items-start gap-3">
+        <div className="grid sm:min-h-[320px] sm:grid-cols-[1.15fr_0.85fr]">
+          <div
+            className="order-2 space-y-2 border-t p-3 sm:order-1 sm:space-y-2.5 sm:border-t-0 sm:border-r sm:p-4"
+            style={{ borderColor: C.border }}
+          >
+            {HERO_WINS.map((win) => (
               <div
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
-                style={{ background: "rgba(244, 245, 247, 0.9)", color: C.slate }}
-              >
-                <SourceIcon source={HERO_BRIDGE_ITEM.source} size={16} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: C.subtle }}>
-                  {HERO_BRIDGE_ITEM.source}
-                </div>
-                <div className="mt-0.5 text-sm font-semibold leading-snug" style={{ color: C.navy }}>
-                  {HERO_BRIDGE_ITEM.title}
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Sparkles size={12} style={{ color: C.primary }} />
-              <span className="text-[11px]" style={{ color: C.subtle }}>
-                Mapped to
-              </span>
-              <span
-                className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+                key={win.id}
+                className={`rounded-lg border p-3 ${win.active ? "" : "hidden sm:block"}`}
                 style={{
-                  borderColor: "#B3F5FF",
-                  background: C.primarySoft,
-                  color: C.primary,
+                  borderColor: win.active ? C.primary : C.border,
+                  background: win.active
+                    ? "linear-gradient(180deg, #F7FAFF 0%, #fff 100%)"
+                    : "#fff",
+                  boxShadow: win.active ? `0 0 0 1px ${C.primarySoft}` : undefined,
                 }}
               >
-                <CheckCircle2 size={12} />
-                {HERO_MAPPED_SKILL}
-              </span>
-              {HERO_BRIDGE_ITEM.suggestion.slice(1).map((skill) => (
-                <span
-                  key={skill}
-                  className="rounded-full border px-2 py-0.5 text-[11px]"
-                  style={{ borderColor: C.border, color: C.slate, background: "rgba(244,245,247,0.8)" }}
-                >
-                  {skill}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex justify-center" aria-hidden>
-            <div
-              className="flex h-7 w-7 items-center justify-center rounded-full border bg-white"
-              style={{ borderColor: C.border, color: C.primary }}
-            >
-              <ChevronRight size={14} className="rotate-90" />
-            </div>
-          </div>
-
-          <div className="rounded-lg border bg-white p-4" style={{ borderColor: C.border }}>
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: C.subtle }}>
-                  Promotion readiness
+                <div className="text-[11px] font-medium" style={{ color: C.subtle }}>
+                  {win.repo}
                 </div>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="text-2xl font-bold tracking-tight tabular-nums" style={{ color: C.navy }}>
-                    {readiness}%
-                  </span>
-                  <span className="text-xs" style={{ color: C.subtle }}>
-                    toward {targetLevel}
-                  </span>
+                <div className="mt-1 text-sm font-semibold leading-snug" style={{ color: C.navy }}>
+                  {win.title}
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {win.skills.map((skill) => (
+                    <span
+                      key={skill}
+                      className="rounded px-2 py-0.5 text-[11px] font-semibold"
+                      style={{ background: C.primarySoft, color: C.primary }}
+                    >
+                      {skill}
+                    </span>
+                  ))}
                 </div>
               </div>
-              <div className="min-w-[120px] flex-1 sm:max-w-[160px]">
-                <div className="h-1.5 overflow-hidden rounded-full" style={{ background: "#EBECF0" }}>
-                  <div
-                    className="h-full rounded-full"
-                    style={{ width: `${readiness}%`, background: C.green }}
+            ))}
+          </div>
+
+          <div className="order-1 flex flex-col gap-3 p-3 sm:order-2 sm:gap-3.5 sm:p-5">
+            <div
+              className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.06em]"
+              style={{ color: C.subtle }}
+            >
+              <span
+                className="inline-block h-1.5 w-1.5 rounded-full"
+                style={{
+                  background: C.green,
+                  boxShadow: "0 0 0 3px rgba(54,179,126,0.25)",
+                }}
+                aria-hidden
+              />
+              Readiness
+            </div>
+            <div className="flex items-end justify-between gap-3 sm:block">
+              <motion.div
+                key={readiness}
+                initial={reduceMotion ? false : { opacity: 0.45, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                className="text-4xl font-bold tracking-tight tabular-nums sm:text-5xl lg:text-[4rem]"
+                style={{ color: C.navy, fontFamily: '"Source Serif 4", Georgia, serif', lineHeight: 1 }}
+              >
+                {readiness}%
+              </motion.div>
+              <div className="mb-1 min-w-[7rem] flex-1 sm:mb-0 sm:mt-3 sm:min-w-0 sm:flex-none">
+                <div className="h-2 overflow-hidden rounded" style={{ background: "#EBECF0" }}>
+                  <motion.div
+                    className="h-full rounded"
+                    initial={reduceMotion ? false : { width: `${Math.max(0, targetReadiness - 4)}%` }}
+                    animate={{ width: `${readiness}%` }}
+                    transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                    style={{
+                      background: `linear-gradient(90deg, ${C.primary}, ${C.primaryHover})`,
+                    }}
                   />
                 </div>
               </div>
             </div>
-
-            <div className="mt-4 space-y-3 border-t pt-4" style={{ borderColor: C.border }}>
-              {HERO_READINESS_SKILLS.map((skill) => (
-                <PreviewCompetencyBar key={skill.name} {...skill} />
-              ))}
+            <div
+              className="rounded-md border px-2.5 py-2 text-xs leading-snug sm:py-2.5"
+              style={{ borderColor: "#ABF5D1", background: C.greenSoft, color: C.slate }}
+            >
+              <strong style={{ color: C.navy }}>Mapped just now:</strong> latency win → System Design
             </div>
+            <p className="hidden text-[11px] leading-snug sm:block" style={{ color: C.subtle }}>
+              Wins you save each week. Auto-capture from tools is on the roadmap.
+            </p>
           </div>
         </div>
       </div>
@@ -711,7 +725,7 @@ export function LandingDashboardPreview({
   variant = "full",
 }: {
   className?: string;
-  /** Hero uses a bridge crop: one win → skill → readiness */
+  /** Hero uses living split-poster product surface */
   variant?: "hero" | "full";
 }) {
   if (variant === "hero") {
@@ -939,27 +953,100 @@ export function LandingLadderPreview({ className = "" }: { className?: string })
   );
 }
 
-/** Compact inbox-only crop for feature highlights */
+/** Compact saved-wins crop for the Capture section (mobile-first). */
 export function LandingInboxPreview({ className = "" }: { className?: string }) {
+  const wins = [
+    {
+      id: "w1",
+      source: "GitHub",
+      title: "Cut checkout p95 latency 38%",
+      skills: ["System Design", "Ownership"],
+      when: "Today",
+    },
+    {
+      id: "w2",
+      source: "PagerDuty",
+      title: "Led SEV-2 cache stampede response",
+      skills: ["Delivery", "Leadership"],
+      when: "This week",
+    },
+    {
+      id: "w3",
+      source: "1:1",
+      title: "Mentored two engineers through design review",
+      skills: ["Mentorship"],
+      when: "May 12",
+    },
+  ] as const;
+
   return (
-    <div
-      className={`overflow-hidden border bg-white shadow-sm ${className}`}
-      style={{ borderColor: C.border, borderRadius: 12 }}
-    >
-      <div className="m-4 border bg-white p-5" style={{ borderColor: C.border, borderRadius: 8 }}>
-        <PreviewSectionHeader
-          title="Action Inbox"
-          sub="Auto-captured events that need your mapping"
-          right={
-            <Badge tone="warning" icon={<AlertCircle size={12} />}>
-              {PREVIEW_INBOX.length} pending
-            </Badge>
-          }
-        />
-        <div className="mt-4 divide-y" style={{ borderColor: C.border }}>
-          {PREVIEW_INBOX.map((item) => (
-            <PreviewInboxRow key={item.id} {...item} />
+    <div className={`w-full min-w-0 max-w-full ${className}`}>
+      <div
+        className="w-full min-w-0 overflow-hidden border bg-white shadow-sm"
+        style={{ borderColor: C.border, borderRadius: 10 }}
+      >
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2.5 sm:px-4 sm:py-3"
+          style={{ borderColor: C.border, background: "#F4F5F7" }}
+        >
+          <div className="min-w-0">
+            <div className="text-sm font-bold" style={{ color: C.navy }}>
+              Saved wins
+            </div>
+            <div className="mt-0.5 text-[11px] leading-snug sm:text-xs" style={{ color: C.subtle }}>
+              Map each win to skills for your next level
+            </div>
+          </div>
+          <Badge tone="warning" icon={<AlertCircle size={12} />}>
+            3 this week
+          </Badge>
+        </div>
+
+        <ul className="divide-y" style={{ borderColor: C.border }}>
+          {wins.map((win, i) => (
+            <li
+              key={win.id}
+              className={`flex items-start gap-2.5 px-3 py-3 sm:gap-3 sm:px-4 sm:py-3.5 ${i > 1 ? "hidden sm:flex" : ""}`}
+            >
+              <div
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md sm:h-9 sm:w-9"
+                style={{ background: "#F4F5F7", color: C.slate }}
+              >
+                <SourceIcon source={win.source} size={15} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]" style={{ color: C.subtle }}>
+                  <span className="font-semibold uppercase tracking-wide">{win.source}</span>
+                  <span aria-hidden>·</span>
+                  <span>{win.when}</span>
+                </div>
+                <p
+                  className="mt-0.5 text-sm font-semibold leading-snug break-words"
+                  style={{ color: C.navy }}
+                >
+                  {win.title}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {win.skills.map((skill) => (
+                    <span
+                      key={skill}
+                      className="rounded px-2 py-0.5 text-[11px] font-semibold"
+                      style={{ background: C.primarySoft, color: C.primary }}
+                    >
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </li>
           ))}
+        </ul>
+
+        <div
+          className="border-t px-3 py-2.5 text-[11px] leading-snug sm:px-4"
+          style={{ borderColor: C.border, background: C.bg, color: C.subtle }}
+        >
+          Auto-capture from tools is on the roadmap. Today you save wins in under 2 minutes.
         </div>
       </div>
     </div>
