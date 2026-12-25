@@ -22,5 +22,6 @@ export function homeRouteHead() {
       { property: "og:description", content: HOME_DESCRIPTION },
       { property: "og:type", content: "website" },
     ],
+    links: [{ rel: "canonical", href: "https://getevitrace.com/" }],
   };
 }

@@ -2,7 +2,10 @@ import { motion } from "framer-motion";
 import { ChevronRight, Download, Pin, Trash2, X } from "lucide-react";
 import { Badge, C, Card, GhostBtn } from "@/features/home/shared/ui-kit";
 import { formatDisplayDate } from "@/features/home/shared/formatters";
-import { type Assessment, triggerAssessmentPdfDownload } from "@/features/home/assessment/assessment-domain";
+import {
+  type Assessment,
+  triggerAssessmentPdfDownload,
+} from "@/features/home/assessment/assessment-domain";
 
 type AssessmentsArchiveTableProps = {
   assessments: Assessment[];
@@ -65,8 +68,8 @@ export function AssessmentsArchiveTable({
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead style={{ background: "#F4F5F7", color: C.subtle }}>
-            <tr className="text-left text-[11px] uppercase tracking-wider">
+          <thead style={{ background: "var(--ev-muted)", color: C.subtle }}>
+            <tr className="text-left text-[11px] ">
               <TableHeadCell>Review Period</TableHeadCell>
               <TableHeadCell>Date Completed</TableHeadCell>
               <TableHeadCell>Manager</TableHeadCell>
@@ -102,7 +105,7 @@ export function AssessmentsArchiveTable({
                 <tr
                   key={assessment.id}
                   onClick={() => onOpen(assessment)}
-                  className="border-t hover:bg-[#FAFBFC] transition-colors cursor-pointer"
+                  className="border-t hover:bg-[var(--ev-bg)] transition-colors cursor-pointer"
                   style={{ borderColor: C.border }}
                 >
                   <TableCell className="font-semibold" style={{ color: C.navy }}>
@@ -110,8 +113,12 @@ export function AssessmentsArchiveTable({
                       <span>{assessment.reviewPeriod}</span>
                       {assessment.isSample && (
                         <span
-                          className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border"
-                          style={{ background: "#F4F5F7", color: C.subtle, borderColor: C.border }}
+                          className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold border"
+                          style={{
+                            background: "var(--ev-muted)",
+                            color: C.subtle,
+                            borderColor: C.border,
+                          }}
                         >
                           Sample
                         </span>
@@ -130,7 +137,7 @@ export function AssessmentsArchiveTable({
                     <div className="flex items-center gap-3 min-w-[180px]">
                       <div
                         className="flex-1 h-1.5 rounded-full overflow-hidden"
-                        style={{ background: "#EBECF0" }}
+                        style={{ background: "var(--ev-muted-strong)" }}
                       >
                         <div
                           className="h-full rounded-full"
@@ -151,10 +158,10 @@ export function AssessmentsArchiveTable({
                             event.stopPropagation();
                             onTogglePin(assessment);
                           }}
-                          className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold border transition-colors ${
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold border transition-colors ${
                             pinnedReportIds?.has(assessment.id)
                               ? "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100"
-                              : "hover:border-[#0052CC]"
+                              : "hover:border-[var(--ev-accent)]"
                           }`}
                           style={
                             pinnedReportIds?.has(assessment.id)
@@ -174,7 +181,7 @@ export function AssessmentsArchiveTable({
                             event.stopPropagation();
                             triggerAssessmentPdfDownload(assessment);
                           }}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold border hover:border-[#0052CC] transition-colors"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold border hover:border-[var(--ev-accent)] transition-colors"
                           style={{ borderColor: C.border, color: C.primary }}
                           aria-label={`Download ${assessment.reviewPeriod} PDF`}
                         >
@@ -188,14 +195,14 @@ export function AssessmentsArchiveTable({
                           event.stopPropagation();
                           onDelete(assessment.id);
                         }}
-                        className="inline-flex items-center justify-center w-7 h-7 rounded hover:bg-[#FFEBE6]"
+                        className="inline-flex items-center justify-center w-7 h-7 rounded-lg hover:bg-[var(--ev-red-soft)]"
                         style={{ color: C.red }}
                         aria-label={`Delete assessment ${assessment.reviewPeriod}`}
                       >
                         <Trash2 size={14} />
                       </button>
                       <span
-                        className="inline-flex items-center justify-center w-7 h-7 rounded hover:bg-[#F4F5F7]"
+                        className="inline-flex items-center justify-center w-7 h-7 rounded-lg hover:bg-[var(--ev-muted)]"
                         style={{ color: C.subtle }}
                         aria-label="Open report"
                       >
@@ -226,14 +233,14 @@ export function AssessmentHistoryModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      style={{ background: "rgba(9, 30, 66, 0.54)" }}
+      style={{ background: "var(--ev-overlay)" }}
       onClick={onClose}
     >
       <motion.div
         initial={{ y: 12, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 12, opacity: 0 }}
-        className="w-full max-w-lg bg-white rounded-md shadow-xl border"
+        className="w-full max-w-lg bg-card rounded-2xl shadow-xl border"
         style={{ borderColor: C.border }}
         onClick={(event) => event.stopPropagation()}
       >
@@ -248,7 +255,7 @@ export function AssessmentHistoryModal({
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded flex items-center justify-center hover:bg-[#F4F5F7]"
+            className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-[var(--ev-muted)]"
             style={{ color: C.subtle }}
             aria-label="Close"
           >
@@ -277,10 +284,10 @@ export function AssessmentHistoryModal({
                 }}
                 role="button"
                 tabIndex={0}
-                className="w-full text-left p-3 rounded border hover:border-[#0052CC] hover:bg-[#F4F5F7] transition-colors"
+                className="w-full text-left p-3 rounded-lg border hover:border-[var(--ev-accent)] hover:bg-[var(--ev-muted)] transition-colors"
                 style={{
                   borderColor: isCurrent ? C.primary : C.border,
-                  background: isCurrent ? C.primarySoft : "#FAFBFC",
+                  background: isCurrent ? C.primarySoft : "var(--ev-bg)",
                 }}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -299,7 +306,7 @@ export function AssessmentHistoryModal({
                           event.stopPropagation();
                           triggerAssessmentPdfDownload(assessment);
                         }}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-semibold border hover:border-[#0052CC]"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold border hover:border-[var(--ev-accent)]"
                         style={{ borderColor: C.border, color: C.primary }}
                       >
                         <Download size={11} />
@@ -312,7 +319,7 @@ export function AssessmentHistoryModal({
                         event.stopPropagation();
                         onDelete(assessment.id);
                       }}
-                      className="inline-flex items-center justify-center w-6 h-6 rounded hover:bg-[#FFEBE6]"
+                      className="inline-flex items-center justify-center w-6 h-6 rounded-lg hover:bg-[var(--ev-red-soft)]"
                       style={{ color: C.red }}
                       aria-label={`Delete assessment ${assessment.reviewPeriod}`}
                     >

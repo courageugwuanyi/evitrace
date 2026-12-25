@@ -45,12 +45,15 @@ The app is built with a Supabase backend (Postgres + Auth + Storage), TanStack S
 
 The home view surfaces the most important information at a glance:
 
-- **Evidence This Quarter** — count of non-archived evidence entries in the current quarter
-- **Current Streak** — consecutive calendar days with at least one evidence entry logged
-- **Pending Review** — combined count of evidence awaiting manager review and objectives awaiting approval
-- **Recent Evidence** — the five most recently added entries
-- **Current Focus Areas** — objectives currently in progress
-- **Action Inbox** — auto-captured integration events waiting to be mapped to evidence or dismissed
+- **Saved this quarter:** evidence saved in the current quarter, not counting archived items
+- **Current streak:** weeks in a row with at least one save
+- **Waiting on manager:** evidence, objectives, and peer feedback waiting for sign-off
+- **Saved per week:** a chart of the last 12 weeks
+- **Inbox and Recent evidence tabs:** new work from connected tools to review, and the latest saves
+- **Focus areas:** objectives in progress, with due dates
+- **Pinned resources:** links the workspace needs often
+
+The sidebar has a slim strip of areas (Work, Growth, Connect, Settings) and a panel with that area's pages. The panel can be collapsed, and the choice is saved in the browser. When collapsed, pointing at the strip opens it. On a phone, all pages sit in one menu. The manager workspace shows only its own pages. A theme switch offers system, light, and dark. One choice covers the public site, sign-in, and the app. It is saved in the browser and starts as dark.
 
 ### Manager Workspace
 
@@ -71,7 +74,8 @@ A chronological, searchable log of everything you've done that demonstrates your
 - Review and edit entries including manager notes and match state (Yes / No / Somewhat)
 - Archive entries to keep your active list clean without losing history
 - Restore or permanently delete archived entries
-- Filter by competency, status, and date
+- Filter by skill, status, tool, and date
+- Each row shows the title and description together; the match result appears once a manager sets it
 
 ### Objectives
 
@@ -144,17 +148,29 @@ Full control over your profile and the app's behaviour:
 - **Team** — manager relationships and invite flows
 - **Avatar** — upload a profile photo (stored in Supabase Storage)
 - **Notifications** — configure daily reminders, manager approval alerts, weekly digest, browser push, and IANA-based reminder timezone
-- **Extension** — reminder preferences plus per-source auto-capture toggles (Jira, GitHub, Bitbucket, Slack, Teams, Confluence, Notion)
+- **Integrations** (`/settings/integrations`): ways to get work into Evitrace. See [Integrations](#integrations)
+- **Capture preferences:** reminder settings plus a switch per tool (Jira, GitHub, Bitbucket, Slack, Teams, Confluence, Notion). The switches save a preference only. Automatic capture is coming soon
 - **Framework** — select an active built-in or custom template; four built-in starter skills lists ship, one per career step (**Mid-level engineer**, **Senior engineer**, **Staff engineer**, and **Engineering manager** starter skills), and the one matching the user's onboarding choice is applied on the dashboard (reused, never duplicated; **Mid-level engineer starter skills** is the fallback default); build custom frameworks by hand, import competency matrices as JSON or category CSV, or paste handbook/wiki text (each competency becomes a category with its sub-skills, matching the built-in starter format, with an optional Weight/Level Name/Description scale detected automatically); every import lets you set your own framework name and shows a preview before saving; export templates for editing; delete custom frameworks you added (falls back to the built-in default). Built-in frameworks cannot be deleted, and framework names must be unique so duplicates cannot be created
 - **Dashboard** — toggle sample pinned resources and knowledge anchors used for empty-state onboarding; activation card offers the starter skills list that matches the chosen career step plus first proof of work
 - Active framework changes update `profiles.active_framework_id` and propagate through shared app context/query state
+
+### Integrations
+
+The public page (`/integrations`), the home page, and Settings share the same list, so they always agree:
+
+| Way to save | Status |
+| --- | --- |
+| Chrome extension | Coming soon (temporarily disabled while being updated) |
+| AI coding tools (Claude Code, Cursor, Codex, others) | Coming soon |
+| Work tools (GitHub, GitLab, Bitbucket, Jira, Slack, Teams, Confluence, Notion, PagerDuty) | Coming soon. Paste a link for now |
+| Desktop app (Mac, Windows, Linux) | Coming soon. The download buttons say so when clicked |
 
 ### Auth & activation (GTM)
 
 - **SSO** — Google and Microsoft
 - **Email sign-in link** — email signup/sign-in (no password registration); verifies inbox before use
 - **Path chips** — plain-language next career step (mid-level, senior, staff/principal, manager, or not sure) sets `profiles.role_intent` before the main app
-- **Landing** — split-poster hero (loud brand + living work-to-proof surface with live readiness), Before → After, one product walkthrough, pricing (Free beta / Team pilot $12), trust strip; dual CTAs to different doors (Start free → signup; Request team pilot → dedicated manager pilot screen). Design tokens in [`DESIGN.md`](DESIGN.md)
+- **Public site.** Home (`/`) shows how Evitrace works, with a walkthrough visitors can click through. Pricing (`/pricing`: Free / Team $12 / Enterprise, with a plan comparison table), integrations (`/integrations`), and the managers page (`/for-managers`) are separate pages. The site opens dark and has a light switch. Sign-in, signup, setup, and the team pilot screen share its look. Start free opens signup, and Request a team pilot opens the manager pilot screen. Design rules live in [`DESIGN.md`](DESIGN.md)
 - **Product events** — first-party `product_events` funnel table (landing → signup → framework → evidence → invite → manager review → paid beta)
 - **Funnel SQL pack** — twice-weekly success-criteria queries in [`docs/funnel-queries.md`](docs/funnel-queries.md)
 - **Paid beta** — `paid_beta_requests` table + event; email locked to verified auth user
@@ -213,7 +229,7 @@ The extension service worker includes a live reminder engine that:
 | Charts          | [Recharts](https://recharts.org)                                          |
 | Animation       | [Framer Motion](https://www.framer.com/motion/)                           |
 | Forms           | [React Hook Form](https://react-hook-form.com) + [Zod](https://zod.dev)   |
-| Icons           | [Lucide React](https://lucide.dev)                                        |
+| Icons           | [Phosphor](https://phosphoricons.com), [Lucide](https://lucide.dev)       |
 | Package Manager | [Bun](https://bun.sh)                                                     |
 
 
@@ -291,7 +307,6 @@ The app will be available on the local Vite dev URL shown in your terminal (typi
 ```bash
 bun run build        # Production build
 bun run build:ext    # Build Chrome extension bundle into dist-ext/
-bun run generate:ext-icons
 bun run preview      # Preview production build locally
 bun run lint         # ESLint
 bun run format       # Prettier
@@ -306,7 +321,10 @@ bun run test         # Run tests (Vitest)
 src/
 ├── context/
 │   └── FrameworkContext.tsx           # Active framework provider + normalization hooks
+├── features/connect/                  # Integrations list and desktop download, shared by site and app
+├── features/marketing/                # Public site: SiteShell, home, pricing, integrations, managers, walkthrough
 ├── features/home/
+│   ├── auth/auth-frame.tsx            # Split-screen layout for sign-in, setup, and team pilot
 │   ├── context/WorkspaceContext.tsx   # Manager/engineer workspace scope
 │   ├── components/
 │   │   ├── ManagerDashboardView.tsx
@@ -317,8 +335,11 @@ src/
 │   ├── knowledge/                     # Knowledge hub domain + view
 │   ├── settings/                      # Profile, team, framework (CSV/JSON), etc.
 │   ├── views/                         # Dashboard, evidence, objectives, readiness, feedback, report
-│   └── shell/home-route-app.tsx       # Main application shell + view orchestration
+│   └── shell/
+│       ├── home-route-app.tsx         # Main application shell + view orchestration
+│       └── sidebar.tsx                # Two-level sidebar and phone menu
 ├── lib/
+│   ├── theme.ts                       # System/light/dark preference for the site, sign-in, and app
 │   ├── supabase.ts                    # Supabase client singleton
 │   ├── database.types.ts              # Generated DB types (do not edit manually)
 │   ├── auth.tsx                       # AuthContext, AuthProvider, useAuth hook
@@ -337,12 +358,17 @@ src/
 │       ├── frameworks.ts
 │       └── dashboard.ts
 ├── components/
+│   ├── brand-logo.tsx                 # BrandMark and BrandLogo
 │   ├── ExtensionPopup.tsx             # Standalone extension preview component
-│   └── ui/                            # shadcn/ui base components
+│   └── ui/                            # shadcn/ui base components, SegmentedTabs
 ├── popup.tsx                          # Extension popup entry (Auth + Query + Framework providers)
 ├── routes/
 │   ├── __root.tsx                     # App shell, QueryClientProvider
 │   ├── index.tsx                      # Home route
+│   ├── pricing.tsx                    # Public pricing page
+│   ├── for-managers.tsx               # Public page for managers
+│   ├── integrations.tsx               # Public integrations page
+│   ├── settings.integrations.tsx      # Integrations inside the app
 │   ├── readiness.tsx                  # Promotion Readiness tab
 │   ├── radar.tsx                      # Legacy redirect → /readiness
 │   ├── invite.tsx                     # Manager invite acceptance flow
@@ -354,7 +380,7 @@ public/
 ├── background.js                      # Built/served extension service worker entry
 ├── content.js                         # Web app auth/session bridge content script
 ├── robots.txt                         # Crawler rules + sitemap reference
-├── sitemap.xml                        # Public URLs (/, /privacy, /terms)
+├── sitemap.xml                        # Public URLs (/, /pricing, /integrations, /for-managers, /privacy, /terms)
 └── og-image.png                       # Branded Open Graph / social share image
 supabase/
 ├── migrations/                        # Timestamped SQL migration files

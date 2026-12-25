@@ -38,7 +38,7 @@ function IntegrationRow({
     >
       <div className="flex items-center gap-3 pr-6 min-w-0">
         <div
-          className="w-9 h-9 rounded flex items-center justify-center shrink-0"
+          className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
           style={{ background: iconBg, color: iconColor }}
         >
           {icon}
@@ -94,10 +94,11 @@ export function ExtensionSettings() {
       <Card className="p-6">
         <div>
           <h3 className="text-base font-bold tracking-tight" style={{ color: C.navy }}>
-            Extension Preferences
+            Capture preferences
           </h3>
           <p className="text-xs mt-1" style={{ color: C.subtle }}>
-            Capture sources and trigger windows
+            Automatic capture is coming soon. Choose what you want saved, and we will use these
+            choices when it is ready.
           </p>
         </div>
         <div className="mt-3">
@@ -129,7 +130,7 @@ export function ExtensionSettings() {
         <div className="mt-3">
           <IntegrationRow
             icon={<JiraBrandIcon size={16} />}
-            iconBg="#DEEBFF"
+            iconBg="var(--ev-accent-soft)"
             iconColor="#2684FF"
             title="Jira"
             desc="Trigger when a ticket moves to Done."
@@ -141,7 +142,7 @@ export function ExtensionSettings() {
           />
           <IntegrationRow
             icon={<GitHubBrandIcon size={16} />}
-            iconBg="#F4F5F7"
+            iconBg="var(--ev-muted)"
             iconColor="#24292F"
             title="GitHub"
             desc="Trigger when a PR is merged with you as author or reviewer."
@@ -153,7 +154,7 @@ export function ExtensionSettings() {
           />
           <IntegrationRow
             icon={<BitbucketBrandIcon size={16} />}
-            iconBg="#DEEBFF"
+            iconBg="var(--ev-accent-soft)"
             iconColor="#2684FF"
             title="Bitbucket"
             desc="Capture merged pull requests and code reviews."
@@ -178,7 +179,7 @@ export function ExtensionSettings() {
         <div className="mt-3">
           <IntegrationRow
             icon={<SlackBrandIcon size={16} />}
-            iconBg="#F4ECFB"
+            iconBg="var(--ev-accent-soft)"
             iconColor="#4A154B"
             title="Slack"
             desc="Capture saved messages and channel threads tagged with #wins."
@@ -215,7 +216,7 @@ export function ExtensionSettings() {
         <div className="mt-3">
           <IntegrationRow
             icon={<ConfluenceBrandIcon size={16} />}
-            iconBg="#DEEBFF"
+            iconBg="var(--ev-accent-soft)"
             iconColor="#2684FF"
             title="Confluence"
             desc="Capture pages you author, edit, or get tagged in."
@@ -227,7 +228,7 @@ export function ExtensionSettings() {
           />
           <IntegrationRow
             icon={<NotionBrandIcon size={16} />}
-            iconBg="#F4F5F7"
+            iconBg="var(--ev-muted)"
             iconColor="#000000"
             title="Notion"
             desc="Capture databases and docs you contribute to."

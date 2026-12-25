@@ -66,12 +66,10 @@ export function KnowledgeCurationCard({ onSaveRefresh }: KnowledgeCurationCardPr
   return (
     <form
       onSubmit={handleCurationSubmit}
-      className="max-w-xl space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xs font-sans"
+      className="max-w-xl space-y-4 rounded-xl border border-slate-200 bg-card p-5 shadow-xs font-sans"
     >
       <div>
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-          Curate Reference Resource
-        </h3>
+        <h3 className="text-xs font-bold text-slate-800">Curate Reference Resource</h3>
         <p className="mt-0.5 text-[11px] text-slate-400">
           Store internal guidance in a private workspace notebook and optionally publish to team
           dashboards.
@@ -84,7 +82,7 @@ export function KnowledgeCurationCard({ onSaveRefresh }: KnowledgeCurationCardPr
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           placeholder="Resource title or workspace guideline focus"
-          className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:outline-hidden"
+          className="w-full rounded-lg border border-slate-200 bg-card p-2.5 text-xs text-slate-800 focus:outline-hidden"
           required
         />
         <textarea
@@ -92,7 +90,7 @@ export function KnowledgeCurationCard({ onSaveRefresh }: KnowledgeCurationCardPr
           value={content}
           onChange={(event) => setContent(event.target.value)}
           placeholder="Paste context, process steps, or review guidance"
-          className="w-full resize-none rounded-lg border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:outline-hidden"
+          className="w-full resize-none rounded-lg border border-slate-200 bg-card p-2.5 text-xs text-slate-800 focus:outline-hidden"
           required
         />
       </div>
@@ -119,7 +117,7 @@ export function KnowledgeCurationCard({ onSaveRefresh }: KnowledgeCurationCardPr
         <button
           type="submit"
           disabled={saving}
-          className="h-8 rounded-lg bg-indigo-600 px-4 text-xs font-bold text-white shadow-xs transition-colors hover:bg-indigo-700 disabled:bg-slate-300"
+          className="h-8 rounded-lg bg-[var(--ev-action)] px-4 text-xs font-bold text-[var(--ev-on-action)] shadow-xs transition-colors hover:bg-[var(--ev-action-hover)] disabled:bg-slate-300"
         >
           {saving ? "Saving..." : "Commit Curation"}
         </button>

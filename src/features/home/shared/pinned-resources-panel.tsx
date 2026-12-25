@@ -69,7 +69,7 @@ export function PinnedResourcesPanel({
   const hasPins = pins.length > 0;
 
   return (
-    <Card className="mb-6 overflow-visible">
+    <Card className="overflow-visible">
       <div className="p-4 sm:p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 items-start gap-3">
@@ -96,7 +96,7 @@ export function PinnedResourcesPanel({
               ref={quickAddTriggerRef}
               type="button"
               onClick={onToggleQuickAdd}
-              className="inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors hover:bg-[#F4F5F7] cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors hover:bg-[var(--ev-muted)] cursor-pointer"
               style={{ borderColor: C.border, color: C.slate }}
               aria-expanded={isQuickAddOpen}
               aria-label="Pin a resource to this workspace"
@@ -108,7 +108,7 @@ export function PinnedResourcesPanel({
             {isQuickAddOpen && (
               <div
                 ref={quickAddPopoverRef}
-                className="absolute right-0 top-11 z-50 w-72 space-y-3 rounded-xl border bg-white p-3.5 shadow-xl animate-in fade-in slide-in-from-top-1 duration-150"
+                className="absolute right-0 top-11 z-50 w-72 space-y-3 rounded-xl border bg-card p-3.5 shadow-xl animate-in fade-in slide-in-from-top-1 duration-150"
                 style={{ borderColor: C.border }}
               >
                 <div>
@@ -128,7 +128,7 @@ export function PinnedResourcesPanel({
                     onSubmitQuickAdd();
                   }}
                   placeholder="Label"
-                  className="h-9 w-full rounded-md border bg-slate-50 px-3 text-sm text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[#0052CC] focus:bg-white"
+                  className="h-9 w-full rounded-md border bg-slate-50 px-3 text-sm text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[var(--ev-accent)] focus:bg-card"
                   style={{ borderColor: C.border }}
                 />
                 <input
@@ -140,7 +140,7 @@ export function PinnedResourcesPanel({
                     onSubmitQuickAdd();
                   }}
                   placeholder="https://..."
-                  className="h-9 w-full rounded-md border bg-slate-50 px-3 text-sm text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[#0052CC] focus:bg-white"
+                  className="h-9 w-full rounded-md border bg-slate-50 px-3 text-sm text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[var(--ev-accent)] focus:bg-card"
                   style={{ borderColor: C.border }}
                 />
                 <div className="flex justify-end gap-2 pt-0.5">
@@ -155,8 +155,8 @@ export function PinnedResourcesPanel({
                     type="button"
                     onClick={onSubmitQuickAdd}
                     disabled={isSubmitting}
-                    className="h-8 rounded-md px-3 text-xs font-medium text-white disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
-                    style={{ background: C.primary }}
+                    className="h-8 rounded-md px-3 text-xs font-medium text-[var(--ev-on-action)] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+                    style={{ background: C.action }}
                   >
                     {isSubmitting ? "Pinning..." : "Pin to workspace"}
                   </button>
@@ -170,7 +170,7 @@ export function PinnedResourcesPanel({
           {!hasPins ? (
             <div
               className="rounded-lg border border-dashed px-4 py-5 text-center sm:text-left"
-              style={{ borderColor: C.border, background: "#F7F8F9" }}
+              style={{ borderColor: C.border, background: "var(--ev-bg)" }}
             >
               <p className="text-sm font-medium" style={{ color: C.navy }}>
                 Nothing pinned yet
@@ -197,13 +197,13 @@ export function PinnedResourcesPanel({
                           onSelect(pin);
                         }
                       }}
-                      className="group inline-flex max-w-full cursor-pointer items-center gap-2 rounded-md border bg-white py-1.5 pl-2 pr-1.5 transition-colors hover:border-[#0052CC]/70 hover:bg-[#F4F5F7]"
+                      className="group inline-flex max-w-full cursor-pointer items-center gap-2 rounded-md border bg-card py-1.5 pl-2 pr-1.5 transition-colors hover:border-[var(--ev-accent)]/70 hover:bg-[var(--ev-muted)]"
                       style={{ borderColor: C.border }}
                       title={`${pin.title}${pin.isSample ? " (Sample)" : ""} · ${meta.label}`}
                     >
                       <div
-                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded"
-                        style={{ background: "#F4F5F7" }}
+                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md"
+                        style={{ background: "var(--ev-muted)" }}
                       >
                         <Icon size={13} className={meta.iconClassName} />
                       </div>
@@ -214,7 +214,10 @@ export function PinnedResourcesPanel({
                         >
                           {pin.title}
                         </div>
-                        <div className="text-[10px] font-medium leading-tight" style={{ color: C.subtle }}>
+                        <div
+                          className="text-[10px] font-medium leading-tight"
+                          style={{ color: C.subtle }}
+                        >
                           {meta.label}
                           {pin.isSample ? " · Sample" : ""}
                         </div>
@@ -225,7 +228,7 @@ export function PinnedResourcesPanel({
                           event.stopPropagation();
                           onUnpin(pin.id);
                         }}
-                        className="rounded p-1 text-slate-400 opacity-70 transition-colors hover:bg-rose-50 hover:text-rose-600 group-hover:opacity-100 cursor-pointer"
+                        className="rounded-md p-1 text-slate-400 opacity-70 transition-colors hover:bg-rose-50 hover:text-rose-600 group-hover:opacity-100 cursor-pointer"
                         aria-label={`Unpin ${pin.title}`}
                         title="Unpin from workspace"
                       >

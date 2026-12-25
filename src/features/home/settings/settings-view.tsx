@@ -22,6 +22,7 @@ import { ProfileSettings } from "@/features/home/settings/settings-profile";
 import { TeamSettings } from "@/features/home/settings/settings-team";
 import { NotificationsSettings } from "@/features/home/settings/settings-notifications";
 import { ExtensionSettings } from "@/features/home/settings/settings-extension";
+import { ConnectOptions } from "@/features/connect/connect-options";
 import { FrameworkSettings } from "@/features/home/settings/settings-framework";
 import { useWorkspace } from "@/features/home/context/WorkspaceContext";
 import { getSafeErrorMessage } from "@/lib/safe-error-message";
@@ -123,9 +124,9 @@ export function SettingsView({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
-      <Card className="p-2 h-fit lg:col-span-1">
-        <nav className="flex gap-1 overflow-x-auto lg:flex-col lg:gap-0.5 lg:overflow-visible">
+    <div className="space-y-6">
+      <Card className="p-2 lg:hidden">
+        <nav aria-label="Settings" className="flex gap-1 overflow-x-auto">
           {visibleSettingsSections.map((it) => {
             const Icon = it.icon;
             const active = section === it.id;
@@ -134,13 +135,13 @@ export function SettingsView({
                 key={it.id}
                 to={getSettingsSectionPath(it.id)}
                 onClick={() => onSectionChange(it.id)}
-                className="flex shrink-0 items-center gap-2.5 rounded px-3 py-2 text-left text-sm font-medium whitespace-nowrap transition-colors lg:w-full lg:shrink"
+                className="flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium whitespace-nowrap transition-colors"
                 style={{
                   background: active ? C.primarySoft : "transparent",
                   color: active ? C.primary : C.slate,
                 }}
                 onMouseEnter={(e) => {
-                  if (!active) e.currentTarget.style.background = "#F4F5F7";
+                  if (!active) e.currentTarget.style.background = "var(--ev-muted)";
                 }}
                 onMouseLeave={(e) => {
                   if (!active) e.currentTarget.style.background = "transparent";
@@ -154,7 +155,7 @@ export function SettingsView({
         </nav>
       </Card>
 
-      <div className="space-y-6 lg:col-span-3">
+      <div className="max-w-5xl space-y-6">
         {isManagerMode ? (
           <ManagerIdentityCard
             fullName={user?.fullName ?? null}
@@ -170,6 +171,14 @@ export function SettingsView({
               </>
             )}
             {section === "notifications" && <NotificationsSettings />}
+            {section === "integrations" && (
+              <div className="max-w-3xl">
+                <p className="mb-5 text-sm leading-relaxed" style={{ color: C.slate }}>
+                  Choose how your work gets into Evitrace.
+                </p>
+                <ConnectOptions />
+              </div>
+            )}
             {section === "extension" && <ExtensionSettings />}
             {section === "framework" && <FrameworkSettings />}
             {section === "dashboard" && (
@@ -192,7 +201,11 @@ export function SettingsView({
                 </div>
               </div>
             )}
-            <div className="border-t pt-6 mt-8" style={{ borderColor: C.border }}>
+            <div
+              hidden={!isProfileOrTeamSection}
+              className="border-t pt-6 mt-8"
+              style={{ borderColor: C.border }}
+            >
               <div
                 className="rounded-md border px-4 py-4"
                 style={{ borderColor: C.border, background: C.card }}
@@ -202,10 +215,7 @@ export function SettingsView({
                     <AlertTriangle size={16} style={{ color: C.subtle }} />
                   </div>
                   <div className="flex-1">
-                    <div
-                      className="text-xs font-bold uppercase tracking-wider"
-                      style={{ color: C.subtle }}
-                    >
+                    <div className="text-xs font-bold " style={{ color: C.subtle }}>
                       Danger Zone
                     </div>
                     <p className="mt-1 text-sm leading-relaxed" style={{ color: C.slate }}>
@@ -215,8 +225,12 @@ export function SettingsView({
                     <button
                       type="button"
                       onClick={() => setShowConfirmModal(true)}
-                      className="mt-3 h-9 px-3 rounded border text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60"
-                      style={{ borderColor: "#FF5630", color: "#AE2A19", background: "#FFFAF8" }}
+                      className="mt-3 h-9 px-3 rounded-lg border text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+                      style={{
+                        borderColor: "var(--ev-red)",
+                        color: "var(--ev-red-ink)",
+                        background: "var(--ev-red-soft)",
+                      }}
                       disabled={isDeletingAccount}
                     >
                       {isDeletingAccount ? "Deleting account..." : "Delete account"}
@@ -236,7 +250,7 @@ export function SettingsView({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97, y: 8 }}
               transition={{ duration: 0.2 }}
-              className="bg-white rounded-lg shadow-2xl w-full max-w-md border"
+              className="bg-card rounded-2xl shadow-2xl w-full max-w-md border"
               style={{ borderColor: C.border }}
               onClick={(e) => e.stopPropagation()}
             >
@@ -244,7 +258,7 @@ export function SettingsView({
                 <div className="flex items-start gap-3">
                   <div
                     className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
-                    style={{ background: "#FFEBE6" }}
+                    style={{ background: "var(--ev-red-soft)" }}
                   >
                     <AlertTriangle size={18} style={{ color: C.red }} />
                   </div>
@@ -270,7 +284,7 @@ export function SettingsView({
                   type="button"
                   onClick={() => void handleDeleteAccount()}
                   disabled={isDeletingAccount}
-                  className="px-3 py-1.5 rounded text-sm font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+                  className="px-3 py-1.5 rounded-lg text-sm font-semibold text-[var(--ev-on-action)] transition-colors disabled:cursor-not-allowed disabled:opacity-60"
                   style={{ background: C.red }}
                 >
                   {isDeletingAccount ? "Deleting..." : "Delete account"}
@@ -294,11 +308,9 @@ function ManagerIdentityCard({
   currentLevel: string | null;
 }) {
   return (
-    <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+    <div className="bg-card border border-slate-200 rounded-xl overflow-hidden shadow-sm">
       <div className="px-5 py-4 border-b border-slate-100 bg-slate-50/50">
-        <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-          Manager Profile Identity
-        </h3>
+        <h3 className="text-xs font-bold text-slate-700 ">Manager Profile Identity</h3>
       </div>
       <div className="p-5 grid grid-cols-1 md:grid-cols-3 gap-6">
         <IdentityField label="Full Name" value={fullName ?? "Not Provided"} />
@@ -309,7 +321,7 @@ function ManagerIdentityCard({
         />
       </div>
       <div className="px-5 py-3 bg-slate-50/30 border-t border-slate-100 flex items-center gap-2">
-        <span className="text-[10px] bg-slate-100 border border-slate-200 text-slate-500 rounded px-1.5 py-0.5 font-mono">
+        <span className="text-[10px] bg-slate-100 border border-slate-200 text-slate-500 rounded-md px-1.5 py-0.5 font-mono">
           INFO
         </span>
         <p className="text-[11px] italic text-slate-400 leading-normal">
@@ -324,9 +336,7 @@ function ManagerIdentityCard({
 function IdentityField({ label, value }: { label: string; value: string }) {
   return (
     <div className="space-y-1">
-      <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-        {label}
-      </span>
+      <span className="block text-[10px] font-bold text-slate-400 ">{label}</span>
       <span className="text-xs font-semibold text-slate-800 block truncate" title={value}>
         {value}
       </span>

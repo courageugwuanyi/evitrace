@@ -27,6 +27,7 @@ export type SettingsSection =
   | "profile"
   | "team"
   | "notifications"
+  | "integrations"
   | "extension"
   | "framework"
   | "dashboard";
@@ -35,6 +36,7 @@ const SETTINGS_SECTIONS: SettingsSection[] = [
   "profile",
   "team",
   "notifications",
+  "integrations",
   "extension",
   "framework",
   "dashboard",

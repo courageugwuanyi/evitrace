@@ -12,9 +12,9 @@ import {
   Link as LinkIcon,
   Pin,
   Save,
-  Sparkles,
   UserCheck,
   X,
+  Inbox,
 } from "lucide-react";
 import {
   Badge,
@@ -85,7 +85,7 @@ export function EvidenceSlideover({
       exit={{ opacity: 0 }}
       transition={{ duration: 0.15 }}
       className="fixed inset-0 z-50"
-      style={{ background: "rgba(9, 30, 66, 0.45)" }}
+      style={{ background: "var(--ev-overlay)" }}
       onClick={onClose}
     >
       <motion.div
@@ -93,7 +93,7 @@ export function EvidenceSlideover({
         animate={{ x: 0 }}
         exit={{ x: "100%" }}
         transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-        className="absolute top-0 right-0 h-full w-full md:w-[44%] bg-white shadow-2xl flex flex-col overflow-x-hidden"
+        className="absolute top-0 right-0 h-full w-full md:w-[44%] bg-card shadow-2xl flex flex-col overflow-x-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -113,7 +113,7 @@ export function EvidenceSlideover({
             <div className="flex items-center gap-1">
               <button
                 onClick={() => onPin(item)}
-                className="p-1.5 rounded hover:bg-[#F4F5F7]"
+                className="p-1.5 rounded-md hover:bg-[var(--ev-muted)]"
                 style={{ color: C.slate }}
                 title="Pin evidence to workspace"
               >
@@ -121,7 +121,7 @@ export function EvidenceSlideover({
               </button>
               <button
                 onClick={() => setConfirmArchive(true)}
-                className="p-1.5 rounded hover:bg-[#FFEBE6]"
+                className="p-1.5 rounded-md hover:bg-[var(--ev-red-soft)]"
                 style={{ color: C.slate }}
                 title="Archive evidence"
               >
@@ -129,7 +129,7 @@ export function EvidenceSlideover({
               </button>
               <button
                 onClick={onClose}
-                className="p-1.5 rounded hover:bg-[#F4F5F7] ml-1"
+                className="p-1.5 rounded-md hover:bg-[var(--ev-muted)] ml-1"
                 style={{ color: C.slate }}
               >
                 <X size={18} />
@@ -144,7 +144,7 @@ export function EvidenceSlideover({
             <input
               value={draft.title}
               onChange={(e) => update("title", e.target.value)}
-              className="text-xl font-bold mt-2 leading-snug w-full bg-transparent outline-none border border-transparent hover:border-[#DFE1E6] focus:border-[#0052CC] focus:bg-white rounded px-1 -mx-1 py-0.5"
+              className="text-xl font-bold mt-2 leading-snug w-full bg-transparent outline-none border border-transparent hover:border-[var(--ev-border)] focus:border-[var(--ev-accent)] focus:bg-card rounded-lg px-1 -mx-1 py-0.5"
               style={{ color: C.navy }}
             />
           )}
@@ -178,18 +178,12 @@ export function EvidenceSlideover({
         {/* Scrollable */}
         <div className="flex-1 overflow-y-auto overflow-x-hidden px-6 py-5 space-y-8">
           <section>
-            <div
-              className="text-xs font-bold uppercase tracking-wider mb-3"
-              style={{ color: C.subtle }}
-            >
+            <div className="text-xs font-bold mb-3" style={{ color: C.subtle }}>
               Competency Mapping
             </div>
             <div className="flex flex-col gap-4">
               <div>
-                <div
-                  className="text-[10px] font-bold uppercase tracking-wider mb-1"
-                  style={{ color: C.subtle }}
-                >
+                <div className="text-[10px] font-bold mb-1" style={{ color: C.subtle }}>
                   Category
                 </div>
                 <Dropdown
@@ -206,10 +200,7 @@ export function EvidenceSlideover({
                 />
               </div>
               <div>
-                <div
-                  className="text-[10px] font-bold uppercase tracking-wider mb-1"
-                  style={{ color: C.subtle }}
-                >
+                <div className="text-[10px] font-bold mb-1" style={{ color: C.subtle }}>
                   Subcategory / Question
                 </div>
                 <Dropdown
@@ -243,7 +234,7 @@ export function EvidenceSlideover({
             <textarea
               value={draft.description}
               onChange={(e) => update("description", e.target.value)}
-              className="w-full min-h-[160px] resize-y rounded border p-3 text-sm leading-relaxed outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+              className="w-full min-h-[160px] resize-y rounded-lg border p-3 text-sm leading-relaxed outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
               style={{ borderColor: C.border, color: C.slate, overflowWrap: "anywhere" }}
               readOnly={objectiveLinked || managerReviewOnly}
             />
@@ -258,10 +249,7 @@ export function EvidenceSlideover({
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
               <div>
-                <div
-                  className="text-[10px] font-bold uppercase tracking-wider mb-1"
-                  style={{ color: C.subtle }}
-                >
+                <div className="text-[10px] font-bold mb-1" style={{ color: C.subtle }}>
                   Source
                 </div>
                 {objectiveLinked ? (
@@ -292,10 +280,7 @@ export function EvidenceSlideover({
                 )}
               </div>
               <div>
-                <div
-                  className="text-[10px] font-bold uppercase tracking-wider mb-1"
-                  style={{ color: C.subtle }}
-                >
+                <div className="text-[10px] font-bold mb-1" style={{ color: C.subtle }}>
                   Link
                 </div>
                 <div className="flex gap-2">
@@ -332,10 +317,7 @@ export function EvidenceSlideover({
             </div>
             <div className="space-y-4">
               <div>
-                <div
-                  className="text-[10px] font-bold uppercase tracking-wider mb-1"
-                  style={{ color: C.subtle }}
-                >
+                <div className="text-[10px] font-bold mb-1" style={{ color: C.subtle }}>
                   Review Status
                 </div>
                 <Select
@@ -348,10 +330,7 @@ export function EvidenceSlideover({
                 </Select>
               </div>
               <div>
-                <div
-                  className="text-[10px] font-bold uppercase tracking-wider mb-1"
-                  style={{ color: C.subtle }}
-                >
+                <div className="text-[10px] font-bold mb-1" style={{ color: C.subtle }}>
                   Competency Match
                 </div>
                 <div className="grid grid-cols-4 gap-2">
@@ -360,10 +339,10 @@ export function EvidenceSlideover({
                       key={m}
                       onClick={() => update("matchState", m)}
                       disabled={objectiveLinked}
-                      className="px-2 py-1.5 rounded border text-xs font-semibold transition-colors"
+                      className="px-2 py-1.5 rounded-lg border text-xs font-semibold transition-colors"
                       style={{
                         borderColor: draft.matchState === m ? C.primary : C.border,
-                        background: draft.matchState === m ? C.primarySoft : "#fff",
+                        background: draft.matchState === m ? C.primarySoft : C.card,
                         color: draft.matchState === m ? C.primary : C.slate,
                       }}
                     >
@@ -374,17 +353,14 @@ export function EvidenceSlideover({
               </div>
             </div>
             <div className="mt-4">
-              <div
-                className="text-[10px] font-bold uppercase tracking-wider mb-1"
-                style={{ color: C.subtle }}
-              >
+              <div className="text-[10px] font-bold mb-1" style={{ color: C.subtle }}>
                 Manager Assessment
               </div>
               <textarea
                 value={draft.managerNotes}
                 onChange={(e) => update("managerNotes", e.target.value)}
                 placeholder="Manager corroborates context, asks for more detail, suggests rewording, or links related artifacts."
-                className="w-full min-h-[150px] resize-y rounded border bg-white p-3 text-sm leading-relaxed outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                className="w-full min-h-[150px] resize-y rounded-lg border bg-card p-3 text-sm leading-relaxed outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
                 style={{
                   borderColor: C.border,
                   color: C.slate,
@@ -508,7 +484,7 @@ export function InboxReviewSlideover({
       exit={{ opacity: 0 }}
       transition={{ duration: 0.15 }}
       className="fixed inset-0 z-50"
-      style={{ background: "rgba(9, 30, 66, 0.45)" }}
+      style={{ background: "var(--ev-overlay)" }}
       onClick={onClose}
     >
       <motion.div
@@ -516,21 +492,21 @@ export function InboxReviewSlideover({
         animate={{ x: 0 }}
         exit={{ x: "100%" }}
         transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-        className="absolute top-0 right-0 h-full w-full md:w-[44%] bg-white shadow-2xl flex flex-col"
+        className="absolute top-0 right-0 h-full w-full md:w-[44%] bg-card shadow-2xl flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="px-6 py-5 border-b" style={{ borderColor: C.border }}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs" style={{ color: C.subtle }}>
-              <Sparkles size={12} style={{ color: C.primary }} />
-              <span className="font-semibold uppercase tracking-wider" style={{ color: C.slate }}>
-                Review Auto-Captured Event
+              <Inbox size={12} style={{ color: C.primary }} />
+              <span className="font-semibold " style={{ color: C.slate }}>
+                Review saved draft
               </span>
             </div>
             <button
               onClick={onClose}
-              className="p-1.5 rounded hover:bg-[#F4F5F7]"
+              className="p-1.5 rounded-md hover:bg-[var(--ev-muted)]"
               style={{ color: C.slate }}
             >
               <X size={18} />
@@ -546,42 +522,36 @@ export function InboxReviewSlideover({
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
           {!hasItemData && (
             <div
-              className="rounded border px-3 py-2 text-sm"
+              className="rounded-lg border px-3 py-2 text-sm"
               style={{ borderColor: C.border, color: C.subtle }}
             >
               Loading action details...
             </div>
           )}
           <section>
-            <label
-              className="text-xs font-bold uppercase tracking-wider mb-1.5 block"
-              style={{ color: C.subtle }}
-            >
+            <label className="text-xs font-bold mb-1.5 block" style={{ color: C.subtle }}>
               Evidence Title
             </label>
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-3 h-10 rounded border text-sm bg-[#FAFBFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0052CC]/30 focus:border-[#0052CC] transition"
+              className="w-full px-3 h-10 rounded-lg border text-sm bg-[var(--ev-bg)] focus:bg-card focus:outline-none focus:ring-2 focus:ring-[var(--ev-accent)]/30 focus:border-[var(--ev-accent)] transition"
               style={{ borderColor: C.border, color: C.navy }}
             />
           </section>
 
           <section>
-            <label
-              className="text-xs font-bold uppercase tracking-wider mb-1.5 block"
-              style={{ color: C.subtle }}
-            >
+            <label className="text-xs font-bold mb-1.5 block" style={{ color: C.subtle }}>
               Source Link
             </label>
             <div
-              className="flex items-center justify-between gap-2 px-3 py-2 rounded border"
-              style={{ borderColor: C.border, background: "#FAFBFC" }}
+              className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border"
+              style={{ borderColor: C.border, background: "var(--ev-bg)" }}
             >
               <div className="flex items-center gap-2 min-w-0">
                 <div
-                  className="w-7 h-7 rounded flex items-center justify-center shrink-0"
-                  style={{ background: "#FFFFFF", color: C.slate, border: `1px solid ${C.border}` }}
+                  className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+                  style={{ background: C.card, color: C.slate, border: `1px solid ${C.border}` }}
                 >
                   <SourceIcon source={sourceLabel} size={14} />
                 </div>
@@ -595,7 +565,7 @@ export function InboxReviewSlideover({
                 </div>
               </div>
               <button
-                className="shrink-0 inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded hover:bg-white"
+                className="shrink-0 inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-md hover:bg-card"
                 style={{ color: C.primary }}
               >
                 Open
@@ -605,10 +575,7 @@ export function InboxReviewSlideover({
           </section>
 
           <section>
-            <label
-              className="text-xs font-bold uppercase tracking-wider mb-1.5 block"
-              style={{ color: C.subtle }}
-            >
+            <label className="text-xs font-bold mb-1.5 block" style={{ color: C.subtle }}>
               Description & Context
             </label>
             <textarea
@@ -616,22 +583,19 @@ export function InboxReviewSlideover({
               onChange={(e) => setDescription(e.target.value)}
               rows={6}
               placeholder="The AI captured this event, but please add context. What did you learn? What was the technical challenge?"
-              className="w-full min-h-[150px] resize-y rounded border bg-[#FAFBFC] p-3 text-sm leading-relaxed outline-none transition-all focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+              className="w-full min-h-[150px] resize-y rounded-lg border bg-[var(--ev-bg)] p-3 text-sm leading-relaxed outline-none transition-all focus:bg-card focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
               style={{ borderColor: C.border, color: C.navy }}
             />
           </section>
 
           <section>
             <div className="flex items-center gap-2 mb-2">
-              <Sparkles size={13} style={{ color: C.primary }} />
-              <label
-                className="text-xs font-bold uppercase tracking-wider"
-                style={{ color: C.subtle }}
-              >
-                AI Competency Mapping
+              <Inbox size={13} style={{ color: C.primary }} />
+              <label className="text-xs font-bold " style={{ color: C.subtle }}>
+                Suggested skill
               </label>
             </div>
-            <div className="flex items-start gap-2 mb-3 p-2.5 rounded bg-blue-50 text-blue-800">
+            <div className="flex items-start gap-2 mb-3 p-2.5 rounded-lg bg-blue-50 text-blue-800">
               <Info size={14} className="mt-0.5 shrink-0" />
               <div className="text-[12px] leading-snug">
                 AI Suggestion:{" "}
@@ -643,10 +607,7 @@ export function InboxReviewSlideover({
             </div>
             <div className="grid grid-cols-1 gap-4">
               <div>
-                <div
-                  className="text-[10px] font-bold uppercase tracking-wider mb-1"
-                  style={{ color: C.subtle }}
-                >
+                <div className="text-[10px] font-bold mb-1" style={{ color: C.subtle }}>
                   Category
                 </div>
                 <Select value={category} onChange={(e) => onCatChange(e.target.value)}>
@@ -656,10 +617,7 @@ export function InboxReviewSlideover({
                 </Select>
               </div>
               <div>
-                <div
-                  className="text-[10px] font-bold uppercase tracking-wider mb-1"
-                  style={{ color: C.subtle }}
-                >
+                <div className="text-[10px] font-bold mb-1" style={{ color: C.subtle }}>
                   Subcategory / Question
                 </div>
                 <Select value={subcategory} onChange={(e) => setSubcategory(e.target.value)}>
@@ -675,12 +633,12 @@ export function InboxReviewSlideover({
         {/* Footer */}
         <div
           className="px-6 py-4 border-t flex items-center justify-between"
-          style={{ borderColor: C.border, background: "#FAFBFC" }}
+          style={{ borderColor: C.border, background: "var(--ev-bg)" }}
         >
           <button
             onClick={onDismiss}
             disabled={!hasItemData}
-            className="px-3 h-9 rounded text-sm font-medium hover:bg-[#FFEBE6] transition-colors"
+            className="px-3 h-9 rounded-lg text-sm font-medium hover:bg-[var(--ev-red-soft)] transition-colors"
             style={{ color: C.red }}
           >
             {safeItem.isSample ? "Close Sample" : "Dismiss Event"}

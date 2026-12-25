@@ -2,7 +2,15 @@ import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { KeyRound, Lock, Pencil, X } from "lucide-react";
 import { toast } from "sonner";
-import { C, Field, GhostBtn, Input, PasswordInput, PrimaryBtn, Select } from "@/features/home/shared/ui-kit";
+import {
+  C,
+  Field,
+  GhostBtn,
+  Input,
+  PasswordInput,
+  PrimaryBtn,
+  Select,
+} from "@/features/home/shared/ui-kit";
 
 function ModalBackdrop({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
   return (
@@ -12,7 +20,7 @@ function ModalBackdrop({ children, onClose }: { children: React.ReactNode; onClo
       exit={{ opacity: 0 }}
       transition={{ duration: 0.15 }}
       className="fixed inset-0 z-50 flex items-center justify-center p-6"
-      style={{ background: "rgba(9, 30, 66, 0.54)", backdropFilter: "blur(2px)" }}
+      style={{ background: "var(--ev-overlay)", backdropFilter: "blur(2px)" }}
       onClick={onClose}
     >
       {children}
@@ -43,7 +51,7 @@ function SecureEditDialog({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.97, y: 8 }}
         transition={{ duration: 0.2 }}
-        className="bg-white rounded-lg shadow-2xl w-full max-w-md border"
+        className="bg-card rounded-2xl shadow-2xl w-full max-w-md border"
         style={{ borderColor: C.border }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -53,7 +61,7 @@ function SecureEditDialog({
         >
           <div className="flex items-center gap-2">
             <div
-              className="w-8 h-8 rounded flex items-center justify-center"
+              className="w-8 h-8 rounded-lg flex items-center justify-center"
               style={{ background: C.primarySoft, color: C.primary }}
             >
               <Lock size={16} />
@@ -69,7 +77,7 @@ function SecureEditDialog({
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded hover:bg-[#F4F5F7]"
+            className="p-1 rounded-md hover:bg-[var(--ev-muted)]"
             style={{ color: C.slate }}
           >
             <X size={16} />

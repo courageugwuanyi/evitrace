@@ -1,23 +1,21 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import type { InboxItem } from "@/lib/api/mappers";
-import { useDashboardStats } from "@/lib/api/dashboard";
+import { useDashboardStats, type WeeklyActivity } from "@/lib/api/dashboard";
 import type { EvidenceRecord, Objective } from "@/features/home/shared/models";
-import { C, Badge, Card, SourceIcon } from "@/features/home/shared/ui-kit";
+import { C, Card, SourceIcon } from "@/features/home/shared/ui-kit";
 import { formatDisplayDate } from "@/features/home/shared/formatters";
 import {
-  TrendingUp,
-  Calendar,
-  AlertCircle,
+  CalendarBlank,
+  CaretRight,
   CheckCircle,
-  CheckCircle2,
-  ListTodo,
-  FileText,
+  ClockCounterClockwise,
+  Flame,
+  HourglassMedium,
+  Stack,
   Target,
-  Clock,
-  ChevronRight,
-  Sparkles,
-} from "lucide-react";
-import { MessageCircleHeart } from "lucide-react";
+  Tray,
+} from "@phosphor-icons/react";
+import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 
 type InboxViewItem = InboxItem & { isSample?: boolean };
 
@@ -30,6 +28,7 @@ export function DashboardView({
   onOpenObjective,
   onOpenEvidence,
   activationSlot,
+  pinnedSlot,
 }: {
   workspaceUserId: string;
   inbox: InboxItem[];
@@ -39,8 +38,10 @@ export function DashboardView({
   onOpenObjective: (o: Objective) => void;
   onOpenEvidence: (e: EvidenceRecord) => void;
   activationSlot?: React.ReactNode;
+  pinnedSlot?: React.ReactNode;
 }) {
   const stats = useDashboardStats(workspaceUserId, { showSamples: showSampleData });
+  const [panel, setPanel] = useState<"inbox" | "recent">("inbox");
   const dashboardInbox = useMemo(() => {
     const live: InboxViewItem[] = inbox.map((item) => ({ ...item, isSample: false }));
     if (!showSampleData) return live;
@@ -84,53 +85,85 @@ export function DashboardView({
     if (diffDays < 30) return `${Math.floor(diffDays / 7)}w ago`;
     return formatDisplayDate(dateStr);
   }
+  const pendingBreakdown = [
+    { label: "evidence", count: stats.pendingEvidenceCount },
+    {
+      label: stats.pendingObjectivesCount === 1 ? "objective" : "objectives",
+      count: stats.pendingObjectivesCount,
+    },
+    { label: "peer feedback", count: stats.pendingPeerFeedbackCount },
+  ]
+    .filter((item) => item.count > 0)
+    .map((item) => `${item.count} ${item.label}`)
+    .join(", ");
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {activationSlot}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-4 xl:grid-cols-[1fr_1fr_1fr_1.5fr]">
         <StatCard
-          icon={<TrendingUp size={18} />}
-          label="Evidence This Quarter"
+          icon={<Stack size={18} weight="fill" />}
+          color="var(--ev-logo-violet)"
+          label="Saved this quarter"
           value={String(stats.evidenceThisQuarter)}
-          helperText="Total evidence items captured within the current performance evaluation cycle."
-          tone="info"
+          helperText="Pieces of evidence"
         />
         <StatCard
-          icon={<Calendar size={18} />}
-          label="Current Streak"
+          icon={<Flame size={18} weight="fill" />}
+          color="var(--ev-logo-orange)"
+          label="Current streak"
           value={stats.streak === 1 ? "1 week" : `${stats.streak} weeks`}
-          helperText="Consecutive weeks with at least one active piece of evidence or knowledge log recorded."
-          tone="success"
+          helperText="Weeks in a row with a save"
         />
-        <PendingReviewCard
-          total={stats.pendingReviewCount}
-          evidenceCount={stats.pendingEvidenceCount}
-          objectiveCount={stats.pendingObjectivesCount}
-          peerReviewCount={stats.pendingPeerFeedbackCount}
+        <StatCard
+          icon={<HourglassMedium size={18} weight="fill" />}
+          color="var(--ev-logo-blue)"
+          label="Waiting on manager"
+          value={String(stats.pendingReviewCount)}
+          helperText={pendingBreakdown || "Nothing waiting for sign-off"}
         />
+        <ActivityCard weeks={stats.weeklyActivity} />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <Card className="p-5">
-            <SectionHeader
-              title="Action Inbox"
-              sub="Auto-captured events that need your mapping"
-              right={
-                <Badge tone="warning" icon={<AlertCircle size={12} />}>
-                  {dashboardInbox.length} pending
-                </Badge>
-              }
-            />
-            <div className="mt-4 divide-y" style={{ borderColor: C.border }}>
-              {dashboardInbox.length === 0 ? (
-                <div
-                  className="py-10 text-center text-sm flex flex-col items-center gap-2"
-                  style={{ color: C.subtle }}
-                >
-                  <CheckCircle size={28} style={{ color: C.green }} />
-                  Inbox zero. Nice work.
-                </div>
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
+        <Card className="overflow-hidden lg:col-span-2">
+          <SegmentedTabs
+            variant="underline"
+            label="Your work"
+            value={panel}
+            onChange={setPanel}
+            className="px-5"
+            items={[
+              {
+                id: "inbox",
+                label: "Inbox",
+                icon: <Tray size={17} weight={panel === "inbox" ? "fill" : "regular"} />,
+                count: dashboardInbox.length,
+              },
+              {
+                id: "recent",
+                label: "Recent evidence",
+                icon: (
+                  <ClockCounterClockwise
+                    size={17}
+                    weight={panel === "recent" ? "bold" : "regular"}
+                  />
+                ),
+              },
+            ]}
+          />
+          <div
+            role="tabpanel"
+            aria-label={panel === "inbox" ? "Inbox" : "Recent evidence"}
+            className="divide-y"
+          >
+            {panel === "inbox" ? (
+              dashboardInbox.length === 0 ? (
+                <EmptyState
+                  icon={<CheckCircle size={26} weight="fill" style={{ color: C.green }} />}
+                  text="All caught up. New work from your connected tools will show here."
+                />
               ) : (
                 dashboardInbox.map((it) => (
                   <InboxRow
@@ -140,236 +173,152 @@ export function DashboardView({
                     onOpen={() => onOpenInbox(it)}
                   />
                 ))
-              )}
-            </div>
-          </Card>
-
-          <Card className="p-5">
-            <SectionHeader title="Recent Evidence" sub="Latest logged and verified contributions" />
-            <div className="mt-4 relative">
-              <div
-                className="absolute left-[11px] top-1 bottom-1 w-px"
-                style={{ background: C.border }}
-                aria-hidden
+              )
+            ) : recentEvidence.length === 0 ? (
+              <EmptyState
+                icon={<Stack size={26} />}
+                text="Nothing saved yet. Capture a win and it will show here."
               />
-              <ul className="space-y-3">
-                {recentEvidence.map((ev) => (
-                  <li key={ev.id} className="relative">
-                    <button
-                      onClick={() => onOpenEvidence(ev)}
-                      className="w-full text-left flex items-start gap-3 pl-0 pr-2 py-2 rounded hover:bg-slate-50 transition-colors"
-                    >
-                      <div
-                        className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 z-10"
-                        style={{ background: "#fff", border: `1px solid ${C.border}` }}
-                      >
-                        <CheckCircle2 size={14} style={{ color: C.green }} />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm font-semibold truncate" style={{ color: C.navy }}>
-                          {ev.title}
-                        </div>
-                        {ev.isSample && (
-                          <div className="text-[11px] mt-1" style={{ color: C.subtle }}>
-                            Sample evidence - replace this with your own records as you log
-                            activity.
-                          </div>
-                        )}
-                        <div
-                          className="mt-1 flex items-center gap-2 text-[11px]"
-                          style={{ color: C.subtle }}
-                        >
-                          <span>{relativeDate(ev.date)}</span>
-                          <span aria-hidden>·</span>
-                          <Badge tone="info">{ev.category}</Badge>
-                        </div>
-                      </div>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </Card>
-        </div>
+            ) : (
+              recentEvidence.map((ev) => (
+                <button
+                  key={ev.id}
+                  type="button"
+                  onClick={() => onOpenEvidence(ev)}
+                  className="flex w-full items-center gap-3.5 px-5 py-4 text-left transition-colors hover:bg-[var(--ev-bg)]"
+                >
+                  <IconTile>
+                    <Stack size={17} />
+                  </IconTile>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-semibold text-foreground">{ev.title}</div>
+                    <div className="mt-1 truncate text-xs text-muted-foreground">
+                      {ev.category} · {relativeDate(ev.date)}
+                      {ev.isSample ? " · Sample" : ""}
+                    </div>
+                  </div>
+                  <CaretRight size={14} className="shrink-0 text-muted-foreground" />
+                </button>
+              ))
+            )}
+          </div>
+        </Card>
 
-        <Card className="p-5">
-          <SectionHeader title="Current Focus Areas" sub="Active objectives in flight" />
-          <div className="mt-4 space-y-2">
+        <Card className="overflow-hidden">
+          <div className="flex h-12 items-center gap-2 border-b px-5 text-sm font-semibold text-foreground">
+            <Target size={17} weight="fill" style={{ color: "var(--ev-logo-pink)" }} />
+            Focus areas
+          </div>
+          <div className="divide-y">
             {active.length === 0 && (
-              <div className="text-sm" style={{ color: C.subtle }}>
-                No active objectives yet.
-              </div>
+              <EmptyState
+                icon={<Target size={26} />}
+                text="No objectives in progress. Start one to see it here."
+              />
             )}
             {active.map((o) => (
               <button
                 key={o.id}
+                type="button"
                 onClick={() => onOpenObjective(o)}
-                className="w-full text-left flex items-start gap-3 p-3 rounded border cursor-pointer hover:bg-slate-50 hover:border-[#0052CC] transition-colors"
-                style={{ borderColor: C.border }}
+                className="block w-full px-5 py-4 text-left transition-colors hover:bg-[var(--ev-bg)]"
               >
-                <ListTodo size={16} style={{ color: C.primary }} className="mt-0.5" />
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-semibold truncate" style={{ color: C.navy }}>
-                    {o.title}
-                  </div>
-                  {o.isSample && (
-                    <div className="text-[11px] mt-1" style={{ color: C.subtle }}>
-                      Sample objective - hide samples in Settings once your own goals are active.
-                    </div>
-                  )}
-                  <div
-                    className="text-[11px] mt-1 flex items-center gap-2"
-                    style={{ color: C.subtle }}
-                  >
-                    <Calendar size={11} />
-                    Due {o.due}
-                  </div>
+                <div className="line-clamp-2 text-sm font-semibold leading-snug text-foreground">
+                  {o.title}
+                </div>
+                <div className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <CalendarBlank size={13} />
+                  Due {formatDisplayDate(o.due)}
+                  {o.isSample ? " · Sample" : ""}
                 </div>
               </button>
             ))}
           </div>
         </Card>
       </div>
+
+      {pinnedSlot}
     </div>
   );
 }
 
 function StatCard({
   icon,
+  color,
   label,
   value,
   helperText,
-  tone,
 }: {
   icon: React.ReactNode;
+  color: string;
   label: string;
   value: string;
-  helperText?: string;
-  tone: "info" | "success" | "warning";
+  helperText: string;
 }) {
-  const toneMap = {
-    info: { bg: C.primarySoft, fg: C.primary },
-    success: { bg: C.greenSoft, fg: "#006644" },
-    warning: { bg: C.amberSoft, fg: "#974F00" },
-  } as const;
-  const t = toneMap[tone];
   return (
-    <Card className="p-5">
-      <div className="flex items-center justify-between">
-        <div className="text-xs font-semibold uppercase tracking-wide" style={{ color: C.subtle }}>
-          {label}
-        </div>
-        <div
-          className="w-8 h-8 rounded flex items-center justify-center"
-          style={{ background: t.bg, color: t.fg }}
-        >
-          {icon}
-        </div>
+    <Card className="flex items-center justify-between gap-3 px-5 py-3.5 sm:block sm:p-5">
+      <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--ev-slate)]">
+        <span style={{ color }}>{icon}</span>
+        {label}
       </div>
-      <div className="mt-3 text-3xl font-bold tracking-tight" style={{ color: C.navy }}>
+      <div className="font-display text-2xl font-normal sm:mt-4 sm:text-[34px] leading-none tracking-[-0.03em] tabular-nums text-foreground">
         {value}
       </div>
-      {helperText && (
-        <div className="text-xs mt-1 leading-snug" style={{ color: C.subtle }}>
-          {helperText}
-        </div>
-      )}
+      <div className="mt-2 hidden text-xs leading-snug text-muted-foreground sm:block">
+        {helperText}
+      </div>
     </Card>
   );
 }
 
-function PendingReviewCard({
-  total,
-  evidenceCount,
-  objectiveCount,
-  peerReviewCount,
-}: {
-  total: number;
-  evidenceCount: number;
-  objectiveCount: number;
-  peerReviewCount: number;
-}) {
-  const items = [
-    {
-      label: "Evidence Logs",
-      count: evidenceCount,
-      tone: "warning" as const,
-      icon: <FileText size={12} />,
-    },
-    {
-      label: "SMART Objectives",
-      count: objectiveCount,
-      tone: "info" as const,
-      icon: <Target size={12} />,
-    },
-    {
-      label: "Peer Feedback",
-      count: peerReviewCount,
-      tone: "neutral" as const,
-      icon: <MessageCircleHeart size={12} />,
-    },
-  ];
-  const visibleItems = items.filter((it) => it.count > 0);
+function ActivityCard({ weeks }: { weeks: WeeklyActivity[] }) {
+  const peak = Math.max(1, ...weeks.map((week) => week.count));
+  const total = weeks.reduce((sum, week) => sum + week.count, 0);
   return (
-    <Card className="p-5">
-      <div className="flex items-center justify-between">
-        <div className="text-xs font-semibold uppercase tracking-wide" style={{ color: C.subtle }}>
-          Items Pending Manager Review
-        </div>
-        <div
-          className="w-8 h-8 rounded flex items-center justify-center"
-          style={{ background: C.amberSoft, color: "#974F00" }}
-        >
-          <Clock size={18} />
-        </div>
+    <Card className="flex flex-col p-5 sm:col-span-3 xl:col-span-1">
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <div className="text-[13px] font-medium text-[var(--ev-slate)]">Saved per week</div>
+        <div className="text-xs text-muted-foreground">Last {weeks.length} weeks</div>
       </div>
-      <div className="mt-3 flex items-baseline gap-2">
-        <div className="text-3xl font-bold tracking-tight" style={{ color: C.navy }}>
-          {total}
-        </div>
+      <div
+        role="img"
+        aria-label={`${total} saved over the last ${weeks.length} weeks`}
+        className="mt-auto flex h-14 items-end gap-1.5"
+      >
+        {weeks.map((week, index) => (
+          <div
+            key={week.weekStart}
+            title={`Week of ${formatDisplayDate(week.weekStart)}: ${week.count}`}
+            className="flex-1 rounded-[3px]"
+            style={{
+              height: week.count === 0 ? 4 : `${Math.max(14, (week.count / peak) * 100)}%`,
+              background:
+                week.count === 0
+                  ? "var(--ev-muted-strong)"
+                  : index === weeks.length - 1
+                    ? "var(--ev-logo-violet)"
+                    : "var(--ev-accent-line)",
+            }}
+          />
+        ))}
       </div>
-      <div className="text-xs mt-1 leading-snug" style={{ color: C.subtle }}>
-        Tracked action items currently submitted and awaiting manager sign-off.
-      </div>
-      {visibleItems.length === 0 ? (
-        <div className="mt-3 text-xs" style={{ color: C.subtle }}>
-          All caught up! No items currently awaiting manager review.
-        </div>
-      ) : (
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {visibleItems.map((it) => (
-            <Badge key={it.label} tone={it.tone} icon={it.icon}>
-              {it.count} {it.label}
-            </Badge>
-          ))}
-        </div>
-      )}
     </Card>
   );
 }
 
-function SectionHeader({
-  title,
-  sub,
-  right,
-}: {
-  title: string;
-  sub?: string;
-  right?: React.ReactNode;
-}) {
+function IconTile({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3">
-      <div className="min-w-0">
-        <div className="text-sm font-bold" style={{ color: C.navy }}>
-          {title}
-        </div>
-        {sub && (
-          <div className="text-xs mt-0.5" style={{ color: C.subtle }}>
-            {sub}
-          </div>
-        )}
-      </div>
-      {right && <div className="shrink-0">{right}</div>}
+    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-[var(--ev-slate)]">
+      {children}
+    </div>
+  );
+}
+
+function EmptyState({ icon, text }: { icon: React.ReactNode; text: string }) {
+  return (
+    <div className="flex flex-col items-center gap-2.5 px-6 py-10 text-center text-sm text-muted-foreground">
+      {icon}
+      <p className="max-w-[34ch]">{text}</p>
     </div>
   );
 }
@@ -388,65 +337,46 @@ function InboxRow({
     onOpen && typeof safeItem.id === "string" && safeItem.id.trim().length > 0,
   );
   const sourceLabel = safeItem.source || "Unknown source";
-  const timeLabel = safeItem.when || "Unknown time";
-  const titleLabel = safeItem.title || "Untitled action";
+  const timeLabel = isSample ? "Sample" : safeItem.when || "Unknown time";
   const suggestions = Array.isArray(safeItem.suggestion) ? safeItem.suggestion.filter(Boolean) : [];
 
   return (
     <button
+      type="button"
       onClick={canOpen ? onOpen : undefined}
       disabled={!canOpen}
-      className="w-full text-left py-4 flex items-start gap-3 hover:bg-[#FAFBFC] disabled:hover:bg-transparent transition-colors rounded px-2 -mx-2 disabled:cursor-default"
+      className="flex w-full items-start gap-3.5 px-5 py-4 text-left transition-colors hover:bg-[var(--ev-bg)] disabled:cursor-default disabled:hover:bg-transparent"
     >
-      <div
-        className="w-9 h-9 rounded flex items-center justify-center shrink-0"
-        style={{ background: "#F4F5F7", color: C.slate }}
-      >
-        <SourceIcon source={sourceLabel} size={16} />
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 text-[11px]" style={{ color: C.subtle }}>
-          <span className="font-semibold uppercase tracking-wider">{sourceLabel}</span>
-          <span>•</span>
-          <span>{timeLabel}</span>
+      <IconTile>
+        <SourceIcon source={sourceLabel} size={17} />
+      </IconTile>
+      <div className="min-w-0 flex-1">
+        <div className="line-clamp-2 text-sm font-semibold leading-snug text-foreground">
+          {safeItem.title || "Untitled action"}
         </div>
-        <div className="text-sm font-semibold mt-0.5 truncate" style={{ color: C.navy }}>
-          {titleLabel}
+        <div className="mt-1 text-xs text-muted-foreground">
+          {sourceLabel} · {timeLabel}
         </div>
-        {isSample && (
-          <div className="text-[11px] mt-1" style={{ color: C.subtle }}>
-            Sample item - this will disappear once real inbox events are available.
+        {suggestions.length > 0 && (
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs">
+            <span className="text-muted-foreground">Suggested skills</span>
+            {suggestions.map((skill) => (
+              <span
+                key={skill}
+                className="rounded-md bg-[var(--ev-accent-soft)] px-2 py-0.5 font-medium text-[var(--ev-accent)]"
+              >
+                {skill}
+              </span>
+            ))}
           </div>
         )}
-        <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-          <Sparkles size={12} style={{ color: C.primary }} />
-          <span className="text-[11px] mr-1" style={{ color: C.subtle }}>
-            AI suggested:
-          </span>
-          {suggestions.length > 0 ? (
-            suggestions.map((c) => (
-              <span
-                key={c}
-                className="text-[11px] px-2 py-0.5 rounded-full border"
-                style={{ borderColor: C.border, color: C.slate, background: "#F4F5F7" }}
-              >
-                {c}
-              </span>
-            ))
-          ) : (
-            <span className="text-[11px]" style={{ color: C.subtle }}>
-              No suggestions
-            </span>
-          )}
-        </div>
       </div>
-      <div
-        className="shrink-0 self-center flex items-center gap-1 text-xs font-medium"
-        style={{ color: isSample ? C.subtle : C.primary }}
-      >
-        {isSample ? "Sample" : "Review"}
-        {!isSample && <ChevronRight size={14} />}
-      </div>
+      {!isSample && (
+        <span className="flex shrink-0 items-center gap-1 self-center text-xs font-semibold text-[var(--ev-accent)]">
+          Review
+          <CaretRight size={13} weight="bold" />
+        </span>
+      )}
     </button>
   );
 }

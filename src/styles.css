@@ -5,20 +5,15 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Design system definition.
- *
- * The @theme inline block maps CSS custom properties to Tailwind utility
- * classes (e.g. --color-primary -> bg-primary, text-primary).
- *
- * The :root and .dark blocks define the actual color values using oklch.
- * All colors MUST use oklch format.
- *
- * To add a new semantic color:
- * 1. Add the variable to :root (light value) and .dark (dark value)
- * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ * Tailwind names (bg-card, text-primary) map to the semantic variables, which
+ * in turn point at the --ev-* brand tokens. Change colours in --ev-* only.
  */
 
 @theme inline {
+  --font-display: "Outfit", "Schibsted Grotesk", system-ui, sans-serif;
+  --font-weight-semibold: 500;
+  --font-weight-bold: 600;
+  --font-sans: "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -61,75 +56,175 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/*
+ * Brand tokens, sampled from the Evitrace logo. This is the only place colours
+ * are defined; `C` in ui-kit.tsx and the Tailwind names below point here.
+ */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
+  --ev-logo-pink: #fe006f;
+  --ev-logo-orange: #fb5708;
+  --ev-logo-yellow: #febe0b;
+  --ev-logo-violet: #8338ec;
+  --ev-logo-blue: #02a9f7;
+
+  --ev-bg: #fafafb;
+  --ev-card: #ffffff;
+  --ev-muted: #f1f2f4;
+  --ev-muted-strong: #e5e6ea;
+  --ev-border: #e5e6ea;
+  --ev-border-strong: #c6c9d1;
+  --ev-navy: #171920;
+  --ev-slate: #4f5461;
+  --ev-subtle: #686d7b;
+  --ev-action: #171920;
+  --ev-action-hover: #33363f;
+  --ev-on-action: #ffffff;
+  --ev-accent: #171920;
+  --ev-accent-soft: #ecedf0;
+  --ev-accent-line: #c6c9d1;
+  --ev-green: #17a067;
+  --ev-green-soft: #e5f7ee;
+  --ev-green-line: #9fe0c0;
+  --ev-green-ink: #0a6b42;
+  --ev-amber: #febe0b;
+  --ev-amber-soft: #fff6da;
+  --ev-amber-line: #fbdf8c;
+  --ev-amber-ink: #855600;
+  --ev-red: #d92d20;
+  --ev-red-soft: #feeceb;
+  --ev-red-line: #f7bcb7;
+  --ev-red-ink: #b42318;
+  --ev-overlay: rgb(13 15 19 / 0.45);
+  --ev-shadow: none;
+
+  --color-indigo-50: #f1f2f4;
+  --color-indigo-100: #e5e6ea;
+  --color-indigo-200: #c6c9d1;
+  --color-indigo-300: #a3a7b3;
+  --color-indigo-500: #4f5461;
+  --color-indigo-600: #171920;
+  --color-indigo-700: #171920;
 }
 
-.dark {
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.208 0.042 265.755);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
-  --accent-foreground: oklch(0.984 0.003 247.858);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.208 0.042 265.755);
-  --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.279 0.041 260.031);
-  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.551 0.027 264.364);
+/* Screen only, so a report printed from dark mode still comes out on white. */
+@media screen {
+  .dark {
+    color-scheme: dark;
+    --ev-bg: #0d0f13;
+    --ev-card: #14161b;
+    --ev-muted: #1b1e25;
+    --ev-muted-strong: #262a33;
+    --ev-border: #24272f;
+    --ev-border-strong: #3a3f4b;
+    --ev-navy: #f6f6f8;
+    --ev-slate: #b0b4c0;
+    --ev-subtle: #8a8f9d;
+    --ev-action: #f6f6f8;
+    --ev-action-hover: #d5d7de;
+    --ev-on-action: #0d0f13;
+    --ev-accent: #f6f6f8;
+    --ev-accent-soft: #23262e;
+    --ev-accent-line: #3a3f4b;
+    --ev-green: #35c98a;
+    --ev-green-soft: #12342c;
+    --ev-green-line: #1f5d49;
+    --ev-green-ink: #7fe3b6;
+    --ev-amber-soft: #382e18;
+    --ev-amber-line: #665221;
+    --ev-amber-ink: #ffd666;
+    --ev-red: #ff7a70;
+    --ev-red-soft: #3d1f2b;
+    --ev-red-line: #6f3340;
+    --ev-red-ink: #ffa39c;
+    --ev-overlay: rgb(5 6 8 / 0.7);
+    --ev-shadow: none;
+
+    --color-slate-50: #1b1e25;
+    --color-slate-100: #1b1e25;
+    --color-slate-200: #24272f;
+    --color-slate-300: #3a3f4b;
+    --color-slate-400: #7d828f;
+    --color-slate-500: #8a8f9d;
+    --color-slate-600: #b0b4c0;
+    --color-slate-700: #c9ccd5;
+    --color-slate-800: #e4e5ea;
+    --color-slate-900: #f6f6f8;
+    --color-gray-50: #1b1e25;
+    --color-gray-300: #3a3f4b;
+    --color-indigo-50: #1b1e25;
+    --color-indigo-100: #23262e;
+    --color-indigo-200: #3a3f4b;
+    --color-indigo-300: #5a606e;
+    --color-indigo-700: #f6f6f8;
+    --color-blue-50: #17294a;
+    --color-blue-100: #1b3157;
+    --color-blue-200: #234274;
+    --color-blue-600: #6cc8fb;
+    --color-blue-700: #8ad4fc;
+    --color-blue-800: #a8dffd;
+    --color-sky-50: #17294a;
+    --color-sky-700: #8ad4fc;
+    --color-violet-50: #1b1e25;
+    --color-violet-600: #bd97f6;
+    --color-violet-700: #cdb0f9;
+    --color-emerald-50: #12342c;
+    --color-emerald-600: #56d6a0;
+    --color-emerald-700: #7fe3b6;
+    --color-emerald-900: #b4f0d5;
+    --color-green-100: #12342c;
+    --color-green-800: #7fe3b6;
+    --color-amber-50: #382e18;
+    --color-amber-100: #453819;
+    --color-amber-700: #ffd666;
+    --color-amber-800: #ffdf85;
+    --color-amber-900: #ffe9a8;
+    --color-red-100: #3d1f2b;
+    --color-red-600: #ff8f87;
+    --color-red-800: #ffa39c;
+    --color-rose-50: #3d1f2b;
+    --color-rose-600: #ff8f87;
+  }
+
+  .dark .text-indigo-600,
+  .dark .hover\:text-indigo-600:hover {
+    color: var(--ev-accent);
+  }
+}
+
+:root {
+  --radius: 0.625rem;
+  --background: var(--ev-card);
+  --foreground: var(--ev-navy);
+  --card: var(--ev-card);
+  --card-foreground: var(--ev-navy);
+  --popover: var(--ev-card);
+  --popover-foreground: var(--ev-navy);
+  --primary: var(--ev-action);
+  --primary-foreground: var(--ev-on-action);
+  --secondary: var(--ev-muted);
+  --secondary-foreground: var(--ev-navy);
+  --muted: var(--ev-muted);
+  --muted-foreground: var(--ev-subtle);
+  --accent: var(--ev-muted);
+  --accent-foreground: var(--ev-navy);
+  --destructive: var(--ev-red);
+  --destructive-foreground: #ffffff;
+  --border: var(--ev-border);
+  --input: var(--ev-border);
+  --ring: var(--ev-accent);
+  --chart-1: var(--ev-logo-violet);
+  --chart-2: var(--ev-logo-blue);
+  --chart-3: var(--ev-logo-pink);
+  --chart-4: var(--ev-logo-yellow);
+  --chart-5: var(--ev-logo-orange);
+  --sidebar: var(--ev-card);
+  --sidebar-foreground: var(--ev-navy);
+  --sidebar-primary: var(--ev-action);
+  --sidebar-primary-foreground: var(--ev-on-action);
+  --sidebar-accent: var(--ev-muted);
+  --sidebar-accent-foreground: var(--ev-navy);
+  --sidebar-border: var(--ev-border);
+  --sidebar-ring: var(--ev-accent);
 }
 
 @layer base {
@@ -141,10 +236,172 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
   }
+
+  :focus-visible {
+    outline-color: var(--ev-accent);
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--ev-accent);
+  }
+}
+
+/*
+ * Public site. Neutral on purpose: the logo ribbon is the only strong colour.
+ * Dark is the default, light is opt-in through data-theme on .site.
+ */
+.site {
+  color-scheme: dark;
+  --s-bg: #0d0f13;
+  --s-card: #14161b;
+  --s-raised: #1b1e25;
+  --s-line: #24272f;
+  --s-line-strong: #3a3f4b;
+  --s-ink: #f6f6f8;
+  --s-body: #b0b4c0;
+  --s-mute: #8a8f9d;
+  --s-green: #5fd3a0;
+  --s-amber: #f3c04e;
+  --s-face: #1a1d24;
+  --s-side: #090a0d;
+  --s-edge: #6f7584;
+  --ev-navy: var(--s-ink);
+  --ev-accent: var(--s-ink);
+  --ev-card: var(--s-card);
+  --ev-muted: var(--s-raised);
+  --ev-border: var(--s-line);
+  --ev-border-strong: var(--s-line-strong);
+  --ev-slate: var(--s-body);
+  --ev-subtle: var(--s-mute);
+  --ev-green: var(--s-green);
+  --ev-action: var(--s-ink);
+  --ev-on-action: var(--s-bg);
+  min-height: 100vh;
+  background: var(--s-bg);
+  color: var(--s-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.site[data-theme="light"] {
+  color-scheme: light;
+  --s-bg: #fafafb;
+  --s-card: #ffffff;
+  --s-raised: #f1f2f4;
+  --s-line: #e5e6ea;
+  --s-line-strong: #c6c9d1;
+  --s-ink: #171920;
+  --s-body: #4f5461;
+  --s-mute: #686d7b;
+  --s-green: #0a7a4b;
+  --s-amber: #8a5a00;
+  --s-face: #ffffff;
+  --s-side: #d5d8df;
+  --s-edge: #8b909e;
+}
+
+body:has(.site) {
+  background: #0d0f13;
+}
+
+body:has(.site[data-theme="light"]) {
+  background: #fafafb;
+}
+
+.site-display {
+  font-family: "Outfit", var(--font-sans);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+.site-card {
+  border: 1px solid var(--s-line);
+  border-radius: 14px;
+  background: var(--s-card);
+}
+
+.site-card-link {
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease;
+}
+
+.site-trace {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: site-trace 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes site-trace {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.site-marquee {
+  mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+}
+
+.site-marquee-track {
+  animation: site-marquee 30s linear infinite;
+  will-change: transform;
+}
+
+.site-marquee:hover .site-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes site-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@media (hover: hover) {
+  .site-card-link:hover {
+    transform: translateY(-3px);
+    border-color: var(--s-line-strong);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-card-link {
+    transition: none;
+  }
+  .site-card-link:hover {
+    transform: none;
+  }
+  .site-trace {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .site-marquee {
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+  .site-marquee-track {
+    animation: none;
+    width: auto;
+  }
+  .site-marquee-track > ul {
+    flex-wrap: wrap;
+    gap: 0.75rem 2rem;
+    padding-right: 0;
+  }
+  .site-marquee-dup {
+    display: none;
+  }
 }
 
 /* ------------------------------------------------------------------
- * Print styles — Performance Report PDF export
+ * Print styles: Performance Report PDF export
  * ------------------------------------------------------------------ */
 @media print {
   .print-hide,
@@ -190,9 +447,10 @@
     border-color: #e2e8f0 !important;
   }
   .print-document .bg-white,
+  .print-document .bg-card,
+  .print-document .bg-muted,
   .print-document .bg-slate-50,
-  .print-document .bg-\[\#FAFBFC\],
-  .print-document .bg-\[\#F4F5F7\] {
+  .print-document .bg-\[var\(--ev-bg\)\] {
     background: #fff !important;
   }
   main.print-main {

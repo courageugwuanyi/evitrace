@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
+import { BrandLogo } from "@/components/brand-logo";
 import {
   CheckCircle,
   ChevronDown,
@@ -7,9 +8,9 @@ import {
   Link as LinkIcon,
   Plus,
   Settings,
-  Sparkles,
   UserCircle2,
   X,
+  AlignLeft,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth";
@@ -53,7 +54,6 @@ const WEB_APP_ORIGINS = Array.from(
 ) as readonly string[];
 const SETTINGS_URL = `${WEB_APP_BASE_URL}/settings/profile`;
 const PROFILE_SETTINGS_URL = `${WEB_APP_BASE_URL}/settings/profile`;
-const BRAND_ICON_SRC = "/icons/icon128.png?v=20260722";
 const KNOWLEDGE_LOG_STORAGE_KEY_PREFIX = "evitrace.extension.knowledgeLog";
 
 type BrowserTab = { id?: number; url?: string; windowId?: number };
@@ -78,18 +78,6 @@ type ChromeApi = {
     ) => void;
   };
 };
-
-function BrandMark({ size = 28 }: { size?: number }) {
-  return (
-    <img
-      src={BRAND_ICON_SRC}
-      alt="Evitrace"
-      width={size}
-      height={size}
-      className="rounded object-cover shrink-0"
-    />
-  );
-}
 
 function getChromeApi() {
   return (globalThis as typeof globalThis & { chrome?: ChromeApi }).chrome;
@@ -220,22 +208,25 @@ function PopupDropdown({
         disabled={disabled}
         title={value || placeholder}
         onClick={() => setOpen((current) => !current)}
-        className="w-full max-w-full min-w-0 min-h-10 py-2 pl-3 pr-8 text-sm rounded border bg-[#F4F5F7] hover:bg-white outline-none text-left whitespace-normal wrap-break-word leading-snug transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        style={{ borderColor: "#DFE1E6", color: value ? "#172B4D" : "#6B778C" }}
+        className="w-full max-w-full min-w-0 min-h-10 py-2 pl-3 pr-8 text-sm rounded-lg border bg-[var(--ev-muted)] hover:bg-card outline-none text-left whitespace-normal wrap-break-word leading-snug transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        style={{
+          borderColor: "var(--ev-border)",
+          color: value ? "var(--ev-navy)" : "var(--ev-subtle)",
+        }}
       >
         {value || placeholder}
       </button>
       <ChevronDown
         size={14}
-        className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-[#6B778C]"
+        className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-[var(--ev-subtle)]"
       />
       {open && !disabled ? (
         <div
-          className="absolute z-30 mt-1 w-full max-w-full rounded border bg-white shadow-lg overflow-y-auto max-h-56"
-          style={{ borderColor: "#DFE1E6" }}
+          className="absolute z-30 mt-1 w-full max-w-full rounded-lg border bg-card shadow-lg overflow-y-auto max-h-56"
+          style={{ borderColor: "var(--ev-border)" }}
         >
           {options.length === 0 ? (
-            <div className="px-3 py-2 text-sm text-[#6B778C]">No options available</div>
+            <div className="px-3 py-2 text-sm text-[var(--ev-subtle)]">No options available</div>
           ) : (
             options.map((option) => (
               <button
@@ -245,7 +236,7 @@ function PopupDropdown({
                   onChange(option);
                   setOpen(false);
                 }}
-                className="w-full px-3 py-2 text-left text-sm whitespace-normal wrap-break-word leading-snug hover:bg-[#F4F5F7] text-[#172B4D]"
+                className="w-full px-3 py-2 text-left text-sm whitespace-normal wrap-break-word leading-snug hover:bg-[var(--ev-muted)] text-[var(--ev-navy)]"
               >
                 {option}
               </button>
@@ -279,8 +270,12 @@ export function ExtensionPopup({
 }) {
   const chromeApi = getChromeApi();
   const { user, userId, loading } = useAuth();
-  const { currentFramework, categories: frameworkCategories, getQuestionsForCategory, isLoading } =
-    useFrameworkContext();
+  const {
+    currentFramework,
+    categories: frameworkCategories,
+    getQuestionsForCategory,
+    isLoading,
+  } = useFrameworkContext();
   const safeUserId = userId ?? "";
   const { data: settings } = useSettingsQuery(safeUserId);
   const insertEvidenceMutation = useInsertEvidence(safeUserId);
@@ -631,18 +626,18 @@ export function ExtensionPopup({
     chromeApi.runtime.sendMessage(
       { type: "SNOOZE_PROMPT" },
       (response: { ok?: boolean; snoozeMinutes?: number }) => {
-      if (response?.ok) {
-        setPromptState((state) => ({ ...state, snoozeCount: 1 }));
-        toast.success(
-          `Snoozed for ${
-            response.snoozeMinutes ??
-            settings?.notifications.extensionSnoozeMinutes ??
-            promptState.snoozeMinutes
-          } minutes`,
-        );
-      } else {
-        toast.info("Snooze already used for this prompt.");
-      }
+        if (response?.ok) {
+          setPromptState((state) => ({ ...state, snoozeCount: 1 }));
+          toast.success(
+            `Snoozed for ${
+              response.snoozeMinutes ??
+              settings?.notifications.extensionSnoozeMinutes ??
+              promptState.snoozeMinutes
+            } minutes`,
+          );
+        } else {
+          toast.info("Snooze already used for this prompt.");
+        }
       },
     );
   }
@@ -656,7 +651,7 @@ export function ExtensionPopup({
 
   if (loading) {
     return (
-      <div className="w-full h-full flex items-center justify-center bg-white text-[#42526E] text-sm">
+      <div className="w-full h-full flex items-center justify-center bg-card text-[var(--ev-slate)] text-sm">
         Loading Evitrace...
       </div>
     );
@@ -665,32 +660,34 @@ export function ExtensionPopup({
   if (!user) {
     return (
       <div
-        className="w-full h-full bg-white border rounded-lg p-4"
-        style={{ borderColor: "#DFE1E6" }}
+        className="w-full h-full bg-card border rounded-lg p-4"
+        style={{ borderColor: "var(--ev-border)" }}
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <BrandMark size={28} />
-            <span className="text-sm font-bold text-[#172B4D]">Evitrace</span>
+            <BrandLogo size={28} />
           </div>
-          <button onClick={onDismiss} className="p-1 rounded hover:bg-[#F4F5F7] text-[#42526E]">
+          <button
+            onClick={onDismiss}
+            className="p-1 rounded-md hover:bg-[var(--ev-muted)] text-[var(--ev-slate)]"
+          >
             <X size={14} />
           </button>
         </div>
         <div
-          className="mt-4 rounded-md border p-4 bg-linear-to-b from-[#F7FAFF] to-[#FFFFFF]"
-          style={{ borderColor: "#C7D7FE" }}
+          className="mt-4 rounded-md border p-4 bg-linear-to-b from-[var(--ev-bg)] to-card"
+          style={{ borderColor: "var(--ev-accent-line)" }}
         >
-          <div className="text-sm font-semibold text-[#172B4D]">Welcome to Evitrace!</div>
-          <div className="mt-2 text-xs leading-relaxed text-[#42526E]">
+          <div className="text-sm font-semibold text-[var(--ev-navy)]">Welcome to Evitrace!</div>
+          <div className="mt-2 text-xs leading-relaxed text-[var(--ev-slate)]">
             Please sign in or create an account on the web platform to start capturing your career
             evidence.
           </div>
           <button
             type="button"
             onClick={() => openOrFocusTab(`${WEB_APP_BASE_URL}/`, chromeApi)}
-            className="mt-4 h-10 w-full rounded text-sm font-semibold text-white"
-            style={{ background: "#0052CC" }}
+            className="mt-4 h-10 w-full rounded-lg text-sm font-semibold text-[var(--ev-on-action)]"
+            style={{ background: "var(--ev-action)" }}
           >
             Open Web App
           </button>
@@ -706,22 +703,21 @@ export function ExtensionPopup({
       transition={{ duration: 0.18 }}
       className={
         standalone
-          ? "w-[460px] h-[680px] rounded-lg shadow-none border bg-white flex flex-col overflow-hidden"
-          : "fixed bottom-6 right-6 w-[460px] h-[680px] rounded-lg shadow-xl border bg-white z-40 flex flex-col overflow-hidden"
+          ? "w-[460px] h-[680px] rounded-lg shadow-none border bg-card flex flex-col overflow-hidden"
+          : "fixed bottom-6 right-6 w-[460px] h-[680px] rounded-lg shadow-xl border bg-card z-40 flex flex-col overflow-hidden"
       }
-      style={{ borderColor: "#DFE1E6" }}
+      style={{ borderColor: "var(--ev-border)" }}
     >
-      <div className="shrink-0 px-4 py-3 border-b" style={{ borderColor: "#DFE1E6" }}>
+      <div className="shrink-0 px-4 py-3 border-b" style={{ borderColor: "var(--ev-border)" }}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <BrandMark size={28} />
-            <span className="text-sm font-bold text-[#172B4D]">Evitrace</span>
+            <BrandLogo size={28} />
           </div>
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={handleOpenSettings}
-              className="p-1.5 rounded hover:bg-[#F4F5F7] text-[#42526E]"
+              className="p-1.5 rounded-md hover:bg-[var(--ev-muted)] text-[var(--ev-slate)]"
               title="Open settings"
             >
               <Settings size={14} />
@@ -730,36 +726,36 @@ export function ExtensionPopup({
               <button
                 type="button"
                 onClick={() => setShowProfileMenu((open) => !open)}
-                className="p-1.5 rounded hover:bg-[#F4F5F7] text-[#42526E]"
+                className="p-1.5 rounded-md hover:bg-[var(--ev-muted)] text-[var(--ev-slate)]"
                 title="Open user menu"
               >
                 <UserCircle2 size={14} />
               </button>
               {showProfileMenu ? (
                 <div
-                  className="absolute right-0 mt-1.5 w-56 rounded-md border bg-white shadow-lg p-2 z-10"
-                  style={{ borderColor: "#DFE1E6" }}
+                  className="absolute right-0 mt-1.5 w-56 rounded-md border bg-card shadow-lg p-2 z-10"
+                  style={{ borderColor: "var(--ev-border)" }}
                 >
                   <button
                     type="button"
                     onClick={handleOpenProfileSettings}
-                    className="w-full text-left text-[11px] font-semibold text-[#172B4D] hover:text-[#0052CC]"
+                    className="w-full text-left text-[11px] font-semibold text-[var(--ev-navy)] hover:text-[var(--ev-accent)]"
                   >
                     {user.fullName || "Unnamed user"}
                   </button>
                   <button
                     type="button"
                     onClick={handleOpenProfileSettings}
-                    className="mt-0.5 w-full text-left text-[11px] text-[#6B778C] break-all hover:text-[#0052CC]"
+                    className="mt-0.5 w-full text-left text-[11px] text-[var(--ev-subtle)] break-all hover:text-[var(--ev-accent)]"
                   >
                     {user.email}
                   </button>
                   <div
-                    className="mt-1.5 pt-1.5 border-t text-[11px] text-[#42526E]"
-                    style={{ borderColor: "#DFE1E6" }}
+                    className="mt-1.5 pt-1.5 border-t text-[11px] text-[var(--ev-slate)]"
+                    style={{ borderColor: "var(--ev-border)" }}
                   >
                     Seniority:{" "}
-                    <span className="font-semibold text-[#172B4D]">
+                    <span className="font-semibold text-[var(--ev-navy)]">
                       {user.currentLevel || "Not set"}
                     </span>
                   </div>
@@ -769,21 +765,21 @@ export function ExtensionPopup({
             <button
               type="button"
               onClick={handleCloseForNow}
-              className="p-1.5 rounded hover:bg-[#F4F5F7] text-[#42526E]"
+              className="p-1.5 rounded-md hover:bg-[var(--ev-muted)] text-[var(--ev-slate)]"
               title="Close"
             >
               <X size={14} />
             </button>
           </div>
         </div>
-        <div className="mt-2 text-[11px] text-[#6B778C]">
+        <div className="mt-2 text-[11px] text-[var(--ev-subtle)]">
           <span className="font-medium">{promptSummary}</span>
         </div>
-        <div className="mt-1 text-[11px] text-[#6B778C]">
+        <div className="mt-1 text-[11px] text-[var(--ev-subtle)]">
           Active framework: <span className="font-medium">{activeFrameworkDisplayName}</span>
         </div>
         {!isLoading && !hasFrameworkTaxonomy ? (
-          <div className="mt-1 text-[11px] text-[#DE350B]">
+          <div className="mt-1 text-[11px] text-[var(--ev-red)]">
             No active framework categories found. Open Settings in the web app to select or import a
             framework.
           </div>
@@ -793,18 +789,23 @@ export function ExtensionPopup({
       <div className="px-4 pt-3">
         {successBanner ? (
           <div
-            className="mb-3 rounded border px-3 py-2 bg-[#E3FCEF]"
-            style={{ borderColor: "#57D9A3" }}
+            className="mb-3 rounded-lg border px-3 py-2 bg-[var(--ev-green-soft)]"
+            style={{ borderColor: "var(--ev-green-line)" }}
           >
-            <div className="text-xs font-semibold text-[#006644]">{successBanner}</div>
+            <div className="text-xs font-semibold text-[var(--ev-green-ink)]">{successBanner}</div>
           </div>
         ) : null}
-        <div className="inline-flex rounded-md border p-0.5" style={{ borderColor: "#DFE1E6" }}>
+        <div
+          className="inline-flex rounded-md border p-0.5"
+          style={{ borderColor: "var(--ev-border)" }}
+        >
           <button
             type="button"
             onClick={() => setTab("evidence")}
-            className={`px-3 py-1.5 text-xs font-semibold rounded ${
-              tab === "evidence" ? "bg-[#0052CC] text-white" : "text-[#42526E]"
+            className={`px-3 py-1.5 text-xs font-semibold rounded-lg ${
+              tab === "evidence"
+                ? "bg-[var(--ev-action)] text-[var(--ev-on-action)]"
+                : "text-[var(--ev-slate)]"
             }`}
           >
             Capture Evidence
@@ -812,8 +813,10 @@ export function ExtensionPopup({
           <button
             type="button"
             onClick={() => setTab("knowledge")}
-            className={`px-3 py-1.5 text-xs font-semibold rounded ${
-              tab === "knowledge" ? "bg-[#0052CC] text-white" : "text-[#42526E]"
+            className={`px-3 py-1.5 text-xs font-semibold rounded-lg ${
+              tab === "knowledge"
+                ? "bg-[var(--ev-action)] text-[var(--ev-on-action)]"
+                : "text-[var(--ev-slate)]"
             }`}
           >
             Log Knowledge
@@ -825,19 +828,19 @@ export function ExtensionPopup({
         {tab === "evidence" ? (
           <>
             <div>
-              <label className="text-[10px] font-bold uppercase tracking-wider mb-1 block text-[#6B778C]">
-                Title <span className="text-[#DE350B]">*</span>
+              <label className="text-[10px] font-bold mb-1 block text-[var(--ev-subtle)]">
+                Title <span className="text-[var(--ev-red)]">*</span>
               </label>
               <input
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 placeholder="What did you accomplish?"
-                className="w-full h-10 rounded border px-3 text-sm text-[#172B4D] bg-[#F4F5F7] focus:bg-white outline-none"
-                style={{ borderColor: "#DFE1E6" }}
+                className="w-full h-10 rounded-lg border px-3 text-sm text-[var(--ev-navy)] bg-[var(--ev-muted)] focus:bg-card outline-none"
+                style={{ borderColor: "var(--ev-border)" }}
               />
             </div>
             <div>
-              <label className="text-[10px] font-bold uppercase tracking-wider mb-1 block text-[#6B778C]">
+              <label className="text-[10px] font-bold mb-1 block text-[var(--ev-subtle)]">
                 Description / Context <span className="normal-case font-medium">(optional)</span>
               </label>
               <textarea
@@ -845,25 +848,25 @@ export function ExtensionPopup({
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
                 placeholder="Capture the challenge, action, and outcome."
-                className="w-full min-h-[180px] resize-y rounded border bg-[#F4F5F7] p-3 text-sm leading-relaxed text-[#172B4D] outline-none transition-all focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
-                style={{ borderColor: "#DFE1E6" }}
+                className="w-full min-h-[180px] resize-y rounded-lg border bg-[var(--ev-muted)] p-3 text-sm leading-relaxed text-[var(--ev-navy)] outline-none transition-all focus:bg-card focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                style={{ borderColor: "var(--ev-border)" }}
               />
             </div>
             <div>
-              <label className="text-[10px] font-bold uppercase tracking-wider mb-1 block text-[#6B778C]">
+              <label className="text-[10px] font-bold mb-1 block text-[var(--ev-subtle)]">
                 Source Link <span className="normal-case font-medium">(optional)</span>
               </label>
               <input
                 value={sourceLink}
                 onChange={(event) => setSourceLink(event.target.value)}
                 placeholder="https://example.com/reference"
-                className="w-full h-10 rounded border px-3 text-sm text-[#172B4D] bg-[#F4F5F7] focus:bg-white outline-none"
-                style={{ borderColor: "#DFE1E6" }}
+                className="w-full h-10 rounded-lg border px-3 text-sm text-[var(--ev-navy)] bg-[var(--ev-muted)] focus:bg-card outline-none"
+                style={{ borderColor: "var(--ev-border)" }}
               />
             </div>
             <div>
-              <label className="text-[10px] font-bold uppercase tracking-wider mb-1 block text-[#6B778C]">
-                Competency Category <span className="text-[#DE350B]">*</span>
+              <label className="text-[10px] font-bold mb-1 block text-[var(--ev-subtle)]">
+                Competency Category <span className="text-[var(--ev-red)]">*</span>
               </label>
               <PopupDropdown
                 value={category}
@@ -880,8 +883,8 @@ export function ExtensionPopup({
               />
             </div>
             <div>
-              <label className="text-[10px] font-bold uppercase tracking-wider mb-1 block text-[#6B778C]">
-                Subcategory <span className="text-[#DE350B]">*</span>
+              <label className="text-[10px] font-bold mb-1 block text-[var(--ev-subtle)]">
+                Subcategory <span className="text-[var(--ev-red)]">*</span>
               </label>
               <PopupDropdown
                 value={subcategory}
@@ -897,28 +900,31 @@ export function ExtensionPopup({
                 disabled={!hasFrameworkTaxonomy || !category}
               />
             </div>
-            <div className="rounded border p-2.5 bg-[#FAFBFC]" style={{ borderColor: "#DFE1E6" }}>
-              <div className="text-[11px] font-semibold text-[#42526E] flex items-center gap-1.5">
-                <Sparkles size={12} />
+            <div
+              className="rounded-lg border p-2.5 bg-[var(--ev-bg)]"
+              style={{ borderColor: "var(--ev-border)" }}
+            >
+              <div className="text-[11px] font-semibold text-[var(--ev-slate)] flex items-center gap-1.5">
+                <AlignLeft size={12} />
                 Writing helpers
               </div>
-              <div className="mt-1 text-[11px] text-[#6B778C]">
+              <div className="mt-1 text-[11px] text-[var(--ev-subtle)]">
                 Cleans up spacing and punctuation, and suggests a likely competency from your text.
                 Review before saving.
               </div>
               <button
                 type="button"
                 onClick={handleWritingHelpers}
-                className="mt-2 h-8 px-2.5 rounded border text-[11px] font-semibold inline-flex items-center gap-1"
-                style={{ borderColor: "#DFE1E6", color: "#0052CC" }}
+                className="mt-2 h-8 px-2.5 rounded-md border text-[11px] font-semibold inline-flex items-center gap-1"
+                style={{ borderColor: "var(--ev-border)", color: "var(--ev-accent)" }}
                 disabled={!hasFrameworkTaxonomy}
               >
-                <Sparkles size={12} />
+                <AlignLeft size={12} />
                 Tidy + suggest competency
               </button>
-              <div className="mt-1 text-[11px] text-[#6B778C]">
+              <div className="mt-1 text-[11px] text-[var(--ev-subtle)]">
                 Suggested competency:{" "}
-                <span className="font-semibold text-[#172B4D]">
+                <span className="font-semibold text-[var(--ev-navy)]">
                   {competency || "Not mapped yet"}
                 </span>
               </div>
@@ -927,40 +933,40 @@ export function ExtensionPopup({
         ) : (
           <>
             <div>
-              <label className="text-[10px] font-bold uppercase tracking-wider mb-1 block text-[#6B778C]">
-                Core Activity / Challenge <span className="text-[#DE350B]">*</span>
+              <label className="text-[10px] font-bold mb-1 block text-[var(--ev-subtle)]">
+                Core Activity / Challenge <span className="text-[var(--ev-red)]">*</span>
               </label>
               <textarea
                 rows={6}
                 value={challenge}
                 onChange={(event) => setChallenge(event.target.value)}
                 placeholder="What challenge did you run into?"
-                className="w-full min-h-[180px] resize-y rounded border bg-[#F4F5F7] p-3 text-sm leading-relaxed text-[#172B4D] outline-none transition-all focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
-                style={{ borderColor: "#DFE1E6" }}
+                className="w-full min-h-[180px] resize-y rounded-lg border bg-[var(--ev-muted)] p-3 text-sm leading-relaxed text-[var(--ev-navy)] outline-none transition-all focus:bg-card focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                style={{ borderColor: "var(--ev-border)" }}
               />
             </div>
             <div>
-              <label className="text-[10px] font-bold uppercase tracking-wider mb-1 block text-[#6B778C]">
-                Solution / Lesson Learned <span className="text-[#DE350B]">*</span>
+              <label className="text-[10px] font-bold mb-1 block text-[var(--ev-subtle)]">
+                Solution / Lesson Learned <span className="text-[var(--ev-red)]">*</span>
               </label>
               <textarea
                 rows={6}
                 value={lesson}
                 onChange={(event) => setLesson(event.target.value)}
                 placeholder="What did you learn that you can reuse later?"
-                className="w-full min-h-[180px] resize-y rounded border bg-[#F4F5F7] p-3 text-sm leading-relaxed text-[#172B4D] outline-none transition-all focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
-                style={{ borderColor: "#DFE1E6" }}
+                className="w-full min-h-[180px] resize-y rounded-lg border bg-[var(--ev-muted)] p-3 text-sm leading-relaxed text-[var(--ev-navy)] outline-none transition-all focus:bg-card focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                style={{ borderColor: "var(--ev-border)" }}
               />
             </div>
             <div>
-              <label className="text-[10px] font-bold uppercase tracking-wider mb-1 block text-[#6B778C]">
+              <label className="text-[10px] font-bold mb-1 block text-[var(--ev-subtle)]">
                 External Reference Links <span className="normal-case font-medium">(optional)</span>
               </label>
               <div className="flex items-center gap-2">
                 <div className="relative flex-1">
                   <LinkIcon
                     size={13}
-                    className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-[#6B778C]"
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-[var(--ev-subtle)]"
                   />
                   <input
                     value={knowledgeReferenceInput}
@@ -972,22 +978,22 @@ export function ExtensionPopup({
                       }
                     }}
                     placeholder="https://www.youtube.com/watch?v=..."
-                    className="w-full h-9 rounded border pl-8 pr-3 text-sm text-[#172B4D] bg-[#F4F5F7] focus:bg-white outline-none"
-                    style={{ borderColor: "#DFE1E6" }}
+                    className="w-full h-9 rounded-lg border pl-8 pr-3 text-sm text-[var(--ev-navy)] bg-[var(--ev-muted)] focus:bg-card outline-none"
+                    style={{ borderColor: "var(--ev-border)" }}
                   />
                 </div>
                 <button
                   type="button"
                   onClick={handleAddKnowledgeReference}
-                  className="h-9 px-2.5 rounded border text-[11px] font-semibold text-[#0052CC] inline-flex items-center gap-1"
-                  style={{ borderColor: "#DFE1E6" }}
+                  className="h-9 px-2.5 rounded-md border text-[11px] font-semibold text-[var(--ev-accent)] inline-flex items-center gap-1"
+                  style={{ borderColor: "var(--ev-border)" }}
                 >
                   <Plus size={12} />
                   Add Reference Link
                 </button>
               </div>
               {!knowledgeReferenceInputValid ? (
-                <div className="mt-1 text-[11px] text-[#DE350B]">
+                <div className="mt-1 text-[11px] text-[var(--ev-red)]">
                   Enter a valid URL starting with http:// or https://
                 </div>
               ) : null}
@@ -996,8 +1002,8 @@ export function ExtensionPopup({
                   {knowledgeReferenceLinks.map((link) => (
                     <span
                       key={link}
-                      className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] text-[#0052CC] bg-[#DEEBFF]"
-                      style={{ borderColor: "#B3D4FF" }}
+                      className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] text-[var(--ev-accent)] bg-[var(--ev-accent-soft)]"
+                      style={{ borderColor: "var(--ev-accent-line)" }}
                     >
                       <a
                         href={link}
@@ -1012,7 +1018,7 @@ export function ExtensionPopup({
                         type="button"
                         aria-label={`Remove reference link ${link}`}
                         onClick={() => handleRemoveKnowledgeReference(link)}
-                        className="rounded-full p-0.5 hover:bg-[#B3D4FF]"
+                        className="rounded-full p-0.5 hover:bg-[var(--ev-accent-line)]"
                       >
                         <X size={10} />
                       </button>
@@ -1021,18 +1027,21 @@ export function ExtensionPopup({
                 </div>
               ) : null}
             </div>
-            <div className="rounded border p-2.5 bg-[#FAFBFC]" style={{ borderColor: "#DFE1E6" }}>
-              <div className="text-[11px] font-semibold text-[#42526E] mb-1">
+            <div
+              className="rounded-lg border p-2.5 bg-[var(--ev-bg)]"
+              style={{ borderColor: "var(--ev-border)" }}
+            >
+              <div className="text-[11px] font-semibold text-[var(--ev-slate)] mb-1">
                 Recent Knowledge Logs
               </div>
               {knowledgeLog.length === 0 ? (
-                <div className="text-[11px] text-[#6B778C]">No entries yet.</div>
+                <div className="text-[11px] text-[var(--ev-subtle)]">No entries yet.</div>
               ) : (
                 <div className="space-y-1.5 max-h-28 overflow-y-auto">
                   {knowledgeLog.slice(0, 5).map((entry) => (
-                    <div key={entry.id} className="text-[11px] text-[#42526E]">
+                    <div key={entry.id} className="text-[11px] text-[var(--ev-slate)]">
                       <span className="font-semibold">{entry.challenge}</span>
-                      <div className="text-[#6B778C]">{entry.lesson}</div>
+                      <div className="text-[var(--ev-subtle)]">{entry.lesson}</div>
                       {entry.referenceLinks?.length ? (
                         <div className="mt-1 flex flex-wrap gap-1">
                           {entry.referenceLinks.map((link) => (
@@ -1041,8 +1050,11 @@ export function ExtensionPopup({
                               href={link}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] text-[#0052CC] hover:underline"
-                              style={{ borderColor: "#B3D4FF", background: "#DEEBFF" }}
+                              className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] text-[var(--ev-accent)] hover:underline"
+                              style={{
+                                borderColor: "var(--ev-accent-line)",
+                                background: "var(--ev-accent-soft)",
+                              }}
                             >
                               External reference
                               <ExternalLink size={10} />
@@ -1060,15 +1072,15 @@ export function ExtensionPopup({
       </div>
 
       <div
-        className="shrink-0 px-4 py-3 border-t flex items-center justify-between gap-2 bg-[#FAFBFC]"
-        style={{ borderColor: "#DFE1E6" }}
+        className="shrink-0 px-4 py-3 border-t flex items-center justify-between gap-2 bg-[var(--ev-bg)]"
+        style={{ borderColor: "var(--ev-border)" }}
       >
         <div className="flex items-center gap-2">
           {promptState.promptActive && promptState.snoozeCount === 0 && (
             <button
               type="button"
               onClick={handleSnooze}
-              className="px-3 py-1.5 rounded text-sm font-semibold text-[#42526E] hover:bg-[#F4F5F7]"
+              className="px-3 py-1.5 rounded-lg text-sm font-semibold text-[var(--ev-slate)] hover:bg-[var(--ev-muted)]"
             >
               Snooze
             </button>
@@ -1076,7 +1088,7 @@ export function ExtensionPopup({
           <button
             type="button"
             onClick={handleCloseForNow}
-            className="px-3 py-1.5 rounded text-sm font-semibold text-[#42526E] hover:bg-[#F4F5F7]"
+            className="px-3 py-1.5 rounded-lg text-sm font-semibold text-[var(--ev-slate)] hover:bg-[var(--ev-muted)]"
           >
             Close
           </button>
@@ -1087,8 +1099,8 @@ export function ExtensionPopup({
             type="button"
             disabled={!canSaveEvidence || insertEvidenceMutation.isPending}
             onClick={handleSaveEvidence}
-            className="px-3 py-1.5 rounded text-sm font-semibold text-white inline-flex items-center gap-1.5 disabled:opacity-50"
-            style={{ background: "#0052CC" }}
+            className="px-3 py-1.5 rounded-md text-sm font-semibold text-[var(--ev-on-action)] inline-flex items-center gap-1.5 disabled:opacity-50"
+            style={{ background: "var(--ev-action)" }}
           >
             <CheckCircle size={14} />
             Save Evidence
@@ -1098,8 +1110,8 @@ export function ExtensionPopup({
             type="button"
             disabled={!canSaveKnowledge || isSavingKnowledge}
             onClick={handleSaveKnowledge}
-            className="px-3 py-1.5 rounded text-sm font-semibold text-white inline-flex items-center gap-1.5 disabled:opacity-50"
-            style={{ background: "#0052CC" }}
+            className="px-3 py-1.5 rounded-md text-sm font-semibold text-[var(--ev-on-action)] inline-flex items-center gap-1.5 disabled:opacity-50"
+            style={{ background: "var(--ev-action)" }}
           >
             <CheckCircle size={14} />
             Save Knowledge

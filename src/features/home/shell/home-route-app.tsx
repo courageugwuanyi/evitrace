@@ -39,7 +39,6 @@ import { useFramework } from "@/context/FrameworkContext";
 import { ManagerActionsPanel } from "@/components/ManagerActionsPanel";
 import {
   C,
-  BrandMark,
   Card,
   PrimaryBtn,
   GhostBtn,
@@ -137,7 +136,9 @@ import {
   resolveFrameworkCategoryMap,
 } from "@/features/home/shared/framework-taxonomy";
 import { formatDisplayDate, formatObjectiveCode } from "@/features/home/shared/formatters";
-import { Sidebar, TopHeader } from "@/features/home/shell/home-shell";
+import { TopHeader } from "@/features/home/shell/home-shell";
+import { Sidebar } from "@/features/home/shell/sidebar";
+import { useSidebarCollapsed } from "@/features/home/shell/use-sidebar-collapsed";
 import { ManagerDashboardView } from "@/features/home/components/ManagerDashboardView";
 import { TeamSharePanel } from "@/features/home/components/TeamSharePanel";
 import {
@@ -149,6 +150,8 @@ import {
   InboxReviewSlideover,
 } from "@/features/home/shell/home-evidence-overlays";
 import { ReviewWizard } from "@/features/home/shell/home-review-wizard";
+import { AppThemeScope } from "@/lib/theme";
+import { MARKETING_FONT as BRAND_FONT } from "@/features/marketing/marketing-brand";
 import { DashboardView } from "@/features/home/views/dashboard-view";
 import { ActivationLadderCard } from "@/features/home/onboarding/activation-ladder-card";
 import { RadarView } from "@/features/home/views/radar-view";
@@ -209,7 +212,6 @@ import {
   MessageSquare,
   FileText,
   Bell,
-  Sparkles,
   ArrowUpRight,
   ChevronRight,
   Settings as SettingsIcon,
@@ -415,7 +417,7 @@ function EvitraceApp({
       }),
     [isManagerMode, selectedEngineerId],
   );
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, toggleSidebar] = useSidebarCollapsed();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const managerEngineerLastTabRef = useRef<Record<string, Tab>>(readManagerEngineerLastTabMap());
   const [globalSearchQuery, setGlobalSearchQuery] = useState("");
@@ -994,20 +996,17 @@ function EvitraceApp({
     [],
   );
 
-  const notifyEngineerAssessmentCalibrated = useCallback(
-    async (engineerId: string) => {
-      const { success } = await notifyUser({
-        userId: engineerId,
-        ...notificationContent.assessmentFinalized(),
-        href: "/report",
-      });
+  const notifyEngineerAssessmentCalibrated = useCallback(async (engineerId: string) => {
+    const { success } = await notifyUser({
+      userId: engineerId,
+      ...notificationContent.assessmentFinalized(),
+      href: "/report",
+    });
 
-      if (!success) {
-        console.error("[assessment-notification] failed to send engineer notification");
-      }
-    },
-    [],
-  );
+    if (!success) {
+      console.error("[assessment-notification] failed to send engineer notification");
+    }
+  }, []);
 
   useHomePinnedQuickAddDismiss({
     isPinnedQuickAddOpen,
@@ -1201,7 +1200,8 @@ function EvitraceApp({
 
   if (workspaceContextLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <AppThemeScope />
         <div className="h-5 w-36 rounded-md bg-slate-200 animate-pulse" />
       </div>
     );
@@ -1210,13 +1210,16 @@ function EvitraceApp({
   return (
     <div
       className="min-h-screen"
-      style={{ background: C.bg, color: C.navy, fontFamily: "Inter, system-ui, sans-serif" }}
+      style={{ background: C.bg, color: C.navy, fontFamily: BRAND_FONT }}
     >
+      <AppThemeScope />
       <Sidebar
         tab={tab}
+        settingsSection={settingsSection}
         setTab={handleTabChange}
+        onOpenSection={handleSettingsSectionChange}
         collapsed={sidebarCollapsed}
-        onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
+        onToggleCollapse={toggleSidebar}
         mobileOpen={mobileSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}
         selectedEngineerId={selectedEngineerId}
@@ -1228,11 +1231,15 @@ function EvitraceApp({
       />
 
       <div
-        className={`${sidebarCollapsed ? "lg:ml-16" : "lg:ml-64"} flex flex-col min-h-screen min-w-0 transition-[margin] duration-200 print:ml-0`}
+        className={`${sidebarCollapsed ? "lg:ml-[72px]" : "lg:ml-[304px]"} flex flex-col min-h-screen min-w-0 transition-[margin] duration-200 print:ml-0`}
       >
         <TopHeader
           title={
-            mode === "manager" && !selectedEngineerId ? "Team" : HOME_PAGE_TITLES[tab]
+            mode === "manager" && !selectedEngineerId
+              ? "Team"
+              : tab === "settings" && settingsSection === "integrations"
+                ? "Integrations"
+                : HOME_PAGE_TITLES[tab]
           }
           onCapture={() => {
             if (managerWorkspaceEnabled) {
@@ -1250,39 +1257,17 @@ function EvitraceApp({
         />
         <main className="flex-1 print-main">
           <div className="max-w-7xl mx-auto w-full px-4 py-4 sm:px-6 lg:px-8 md:py-6">
-            {!showWorkspaceConnectionFallback &&
-              !isManagerScopedToEngineer &&
-              tab === "dashboard" &&
-              !isManagerDirectoryView &&
-              !(mode === "manager" && !selectedEngineerId) && (
-                <PinnedResourcesPanel
-                  pins={visiblePinnedResources}
-                  isQuickAddOpen={isPinnedQuickAddOpen}
-                  newTitle={newPinnedTitle}
-                  newUrl={newPinnedUrl}
-                  isSubmitting={isSubmittingPinnedResource}
-                  quickAddTriggerRef={pinnedQuickAddTriggerRef}
-                  quickAddPopoverRef={pinnedQuickAddPopoverRef}
-                  onSelect={handlePinnedResourceSelect}
-                  onUnpin={(pinId) => void handleUnpin(pinId)}
-                  onToggleQuickAdd={() => setIsPinnedQuickAddOpen((prev) => !prev)}
-                  onCloseQuickAdd={() => setIsPinnedQuickAddOpen(false)}
-                  onTitleChange={setNewPinnedTitle}
-                  onUrlChange={setNewPinnedUrl}
-                  onSubmitQuickAdd={() => void handlePinGenericResource()}
-                />
-              )}
             {!showWorkspaceConnectionFallback && showTeamTransitionCard && selectedEngineerId && (
               <div className="bg-amber-50/50 border border-amber-100 rounded-xl p-5 mb-6 space-y-4">
                 <div>
-                  <span className="text-xs font-semibold uppercase tracking-wider text-amber-700 block">
+                  <span className="text-xs font-semibold text-amber-700 block">
                     Team Transition In Progress
                   </span>
                   <h4 className="text-sm font-medium text-slate-900">
                     Brief the incoming manager before access transfers
                   </h4>
                 </div>
-                <div className="bg-white border border-slate-100 rounded-lg p-4">
+                <div className="bg-card border border-slate-100 rounded-lg p-4">
                   <div className="text-xs font-medium text-slate-400 mb-2">
                     AI-Compiled Technical Dossier (Past 6 Months)
                   </div>
@@ -1299,7 +1284,7 @@ function EvitraceApp({
                     value={handoverNotes}
                     onChange={(event) => setHandoverNotes(event.target.value)}
                     placeholder="Add any personal notes on mentorship strengths, autonomy preferences, or career goals for the incoming manager..."
-                    className="w-full min-h-[80px] p-3 text-sm bg-white border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                    className="w-full min-h-[80px] p-3 text-sm bg-card border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
                   />
                 </div>
                 <div className="flex justify-end">
@@ -1342,7 +1327,7 @@ function EvitraceApp({
                           setIsSigningOffTransfer(false);
                         });
                     }}
-                    className="inline-flex h-10 items-center rounded-lg bg-black px-4 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="inline-flex h-10 items-center rounded-lg bg-[var(--ev-action)] px-4 text-sm font-medium text-[var(--ev-on-action)] transition-colors hover:bg-[var(--ev-action-hover)] disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     {isSigningOffTransfer ? "Signing off..." : "Sign Off & Transfer Advocacy"}
                   </button>
@@ -1423,8 +1408,11 @@ function EvitraceApp({
                             : "Active"}
                         </Badge>
                       </div>
-                      <label className="flex items-center gap-2 text-xs shrink-0" style={{ color: C.subtle }}>
-                        <span className="font-semibold uppercase tracking-wide">Switch report</span>
+                      <label
+                        className="flex items-center gap-2 text-xs shrink-0"
+                        style={{ color: C.subtle }}
+                      >
+                        <span className="font-semibold ">Switch report</span>
                         <select
                           value={selectedEngineerId}
                           onChange={(event) => {
@@ -1436,7 +1424,7 @@ function EvitraceApp({
                               to: getTabPath(landingTab, { mode: "manager", engineerId }),
                             });
                           }}
-                          className="h-9 min-w-[180px] rounded-md border bg-white px-2.5 text-sm font-semibold outline-none"
+                          className="h-9 min-w-[180px] rounded-md border bg-card px-2.5 text-sm font-semibold outline-none"
                           style={{ borderColor: C.border, color: C.navy }}
                         >
                           {managedEngineersInScope.map((engineer) => (
@@ -1449,279 +1437,287 @@ function EvitraceApp({
                     </div>
                   </Card>
                 )}
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={tab}
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4 }}
-                      transition={{ duration: 0.18 }}
-                    >
-                      {!isManagerScopedToEngineer && tab === "dashboard" && (
-                        <div className="space-y-4">
-                          <DashboardView
-                            workspaceUserId={selectedEngineerId ?? userId}
-                            inbox={contextInbox}
-                            showSampleData={sampleContent.dashboard}
-                            dismissedSampleInboxIds={dismissedSampleInboxIds}
-                            onOpenInbox={isManagerWorkspace ? () => {} : setOpenInbox}
-                            onOpenObjective={setOpenObjective}
-                            onOpenEvidence={(ev) => {
-                              setFocusedEvidenceId(null);
-                              window.requestAnimationFrame(() => {
-                                setFocusedEvidenceId(ev.id);
-                              });
-                              void navigate({ to: getTabPathForCurrentScope("evidence") });
-                            }}
-                            activationSlot={
-                              showActivationCard ? (
-                                <ActivationLadderCard
-                                  userId={userId}
-                                  roleIntent={user?.roleIntent ?? null}
-                                  hasFramework={Boolean(
-                                    currentFramework?.categories?.length ||
-                                      frameworkCategories.length,
-                                  )}
-                                  onFrameworkApplied={() => {
-                                    void queryClient.invalidateQueries({
-                                      queryKey: ["active-framework-context", userId],
-                                    });
-                                    void queryClient.invalidateQueries({
-                                      queryKey: ["active-framework-matrix", userId],
-                                    });
-                                    void queryClient.invalidateQueries({
-                                      queryKey: ["framework-options", userId],
-                                    });
-                                    void queryClient.invalidateQueries({
-                                      queryKey: ["profile-active-framework", userId],
-                                    });
-                                  }}
-                                  onCapture={() => setShowCapture(true)}
-                                />
-                              ) : null
-                            }
-                          />
-                          <TeamSharePanel mode="engineer" />
-                        </div>
-                      )}
-                      {tab === "readiness" && (
-                        <RadarView
-                          data={radarData}
-                          assessments={contextAssessments}
-                          evidence={contextEvidence}
-                          objectives={contextObjectives}
-                          wizardDraft={wizardDraft}
-                          selectedEngineerId={selectedEngineerId}
-                          onCreateObjective={() => setShowCreateObjective(true)}
-                          onStartReview={() => setShowWizard(true)}
-                          onResumeDraft={() => setShowWizard(true)}
-                          onDiscardDraft={() => setShowDiscardDraftConfirm(true)}
-                          onOpenHistory={() => setShowHistory(true)}
-                        />
-                      )}
-                      {tab === "evidence" && (
-                        <EvidenceView
-                          rows={
-                            isManagerWorkspace
-                              ? contextEvidence
-                              : [...contextEvidence, ...contextArchivedEvidence]
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={tab}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.18 }}
+                  >
+                    {!isManagerScopedToEngineer && tab === "dashboard" && (
+                      <div className="space-y-4">
+                        <DashboardView
+                          workspaceUserId={selectedEngineerId ?? userId}
+                          inbox={contextInbox}
+                          showSampleData={sampleContent.dashboard}
+                          dismissedSampleInboxIds={dismissedSampleInboxIds}
+                          onOpenInbox={isManagerWorkspace ? () => {} : setOpenInbox}
+                          onOpenObjective={setOpenObjective}
+                          onOpenEvidence={(ev) => {
+                            setFocusedEvidenceId(null);
+                            window.requestAnimationFrame(() => {
+                              setFocusedEvidenceId(ev.id);
+                            });
+                            void navigate({ to: getTabPathForCurrentScope("evidence") });
+                          }}
+                          pinnedSlot={
+                            !showWorkspaceConnectionFallback && !isManagerDirectoryView ? (
+                              <PinnedResourcesPanel
+                                pins={visiblePinnedResources}
+                                isQuickAddOpen={isPinnedQuickAddOpen}
+                                newTitle={newPinnedTitle}
+                                newUrl={newPinnedUrl}
+                                isSubmitting={isSubmittingPinnedResource}
+                                quickAddTriggerRef={pinnedQuickAddTriggerRef}
+                                quickAddPopoverRef={pinnedQuickAddPopoverRef}
+                                onSelect={handlePinnedResourceSelect}
+                                onUnpin={(pinId) => void handleUnpin(pinId)}
+                                onToggleQuickAdd={() => setIsPinnedQuickAddOpen((prev) => !prev)}
+                                onCloseQuickAdd={() => setIsPinnedQuickAddOpen(false)}
+                                onTitleChange={setNewPinnedTitle}
+                                onUrlChange={setNewPinnedUrl}
+                                onSubmitQuickAdd={() => void handlePinGenericResource()}
+                              />
+                            ) : null
                           }
-                          readOnly={!isManagerWorkspace ? false : true}
-                          managerReviewEnabled={isManagerWorkspace}
-                          onOpenRow={setOpenEvidence}
-                          focusedEvidenceId={focusedEvidenceId}
-                          pinnedEvidenceIds={pinnedEvidenceIds}
-                          onTogglePin={(item) => {
-                            void handleToggleEvidencePin(item);
-                          }}
-                          onArchive={(id) => {
-                            if (isManagerWorkspace) {
-                              flash(
-                                "Managers can review evidence but cannot archive engineer logs.",
-                              );
-                              return;
-                            }
-                            archiveEvidenceMutation.mutate(id, {
-                              onSuccess: () => flash("Evidence archived"),
-                            });
-                          }}
-                          onPermanentDelete={(id) => {
-                            if (isManagerWorkspace) {
-                              flash(
-                                "Managers can review evidence but cannot permanently delete engineer logs.",
-                              );
-                              return;
-                            }
-                            const pinnedId = pinnedEvidenceIdToPinId.get(id);
-                            deleteEvidenceMutation.mutate(id, {
-                              onSuccess: () => {
-                                if (pinnedId) void handleUnpin(pinnedId);
-                                flash("Evidence permanently deleted");
-                              },
-                            });
-                          }}
-                          onRestore={(id) => {
-                            if (isManagerWorkspace) {
-                              flash(
-                                "Managers can review evidence but cannot restore archived engineer logs.",
-                              );
-                              return;
-                            }
-                            restoreEvidenceMutation.mutate(id, {
-                              onSuccess: () => flash("Evidence restored to log"),
-                            });
-                          }}
-                        />
-                      )}
-                      {tab === "objectives" && (
-                        <ObjectivesView
-                          items={
-                            isManagerWorkspace
-                              ? contextObjectives
-                              : [...contextObjectives, ...contextArchivedObjectives]
+                          activationSlot={
+                            showActivationCard ? (
+                              <ActivationLadderCard
+                                userId={userId}
+                                roleIntent={user?.roleIntent ?? null}
+                                hasFramework={Boolean(
+                                  currentFramework?.categories?.length ||
+                                  frameworkCategories.length,
+                                )}
+                                onFrameworkApplied={() => {
+                                  void queryClient.invalidateQueries({
+                                    queryKey: ["active-framework-context", userId],
+                                  });
+                                  void queryClient.invalidateQueries({
+                                    queryKey: ["active-framework-matrix", userId],
+                                  });
+                                  void queryClient.invalidateQueries({
+                                    queryKey: ["framework-options", userId],
+                                  });
+                                  void queryClient.invalidateQueries({
+                                    queryKey: ["profile-active-framework", userId],
+                                  });
+                                }}
+                                onCapture={() => setShowCapture(true)}
+                              />
+                            ) : null
                           }
-                          readOnly={isManagerWorkspace}
-                          onOpen={setOpenObjective}
-                          onCreate={() => {
-                            if (isManagerWorkspace) {
-                              flash(
-                                "Managers review and approve objectives from the manager panel.",
-                              );
-                              return;
-                            }
-                            setShowCreateObjective(true);
-                          }}
-                          pinnedObjectiveIds={pinnedObjectiveIds}
-                          onTogglePin={(objective) => {
-                            void handleToggleObjectivePin(objective);
-                          }}
-                          formatObjectiveCode={formatObjectiveCode}
-                          formatDisplayDate={formatDisplayDate}
-                          onRestore={(o) => {
-                            if (isManagerWorkspace) {
-                              flash("Managers can only approve objectives into In Progress.");
-                              return;
-                            }
-                            restoreObjectiveMutation.mutate(o.id, {
-                              onSuccess: () => flash("Objective restored to Kanban board"),
-                            });
-                          }}
-                          onDelete={(o) => {
-                            if (isManagerWorkspace) {
-                              flash("Managers can only approve objectives into In Progress.");
-                              return;
-                            }
-                            const pinnedId = pinnedObjectiveIdToPinId.get(o.id);
-                            deleteObjectiveMutation.mutate(o, {
+                        />
+                        <TeamSharePanel mode="engineer" />
+                      </div>
+                    )}
+                    {tab === "readiness" && (
+                      <RadarView
+                        data={radarData}
+                        assessments={contextAssessments}
+                        evidence={contextEvidence}
+                        objectives={contextObjectives}
+                        wizardDraft={wizardDraft}
+                        selectedEngineerId={selectedEngineerId}
+                        onCreateObjective={() => setShowCreateObjective(true)}
+                        onStartReview={() => setShowWizard(true)}
+                        onResumeDraft={() => setShowWizard(true)}
+                        onDiscardDraft={() => setShowDiscardDraftConfirm(true)}
+                        onOpenHistory={() => setShowHistory(true)}
+                      />
+                    )}
+                    {tab === "evidence" && (
+                      <EvidenceView
+                        rows={
+                          isManagerWorkspace
+                            ? contextEvidence
+                            : [...contextEvidence, ...contextArchivedEvidence]
+                        }
+                        readOnly={!isManagerWorkspace ? false : true}
+                        managerReviewEnabled={isManagerWorkspace}
+                        onOpenRow={setOpenEvidence}
+                        focusedEvidenceId={focusedEvidenceId}
+                        pinnedEvidenceIds={pinnedEvidenceIds}
+                        onTogglePin={(item) => {
+                          void handleToggleEvidencePin(item);
+                        }}
+                        onArchive={(id) => {
+                          if (isManagerWorkspace) {
+                            flash("Managers can review evidence but cannot archive engineer logs.");
+                            return;
+                          }
+                          archiveEvidenceMutation.mutate(id, {
+                            onSuccess: () => flash("Evidence archived"),
+                          });
+                        }}
+                        onPermanentDelete={(id) => {
+                          if (isManagerWorkspace) {
+                            flash(
+                              "Managers can review evidence but cannot permanently delete engineer logs.",
+                            );
+                            return;
+                          }
+                          const pinnedId = pinnedEvidenceIdToPinId.get(id);
+                          deleteEvidenceMutation.mutate(id, {
+                            onSuccess: () => {
+                              if (pinnedId) void handleUnpin(pinnedId);
+                              flash("Evidence permanently deleted");
+                            },
+                          });
+                        }}
+                        onRestore={(id) => {
+                          if (isManagerWorkspace) {
+                            flash(
+                              "Managers can review evidence but cannot restore archived engineer logs.",
+                            );
+                            return;
+                          }
+                          restoreEvidenceMutation.mutate(id, {
+                            onSuccess: () => flash("Evidence restored to log"),
+                          });
+                        }}
+                      />
+                    )}
+                    {tab === "objectives" && (
+                      <ObjectivesView
+                        items={
+                          isManagerWorkspace
+                            ? contextObjectives
+                            : [...contextObjectives, ...contextArchivedObjectives]
+                        }
+                        readOnly={isManagerWorkspace}
+                        onOpen={setOpenObjective}
+                        onCreate={() => {
+                          if (isManagerWorkspace) {
+                            flash("Managers review and approve objectives from the manager panel.");
+                            return;
+                          }
+                          setShowCreateObjective(true);
+                        }}
+                        pinnedObjectiveIds={pinnedObjectiveIds}
+                        onTogglePin={(objective) => {
+                          void handleToggleObjectivePin(objective);
+                        }}
+                        formatObjectiveCode={formatObjectiveCode}
+                        formatDisplayDate={formatDisplayDate}
+                        onRestore={(o) => {
+                          if (isManagerWorkspace) {
+                            flash("Managers can only approve objectives into In Progress.");
+                            return;
+                          }
+                          restoreObjectiveMutation.mutate(o.id, {
+                            onSuccess: () => flash("Objective restored to Kanban board"),
+                          });
+                        }}
+                        onDelete={(o) => {
+                          if (isManagerWorkspace) {
+                            flash("Managers can only approve objectives into In Progress.");
+                            return;
+                          }
+                          const pinnedId = pinnedObjectiveIdToPinId.get(o.id);
+                          deleteObjectiveMutation.mutate(o, {
+                            onSuccess: () => {
+                              if (pinnedId) void handleUnpin(pinnedId);
+                              flash("Objective permanently deleted");
+                            },
+                          });
+                        }}
+                        onReorder={(orderedIds) => {
+                          if (isManagerWorkspace) return;
+                          reorderObjectivesMutation.mutate(orderedIds);
+                        }}
+                        onMove={(id, status) => {
+                          const target = [...contextObjectives, ...contextArchivedObjectives].find(
+                            (o) => o.id === id,
+                          );
+                          if (!target || target.status === status || target.status === "Completed")
+                            return;
+                          if (
+                            isManagerWorkspace &&
+                            !(target.status === "Pending Approval" && status === "In Progress")
+                          ) {
+                            return;
+                          }
+                          const activeMoveMutation = isManagerWorkspace
+                            ? moveSelectedEngineerObjectiveMutation
+                            : moveObjectiveMutation;
+                          activeMoveMutation.mutate(
+                            { id, status, objective: target },
+                            {
                               onSuccess: () => {
-                                if (pinnedId) void handleUnpin(pinnedId);
-                                flash("Objective permanently deleted");
+                                if (status === "Completed")
+                                  flash("Objective completed and added to evidence");
+                                else if (target.status === "Completed" && status === "In Progress")
+                                  flash("Objective reverted and removed from evidence log");
+                                else flash(`Moved to ${status}`);
                               },
-                            });
-                          }}
-                          onReorder={(orderedIds) => {
-                            if (isManagerWorkspace) return;
-                            reorderObjectivesMutation.mutate(orderedIds);
-                          }}
-                          onMove={(id, status) => {
-                            const target = [
-                              ...contextObjectives,
-                              ...contextArchivedObjectives,
-                            ].find((o) => o.id === id);
-                            if (
-                              !target ||
-                              target.status === status ||
-                              target.status === "Completed"
-                            )
-                              return;
-                            if (
-                              isManagerWorkspace &&
-                              !(target.status === "Pending Approval" && status === "In Progress")
-                            ) {
-                              return;
-                            }
-                            const activeMoveMutation = isManagerWorkspace
-                              ? moveSelectedEngineerObjectiveMutation
-                              : moveObjectiveMutation;
-                            activeMoveMutation.mutate(
-                              { id, status, objective: target },
-                              {
-                                onSuccess: () => {
-                                  if (status === "Completed")
-                                    flash("Objective completed and added to evidence");
-                                  else if (
-                                    target.status === "Completed" &&
-                                    status === "In Progress"
-                                  )
-                                    flash("Objective reverted and removed from evidence log");
-                                  else flash(`Moved to ${status}`);
-                                },
-                              },
-                            );
-                          }}
+                            },
+                          );
+                        }}
+                      />
+                    )}
+                    {!isManagerScopedToEngineer && tab === "knowledge" && (
+                      <KnowledgeHubView
+                        items={knowledgeItems}
+                        pinnedKnowledgeIds={pinnedKnowledgeIds}
+                        focusedItemId={focusedKnowledgeId}
+                        onTogglePin={(item) => {
+                          void handleToggleKnowledgePin(item);
+                        }}
+                        onEdit={setEditingKnowledge}
+                        onDelete={(item) => setPendingKnowledgeDelete(item)}
+                      />
+                    )}
+                    {tab === "report" && (
+                      <ReportView
+                        evidence={contextEvidence}
+                        objectives={contextObjectives}
+                        radarData={radarData}
+                        onFlash={flash}
+                        review={review}
+                        assessments={contextAssessments}
+                        historyAssessments={contextHistoryAssessments}
+                        selectedEngineerId={selectedEngineerId}
+                        onOpenAssessment={(a) => setReview(assessmentToSession(a))}
+                        onSaveTopics={(assessmentId, topics) => {
+                          updateTopicsMutation.mutate(
+                            { assessmentId, topics },
+                            { onSuccess: () => flash("1-on-1 topics saved") },
+                          );
+                        }}
+                        onDeleteHistoryAssessment={(assessmentId) => {
+                          requestAssessmentDelete(assessmentId);
+                        }}
+                        onClearReview={() => setReview(null)}
+                        onStartReview={() => setShowWizard(true)}
+                        onOpenHistory={() => setShowHistory(true)}
+                        wizardDraft={wizardDraft}
+                        pinnedReportIds={pinnedReportIds}
+                        onToggleReportPin={(assessment) => {
+                          void handleToggleReportPin(assessment);
+                        }}
+                      />
+                    )}
+                    {!isManagerScopedToEngineer && tab === "feedback" && <FeedbackView />}
+                    {!isManagerScopedToEngineer && tab === "settings" && (
+                      <SettingsView
+                        sampleContent={sampleContent}
+                        onSampleContentChange={setSampleContent}
+                        section={settingsSection}
+                        onSectionChange={handleSettingsSectionChange}
+                      />
+                    )}
+                    {selectedEngineerId &&
+                      selectedEngineerRole &&
+                      (tab === "dashboard" || tab === "readiness" || tab === "report") && (
+                        <ManagerActionsPanel
+                          engineerId={selectedEngineerId}
+                          currentUserRole={selectedEngineerRole}
                         />
                       )}
-                      {!isManagerScopedToEngineer && tab === "knowledge" && (
-                        <KnowledgeHubView
-                          items={knowledgeItems}
-                          pinnedKnowledgeIds={pinnedKnowledgeIds}
-                          focusedItemId={focusedKnowledgeId}
-                          onTogglePin={(item) => {
-                            void handleToggleKnowledgePin(item);
-                          }}
-                          onEdit={setEditingKnowledge}
-                          onDelete={(item) => setPendingKnowledgeDelete(item)}
-                        />
-                      )}
-                      {tab === "report" && (
-                        <ReportView
-                          evidence={contextEvidence}
-                          objectives={contextObjectives}
-                          radarData={radarData}
-                          onFlash={flash}
-                          review={review}
-                          assessments={contextAssessments}
-                          historyAssessments={contextHistoryAssessments}
-                          selectedEngineerId={selectedEngineerId}
-                          onOpenAssessment={(a) => setReview(assessmentToSession(a))}
-                          onSaveTopics={(assessmentId, topics) => {
-                            updateTopicsMutation.mutate(
-                              { assessmentId, topics },
-                              { onSuccess: () => flash("1-on-1 topics saved") },
-                            );
-                          }}
-                          onDeleteHistoryAssessment={(assessmentId) => {
-                            requestAssessmentDelete(assessmentId);
-                          }}
-                          onClearReview={() => setReview(null)}
-                          onStartReview={() => setShowWizard(true)}
-                          onOpenHistory={() => setShowHistory(true)}
-                          wizardDraft={wizardDraft}
-                          pinnedReportIds={pinnedReportIds}
-                          onToggleReportPin={(assessment) => {
-                            void handleToggleReportPin(assessment);
-                          }}
-                        />
-                      )}
-                      {!isManagerScopedToEngineer && tab === "feedback" && <FeedbackView />}
-                      {!isManagerScopedToEngineer && tab === "settings" && (
-                        <SettingsView
-                          sampleContent={sampleContent}
-                          onSampleContentChange={setSampleContent}
-                          section={settingsSection}
-                          onSectionChange={handleSettingsSectionChange}
-                        />
-                      )}
-                      {selectedEngineerId &&
-                        selectedEngineerRole &&
-                        (tab === "dashboard" || tab === "readiness" || tab === "report") && (
-                          <ManagerActionsPanel
-                            engineerId={selectedEngineerId}
-                            currentUserRole={selectedEngineerRole}
-                          />
-                        )}
-                    </motion.div>
-                  </AnimatePresence>
+                  </motion.div>
+                </AnimatePresence>
               </>
             )}
           </div>

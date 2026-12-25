@@ -211,7 +211,7 @@ export function ReviewWizard({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      style={{ background: "rgba(9, 30, 66, 0.54)" }}
+      style={{ background: "var(--ev-overlay)" }}
     >
       <motion.div
         className="w-full h-full flex flex-col"
@@ -223,12 +223,12 @@ export function ReviewWizard({
       >
         {/* Top bar */}
         <div
-          className="h-14 px-6 flex items-center justify-between border-b bg-white"
+          className="h-14 px-6 flex items-center justify-between border-b bg-card"
           style={{ borderColor: C.border }}
         >
           <div className="flex items-center gap-3">
             <div
-              className="w-8 h-8 rounded flex items-center justify-center"
+              className="w-8 h-8 rounded-lg flex items-center justify-center"
               style={{ background: C.primarySoft, color: C.primary }}
             >
               <ClipboardList size={16} />
@@ -244,7 +244,7 @@ export function ReviewWizard({
           </div>
           <button
             onClick={requestClose}
-            className="w-8 h-8 rounded flex items-center justify-center hover:bg-[#F4F5F7]"
+            className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-[var(--ev-muted)]"
             style={{ color: C.subtle }}
             aria-label="Close wizard"
           >
@@ -255,11 +255,11 @@ export function ReviewWizard({
         <div className="flex-1 min-h-0 flex max-w-6xl w-full mx-auto p-6 gap-6">
           {/* Left stepper */}
           <aside
-            className="w-64 shrink-0 bg-white border rounded shadow-sm flex flex-col"
+            className="w-64 shrink-0 bg-card border rounded-lg shadow-sm flex flex-col"
             style={{ borderColor: C.border }}
           >
             <div
-              className="px-4 py-3 border-b text-[11px] uppercase tracking-wider font-bold"
+              className="px-4 py-3 border-b text-[11px] font-bold"
               style={{ borderColor: C.border, color: C.subtle }}
             >
               Categories
@@ -272,26 +272,24 @@ export function ReviewWizard({
                   <button
                     key={cat}
                     onClick={() => setActiveIdx(i)}
-                    className="w-full text-left px-3 py-2.5 rounded transition-colors"
+                    className="w-full text-left px-3 py-2.5 rounded-lg transition-colors"
                     style={{
                       background: active ? C.primarySoft : "transparent",
                       color: active ? C.primary : C.slate,
                     }}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">
-                        Step {i + 1}
-                      </span>
+                      <span className="text-[11px] font-bold opacity-70">Step {i + 1}</span>
                       {pct === 100 && <CheckCircle size={13} style={{ color: C.green }} />}
                     </div>
                     <div className="text-sm font-semibold mt-0.5 leading-snug">{cat}</div>
                     <div
                       className="mt-1.5 h-1 rounded-full overflow-hidden"
-                      style={{ background: "#EBECF0" }}
+                      style={{ background: "var(--ev-muted-strong)" }}
                     >
                       <div
                         className="h-full rounded-full"
-                        style={{ width: `${pct}%`, background: active ? C.primary : C.green }}
+                        style={{ width: `${pct}%`, background: active ? C.action : C.green }}
                       />
                     </div>
                   </button>
@@ -304,10 +302,7 @@ export function ReviewWizard({
           <div className="flex-1 flex flex-col min-w-0">
             <div className="flex-1 overflow-y-auto pr-1">
               <div className="mb-4">
-                <div
-                  className="text-[11px] font-bold uppercase tracking-wider"
-                  style={{ color: C.subtle }}
-                >
+                <div className="text-[11px] font-bold " style={{ color: C.subtle }}>
                   Category {activeIdx + 1} of {categories.length}
                 </div>
                 <h2 className="text-2xl font-bold tracking-tight mt-1" style={{ color: C.navy }}>
@@ -327,10 +322,7 @@ export function ReviewWizard({
                     <Card key={sub} className="p-5">
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex-1">
-                          <div
-                            className="text-xs font-bold uppercase tracking-wider"
-                            style={{ color: C.subtle }}
-                          >
+                          <div className="text-xs font-bold " style={{ color: C.subtle }}>
                             Question
                           </div>
                           <div className="text-[15px] font-semibold mt-1" style={{ color: C.navy }}>
@@ -357,9 +349,9 @@ export function ReviewWizard({
                         </Field>
                         <Field label="Change vs previous">
                           <div
-                            className="h-9 px-3 flex items-center text-sm rounded border"
+                            className="h-9 px-3 flex items-center text-sm rounded-lg border"
                             style={{
-                              background: "#F4F5F7",
+                              background: "var(--ev-muted)",
                               borderColor: C.border,
                               color: q.next > q.prev ? C.green : q.next < q.prev ? C.red : C.subtle,
                               fontWeight: 600,
@@ -388,7 +380,7 @@ export function ReviewWizard({
                           onClick={() =>
                             setAttachOpenFor(attachOpen ? null : `${activeCat}::${sub}`)
                           }
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded border hover:border-[#0052CC] transition-colors"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-md border hover:border-[var(--ev-accent)] transition-colors"
                           style={{ borderColor: C.border, color: C.primary }}
                         >
                           <Paperclip size={13} />
@@ -406,10 +398,12 @@ export function ReviewWizard({
                                   type="button"
                                   onClick={() => onOpenEvidence(ev)}
                                   title={ev.title}
-                                  className="inline-flex max-w-[220px] items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-100 text-blue-800 hover:bg-blue-200 transition-colors cursor-pointer"
+                                  className="inline-flex max-w-[220px] items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-100 text-blue-800 hover:bg-blue-200 transition-colors cursor-pointer"
                                 >
                                   <ExternalLink size={10} className="shrink-0" />
-                                  <span className="truncate">{truncateEvidenceTitle(ev.title)}</span>
+                                  <span className="truncate">
+                                    {truncateEvidenceTitle(ev.title)}
+                                  </span>
                                 </button>
                               );
                             })}
@@ -450,7 +444,7 @@ export function ReviewWizard({
                                 return (
                                   <label
                                     key={ev.id}
-                                    className="flex items-start gap-2 px-2 py-1.5 rounded cursor-pointer hover:bg-[#F4F5F7]"
+                                    className="flex items-start gap-2 px-2 py-1.5 rounded-lg cursor-pointer hover:bg-[var(--ev-muted)]"
                                   >
                                     <input
                                       type="checkbox"
@@ -484,7 +478,7 @@ export function ReviewWizard({
 
             {/* Sticky footer */}
             <div
-              className="mt-4 -mx-6 px-6 py-3 border-t bg-white flex items-center justify-between"
+              className="mt-4 -mx-6 px-6 py-3 border-t bg-card flex items-center justify-between"
               style={{ borderColor: C.border }}
             >
               <div className="flex items-center gap-2">
@@ -532,7 +526,7 @@ export function ReviewWizard({
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.96 }}
                 transition={{ duration: 0.15 }}
-                className="bg-white rounded-lg shadow-2xl w-full max-w-md border"
+                className="bg-card rounded-2xl shadow-2xl w-full max-w-md border"
                 style={{ borderColor: C.border }}
                 onClick={(event) => event.stopPropagation()}
               >
@@ -571,7 +565,7 @@ export function ReviewWizard({
                       setShowUnsavedExitDialog(false);
                       onClose();
                     }}
-                    className="px-3 py-1.5 rounded text-sm font-semibold text-white transition-colors"
+                    className="px-3 py-1.5 rounded-lg text-sm font-semibold text-[var(--ev-on-action)] transition-colors"
                     style={{ background: C.red }}
                   >
                     Exit Anyway

@@ -31,7 +31,7 @@ function Backdrop({ children, onClose }: { children: React.ReactNode; onClose: (
       exit={{ opacity: 0 }}
       transition={{ duration: 0.15 }}
       className="fixed inset-0 z-50 flex items-center justify-center p-6"
-      style={{ background: "rgba(9, 30, 66, 0.54)", backdropFilter: "blur(2px)" }}
+      style={{ background: "var(--ev-overlay)", backdropFilter: "blur(2px)" }}
       onClick={onClose}
     >
       {children}
@@ -43,7 +43,7 @@ function Textarea({ className, ...props }: React.TextareaHTMLAttributes<HTMLText
   return (
     <textarea
       {...props}
-      className={`w-full min-h-[150px] resize-y rounded border bg-[#F4F5F7] p-3 text-sm leading-relaxed outline-none transition-all focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 ${className ?? ""}`}
+      className={`w-full min-h-[150px] resize-y rounded-lg border bg-[var(--ev-muted)] p-3 text-sm leading-relaxed outline-none transition-all focus:bg-card focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 ${className ?? ""}`}
       style={{ borderColor: C.border, color: C.navy, overflowWrap: "anywhere" }}
     />
   );
@@ -97,13 +97,15 @@ function DisplayModeToggle({
     <div
       role="group"
       aria-label={ariaLabel}
-      className="inline-flex rounded border overflow-hidden shrink-0"
+      className="inline-flex rounded-lg border overflow-hidden shrink-0"
       style={{ borderColor: C.border }}
     >
-      {([
-        { mode: "embed", label: "Embed" },
-        { mode: "link", label: "Link" },
-      ] as const).map(({ mode, label }, index) => {
+      {(
+        [
+          { mode: "embed", label: "Embed" },
+          { mode: "link", label: "Link" },
+        ] as const
+      ).map(({ mode, label }, index) => {
         const active = value === mode;
         return (
           <button
@@ -115,7 +117,7 @@ function DisplayModeToggle({
             }`}
             style={{
               borderColor: C.border,
-              background: active ? C.primarySoft : "#FFFFFF",
+              background: active ? C.primarySoft : C.card,
               color: active ? C.primary : C.slate,
             }}
             aria-pressed={active}
@@ -180,8 +182,7 @@ export function KnowledgeHubView({
           className="mt-4 rounded-lg border border-dashed px-4 py-6 text-sm"
           style={{ borderColor: C.border, color: C.subtle }}
         >
-          No knowledge entries yet. Use <span className="font-semibold">Log Knowledge</span> from
-          Manual Capture or the Extension popup to populate this hub.
+          No lessons saved yet. Choose Capture Evidence, then Lesson learned, to add your first one.
         </div>
       ) : (
         <div className="mt-4 columns-1 xl:columns-2 gap-4">
@@ -194,8 +195,13 @@ export function KnowledgeHubView({
                 const media = resolveEmbeddableMedia(link.url);
                 return media ? { url: link.url, media } : null;
               })
-              .filter((entry): entry is { url: string; media: NonNullable<ReturnType<typeof resolveEmbeddableMedia>> } =>
-                Boolean(entry),
+              .filter(
+                (
+                  entry,
+                ): entry is {
+                  url: string;
+                  media: NonNullable<ReturnType<typeof resolveEmbeddableMedia>>;
+                } => Boolean(entry),
               );
             const failedEmbeds = embedLinks.filter((link) => !resolveEmbeddableMedia(link.url));
 
@@ -209,8 +215,8 @@ export function KnowledgeHubView({
                     : ""
                 }`}
                 style={{
-                  borderColor: highlightedItemId === item.id ? "#A5B4FC" : C.border,
-                  background: "#FFFFFF",
+                  borderColor: highlightedItemId === item.id ? "var(--ev-accent-line)" : C.border,
+                  background: C.card,
                 }}
               >
                 <div className="space-y-2 min-w-0">
@@ -221,12 +227,12 @@ export function KnowledgeHubView({
                       className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold ${
                         pinnedKnowledgeIds.has(item.id)
                           ? "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100"
-                          : "hover:bg-[#DEEBFF]"
+                          : "hover:bg-[var(--ev-accent-soft)]"
                       }`}
                       style={
                         pinnedKnowledgeIds.has(item.id)
                           ? undefined
-                          : { color: C.primary, borderColor: "#B3D4FF" }
+                          : { color: C.primary, borderColor: "var(--ev-accent-line)" }
                       }
                     >
                       <Pin size={12} />
@@ -234,14 +240,22 @@ export function KnowledgeHubView({
                     </button>
                     <span
                       className="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-semibold border"
-                      style={{ background: "#EAE6FF", color: "#403294", borderColor: "#C5B8FF" }}
+                      style={{
+                        background: "var(--ev-accent-soft)",
+                        color: "var(--ev-accent)",
+                        borderColor: "var(--ev-accent-line)",
+                      }}
                     >
                       Knowledge
                     </span>
                     {item.isSample && (
                       <span
                         className="inline-flex items-center px-2 py-1 rounded-md text-[11px] font-semibold border"
-                        style={{ background: "#F4F5F7", color: C.subtle, borderColor: C.border }}
+                        style={{
+                          background: "var(--ev-muted)",
+                          color: C.subtle,
+                          borderColor: C.border,
+                        }}
                       >
                         Sample
                       </span>
@@ -249,8 +263,8 @@ export function KnowledgeHubView({
                     <button
                       type="button"
                       onClick={() => onEdit(item)}
-                      className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold hover:bg-[#DEEBFF]"
-                      style={{ color: C.primary, borderColor: "#B3D4FF" }}
+                      className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold hover:bg-[var(--ev-accent-soft)]"
+                      style={{ color: C.primary, borderColor: "var(--ev-accent-line)" }}
                     >
                       <Edit2 size={12} />
                       Edit
@@ -258,8 +272,8 @@ export function KnowledgeHubView({
                     <button
                       type="button"
                       onClick={() => onDelete(item)}
-                      className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold hover:bg-[#FFEBE6]"
-                      style={{ color: C.red, borderColor: "#FFBDAD" }}
+                      className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold hover:bg-[var(--ev-red-soft)]"
+                      style={{ color: C.red, borderColor: "var(--ev-red-line)" }}
                     >
                       <Trash2 size={12} />
                       Delete
@@ -296,7 +310,11 @@ export function KnowledgeHubView({
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex min-w-0 items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold break-words whitespace-pre-wrap [overflow-wrap:break-word]"
-                        style={{ color: "#006644", borderColor: "#79F2C0", background: "#E3FCEF" }}
+                        style={{
+                          color: "var(--ev-green-ink)",
+                          borderColor: "var(--ev-green-line)",
+                          background: "var(--ev-green-soft)",
+                        }}
                       >
                         Reference
                         <ExternalLink size={12} />
@@ -310,7 +328,7 @@ export function KnowledgeHubView({
                       <div
                         key={`${item.id}-${url}`}
                         className="rounded-lg overflow-hidden border"
-                        style={{ borderColor: C.border, background: "#F4F5F7" }}
+                        style={{ borderColor: C.border, background: "var(--ev-muted)" }}
                       >
                         <iframe
                           title={`Knowledge embed ${item.id}-${media.kind}`}
@@ -402,7 +420,7 @@ export function KnowledgeEditorModal({
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.96 }}
         transition={{ duration: 0.18 }}
-        className="bg-white rounded-lg shadow-2xl w-full max-w-3xl border"
+        className="bg-card rounded-2xl shadow-2xl w-full max-w-3xl border"
         style={{ borderColor: C.border }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -411,10 +429,7 @@ export function KnowledgeEditorModal({
           style={{ borderColor: C.border }}
         >
           <div>
-            <div
-              className="text-xs font-semibold uppercase tracking-wide"
-              style={{ color: C.subtle }}
-            >
+            <div className="text-xs font-semibold " style={{ color: C.subtle }}>
               Knowledge Hub
             </div>
             <div className="text-lg font-bold mt-0.5" style={{ color: C.navy }}>
@@ -424,7 +439,7 @@ export function KnowledgeEditorModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded hover:bg-[#F4F5F7]"
+            className="p-1.5 rounded-md hover:bg-[var(--ev-muted)]"
             style={{ color: C.slate }}
           >
             <X size={18} />
@@ -451,7 +466,7 @@ export function KnowledgeEditorModal({
           <Field label="External Reference Links" optional>
             <div className="space-y-2">
               <div
-                className="flex flex-col gap-2 rounded border bg-white p-2 sm:flex-row sm:items-stretch"
+                className="flex flex-col gap-2 rounded-lg border bg-card p-2 sm:flex-row sm:items-stretch"
                 style={{ borderColor: C.border }}
               >
                 <div className="relative min-w-0 flex-1">
@@ -471,7 +486,7 @@ export function KnowledgeEditorModal({
                       }
                     }}
                     placeholder="https://www.youtube.com/watch?v=..."
-                    className="h-9 w-full rounded border pl-8 pr-3 text-sm bg-[#F4F5F7] outline-none transition-all focus:bg-white focus:border-[#0052CC] focus:shadow-[0_0_0_1px_#0052CC]"
+                    className="h-9 w-full rounded-lg border pl-8 pr-3 text-sm bg-[var(--ev-muted)] outline-none transition-all focus:bg-card focus:border-[var(--ev-accent)] focus:shadow-[0_0_0_1px_var(--ev-accent)]"
                     style={{ borderColor: C.border, color: C.navy }}
                     aria-label="External reference URL"
                   />
@@ -486,11 +501,11 @@ export function KnowledgeEditorModal({
                     type="button"
                     onClick={addReferenceLink}
                     disabled={!referenceInput.trim() || !referenceInputValid}
-                    className="inline-flex h-9 items-center gap-1.5 rounded border px-3 text-xs font-semibold transition-colors disabled:opacity-45 disabled:cursor-not-allowed enabled:hover:bg-[#DEEBFF]"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-xs font-semibold transition-colors disabled:opacity-45 disabled:cursor-not-allowed enabled:hover:bg-[var(--ev-accent-soft)]"
                     style={{
                       borderColor: C.border,
                       color: C.primary,
-                      background: "#F4F5F7",
+                      background: "var(--ev-muted)",
                     }}
                   >
                     <Plus size={12} />
@@ -518,7 +533,7 @@ export function KnowledgeEditorModal({
                   {referenceLinks.map((link) => (
                     <div
                       key={link.url}
-                      className="flex flex-wrap items-center gap-2 rounded border bg-[#FAFBFC] px-2.5 py-2"
+                      className="flex flex-wrap items-center gap-2 rounded-lg border bg-[var(--ev-bg)] px-2.5 py-2"
                       style={{ borderColor: C.border }}
                     >
                       <a
@@ -541,7 +556,7 @@ export function KnowledgeEditorModal({
                       <button
                         type="button"
                         onClick={() => removeReferenceLink(link.url)}
-                        className="rounded border p-1.5 shrink-0 hover:bg-[#FFEBE6]"
+                        className="rounded-md border p-1.5 shrink-0 hover:bg-[var(--ev-red-soft)]"
                         style={{ borderColor: C.border, color: C.red }}
                         aria-label={`Remove reference link ${link.url}`}
                       >

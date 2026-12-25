@@ -8,8 +8,8 @@ import {
   Loader2,
   Plus,
   Save,
-  Sparkles,
   Trash2,
+  ListChecks,
 } from "lucide-react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -37,7 +37,11 @@ import {
   resolveFrameworkCategoryEntries,
 } from "@/features/home/shared/framework-taxonomy";
 import { C, Card, Field, GhostBtn, Input, PrimaryBtn, Select } from "@/features/home/shared/ui-kit";
-import { getFrameworkDisplayName, useSetActiveFramework, type FrameworkOption } from "@/lib/api/settings";
+import {
+  getFrameworkDisplayName,
+  useSetActiveFramework,
+  type FrameworkOption,
+} from "@/lib/api/settings";
 import { useAuth } from "@/lib/auth";
 import { getSafeErrorMessage } from "@/lib/safe-error-message";
 import { supabase } from "@/lib/supabase";
@@ -100,7 +104,9 @@ export function FrameworkSettings() {
   });
 
   const setActiveFrameworkMutation = useSetActiveFramework(frameworkUserId);
-  const [frameworkPendingDelete, setFrameworkPendingDelete] = useState<FrameworkOption | null>(null);
+  const [frameworkPendingDelete, setFrameworkPendingDelete] = useState<FrameworkOption | null>(
+    null,
+  );
 
   const deleteFrameworkMutation = useMutation({
     mutationFn: async (framework: FrameworkOption) => {
@@ -128,9 +134,15 @@ export function FrameworkSettings() {
         setSelectedFrameworkId(fallback?.id ?? "");
       }
       void queryClient.invalidateQueries({ queryKey: ["framework-options", frameworkUserId] });
-      void queryClient.invalidateQueries({ queryKey: ["profile-active-framework", frameworkUserId] });
-      void queryClient.invalidateQueries({ queryKey: ["active-framework-context", frameworkUserId] });
-      void queryClient.invalidateQueries({ queryKey: ["active-framework-matrix", frameworkUserId] });
+      void queryClient.invalidateQueries({
+        queryKey: ["profile-active-framework", frameworkUserId],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["active-framework-context", frameworkUserId],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["active-framework-matrix", frameworkUserId],
+      });
       void queryClient.invalidateQueries({ queryKey: ["profile", frameworkUserId] });
       toast.success("Framework removed.");
     },
@@ -191,9 +203,15 @@ export function FrameworkSettings() {
       setMismatch(false);
       queryClient.setQueryData(["profile-active-framework", frameworkUserId], frameworkId);
       void queryClient.invalidateQueries({ queryKey: ["framework-options", frameworkUserId] });
-      void queryClient.invalidateQueries({ queryKey: ["profile-active-framework", frameworkUserId] });
-      void queryClient.invalidateQueries({ queryKey: ["active-framework-matrix", frameworkUserId] });
-      void queryClient.invalidateQueries({ queryKey: ["active-framework-context", frameworkUserId] });
+      void queryClient.invalidateQueries({
+        queryKey: ["profile-active-framework", frameworkUserId],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["active-framework-matrix", frameworkUserId],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["active-framework-context", frameworkUserId],
+      });
       void queryClient.invalidateQueries({ queryKey: ["profile", frameworkUserId] });
       toast.success("Framework saved and activated.");
     },
@@ -268,7 +286,8 @@ export function FrameworkSettings() {
   }, [activeCategoryEntries, activeMatrix, hasCategoryPreview]);
 
   const activeTrack = useMemo(
-    () => frameworkTracks.find((track) => track.id === selectedTrackId) ?? frameworkTracks[0] ?? null,
+    () =>
+      frameworkTracks.find((track) => track.id === selectedTrackId) ?? frameworkTracks[0] ?? null,
     [frameworkTracks, selectedTrackId],
   );
   const activeLevel = levelFromCurrentRole(user?.currentLevel);
@@ -424,7 +443,7 @@ export function FrameworkSettings() {
                   type="button"
                   onClick={() => setFrameworkPendingDelete(activeFramework)}
                   disabled={deleteFrameworkMutation.isPending}
-                  className="shrink-0 h-9 w-9 inline-flex items-center justify-center rounded border transition-colors hover:bg-[#FFEBE6] disabled:opacity-50"
+                  className="shrink-0 h-9 w-9 inline-flex items-center justify-center rounded-lg border transition-colors hover:bg-[var(--ev-red-soft)] disabled:opacity-50"
                   style={{ borderColor: C.border, color: C.red }}
                   title="Remove this custom framework"
                   aria-label="Remove this custom framework"
@@ -465,7 +484,7 @@ export function FrameworkSettings() {
                       key={track.id}
                       type="button"
                       onClick={() => setSelectedTrackId(track.id)}
-                      className="w-full text-left px-3 py-2 text-xs font-semibold rounded transition-colors"
+                      className="w-full text-left px-3 py-2 text-xs font-semibold rounded-lg transition-colors"
                       style={{
                         background: isSelected ? C.primarySoft : "transparent",
                         color: isSelected ? C.primary : C.slate,
@@ -491,10 +510,10 @@ export function FrameworkSettings() {
                     <div className="flex items-center gap-2 mb-2">
                       {level.title !== "Expectations" && (
                         <span
-                          className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border"
+                          className="text-[10px] font-bold px-1.5 py-0.5 rounded-md border"
                           style={{
                             borderColor: C.border,
-                            background: "#F4F5F7",
+                            background: "var(--ev-muted)",
                             color: C.subtle,
                           }}
                         >
@@ -633,9 +652,13 @@ export function FrameworkSettings() {
         {mismatch && (
           <div
             className="mt-4 p-3 rounded-md border flex gap-3"
-            style={{ borderColor: "#FFE2A8", background: C.amberSoft }}
+            style={{ borderColor: "var(--ev-amber-line)", background: C.amberSoft }}
           >
-            <AlertTriangle size={16} style={{ color: "#974F00" }} className="shrink-0 mt-0.5" />
+            <AlertTriangle
+              size={16}
+              style={{ color: "var(--ev-amber-ink)" }}
+              className="shrink-0 mt-0.5"
+            />
             <div className="text-xs leading-relaxed" style={{ color: C.slate }}>
               Uploaded JSON did not match a supported structure. Download a template, align your
               content, and try again.
@@ -674,7 +697,7 @@ export function FrameworkSettings() {
             />
             <div className="mt-3">
               <PrimaryBtn onClick={processRawTextIntoFramework} disabled={!rawText.trim()}>
-                <Sparkles size={14} />
+                <ListChecks size={14} />
                 Process text
               </PrimaryBtn>
             </div>
@@ -682,7 +705,7 @@ export function FrameworkSettings() {
             {handbookPreview && (
               <div
                 className="mt-4 rounded-md border p-3"
-                style={{ borderColor: "#B3D4FF", background: C.primarySoft }}
+                style={{ borderColor: "var(--ev-accent-line)", background: C.primarySoft }}
               >
                 <div className="text-sm font-semibold" style={{ color: C.navy }}>
                   Import preview ({handbookPreview.categories.length}{" "}
@@ -691,7 +714,8 @@ export function FrameworkSettings() {
                 {handbookPreview.effectivenessScale &&
                   handbookPreview.effectivenessScale.length > 0 && (
                     <div className="mt-1 text-xs" style={{ color: C.slate }}>
-                      Detected a {handbookPreview.effectivenessScale.length}-point effectiveness scale.
+                      Detected a {handbookPreview.effectivenessScale.length}-point effectiveness
+                      scale.
                     </div>
                   )}
                 <div
@@ -908,7 +932,11 @@ function CustomCategoriesBuilder({
             </GhostBtn>
             <GhostBtn
               onClick={() =>
-                downloadBlob("custom-categories-template.csv", SAMPLE_CATEGORY_CSV_TEMPLATE, "text/csv")
+                downloadBlob(
+                  "custom-categories-template.csv",
+                  SAMPLE_CATEGORY_CSV_TEMPLATE,
+                  "text/csv",
+                )
               }
             >
               <Download size={14} />
@@ -936,12 +964,15 @@ function CustomCategoriesBuilder({
       {importPreview && (
         <div
           className="mt-4 rounded-md border p-3"
-          style={{ borderColor: "#B3D4FF", background: C.primarySoft }}
+          style={{ borderColor: "var(--ev-accent-line)", background: C.primarySoft }}
         >
           <div className="text-sm font-semibold" style={{ color: C.navy }}>
             Import preview ({importPreview.categories.length} categories)
           </div>
-          <div className="mt-2 max-h-48 overflow-y-auto text-xs space-y-2" style={{ color: C.slate }}>
+          <div
+            className="mt-2 max-h-48 overflow-y-auto text-xs space-y-2"
+            style={{ color: C.slate }}
+          >
             {importPreview.categories.map((category) => (
               <div key={category.name}>
                 <div className="font-semibold" style={{ color: C.navy }}>
@@ -949,7 +980,10 @@ function CustomCategoriesBuilder({
                 </div>
                 <ul className="mt-1 space-y-1 pl-3 list-disc">
                   {category.items.map((item, index) => (
-                    <li key={`${category.name}-${index}`} className="whitespace-pre-wrap leading-relaxed">
+                    <li
+                      key={`${category.name}-${index}`}
+                      className="whitespace-pre-wrap leading-relaxed"
+                    >
                       {item}
                     </li>
                   ))}
@@ -984,7 +1018,7 @@ function CustomCategoriesBuilder({
               <button
                 type="button"
                 onClick={() => removeCategory(categoryIndex)}
-                className="mt-6 p-2 rounded hover:bg-[#FFEBE6] shrink-0"
+                className="mt-6 p-2 rounded-lg hover:bg-[var(--ev-red-soft)] shrink-0"
                 style={{ color: C.red }}
                 aria-label="Remove category"
               >
@@ -997,14 +1031,11 @@ function CustomCategoriesBuilder({
                 Expectations
               </div>
               <p className="text-[11px] leading-relaxed" style={{ color: C.subtle }}>
-                Use Enter for new lines. Start a line with - or • for bullets. Press Enter on a bullet
-                line to continue the list.
+                Use Enter for new lines. Start a line with - or • for bullets. Press Enter on a
+                bullet line to continue the list.
               </p>
               {category.items.map((item, itemIndex) => (
-                <div
-                  key={`item-${categoryIndex}-${itemIndex}`}
-                  className="flex items-start gap-2"
-                >
+                <div key={`item-${categoryIndex}-${itemIndex}`} className="flex items-start gap-2">
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <textarea
                       value={item}
@@ -1031,15 +1062,15 @@ function CustomCategoriesBuilder({
                       placeholder={
                         "Describe the expectation in full sentences, or use bullets:\n• Communicates progress clearly\n• Escalates blockers early"
                       }
-                      className="w-full min-h-[96px] resize-y rounded border bg-[#F4F5F7] px-3 py-2 text-sm leading-relaxed outline-none transition-all focus:bg-white focus:ring-2"
+                      className="w-full min-h-[96px] resize-y rounded-lg border bg-[var(--ev-muted)] px-3 py-2 text-sm leading-relaxed outline-none transition-all focus:bg-card focus:ring-2"
                       style={{ borderColor: C.border, color: C.navy }}
                       onFocus={(e) => {
-                        e.currentTarget.style.background = "#fff";
+                        e.currentTarget.style.background = C.card;
                         e.currentTarget.style.borderColor = C.primary;
                         e.currentTarget.style.boxShadow = `0 0 0 1px ${C.primary}`;
                       }}
                       onBlur={(e) => {
-                        e.currentTarget.style.background = "#F4F5F7";
+                        e.currentTarget.style.background = "var(--ev-muted)";
                         e.currentTarget.style.borderColor = C.border;
                         e.currentTarget.style.boxShadow = "none";
                       }}
@@ -1048,8 +1079,7 @@ function CustomCategoriesBuilder({
                       type="button"
                       onClick={() => {
                         const trimmed = item.trimEnd();
-                        const next =
-                          trimmed.length === 0 ? "• " : `${trimmed}\n• `;
+                        const next = trimmed.length === 0 ? "• " : `${trimmed}\n• `;
                         updateItem(categoryIndex, itemIndex, next);
                       }}
                       className="text-[11px] font-semibold hover:underline"
@@ -1061,7 +1091,7 @@ function CustomCategoriesBuilder({
                   <button
                     type="button"
                     onClick={() => removeItem(categoryIndex, itemIndex)}
-                    className="mt-1 p-2 rounded hover:bg-[#FFEBE6] shrink-0"
+                    className="mt-1 p-2 rounded-lg hover:bg-[var(--ev-red-soft)] shrink-0"
                     style={{ color: C.red }}
                     aria-label="Remove expectation"
                   >

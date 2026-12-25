@@ -35,7 +35,10 @@ export function ActivationLadderCard({
   }
 
   return (
-    <Card className="p-5 border" style={{ borderColor: C.primary, background: "#F4F8FF" }}>
+    <Card
+      className="p-5 border"
+      style={{ borderColor: C.primary, background: "var(--ev-accent-soft)" }}
+    >
       <div className="text-sm font-bold" style={{ color: C.navy }}>
         Get started in two steps
       </div>

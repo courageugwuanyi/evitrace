@@ -27,7 +27,7 @@ export function ConfirmDialog({
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.96 }}
         transition={{ duration: 0.15 }}
-        className="bg-white rounded-lg shadow-2xl w-full max-w-md border"
+        className="bg-card rounded-2xl shadow-2xl w-full max-w-md border"
         style={{ borderColor: C.border }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -59,7 +59,7 @@ export function ConfirmDialog({
           <GhostBtn onClick={onCancel}>{cancelLabel}</GhostBtn>
           <button
             onClick={onConfirm}
-            className="px-3 py-1.5 rounded text-sm font-semibold text-white transition-colors"
+            className="px-3 py-1.5 rounded-lg text-sm font-semibold text-[var(--ev-on-action)] transition-colors"
             style={{ background: destructive ? C.red : C.primary }}
           >
             {confirmLabel}
@@ -84,7 +84,7 @@ export function Backdrop({
       exit={{ opacity: 0 }}
       transition={{ duration: 0.15 }}
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
-      style={{ background: "rgba(9, 30, 66, 0.54)", backdropFilter: "blur(2px)" }}
+      style={{ background: "var(--ev-overlay)", backdropFilter: "blur(2px)" }}
       onClick={onClose}
     >
       {children}
@@ -99,7 +99,7 @@ export function Textarea({
   return (
     <textarea
       {...props}
-      className={`w-full min-h-[150px] resize-y rounded border bg-[#F4F5F7] p-3 text-sm leading-relaxed outline-none transition-all focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 ${className ?? ""}`}
+      className={`w-full min-h-[150px] resize-y rounded-lg border bg-[var(--ev-muted)] p-3 text-sm leading-relaxed outline-none transition-all focus:bg-card focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 ${className ?? ""}`}
       style={{ borderColor: C.border, color: C.navy, overflowWrap: "anywhere" }}
     />
   );

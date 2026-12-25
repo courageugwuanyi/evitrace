@@ -20,15 +20,16 @@ function shouldTryDisconnectFallback(error: unknown) {
   const code = "code" in error ? String((error as { code?: unknown }).code ?? "") : "";
   const message = "message" in error ? String((error as { message?: unknown }).message ?? "") : "";
   const normalized = `${code} ${message}`.toLowerCase();
-  return normalized.includes("pgrst202") || normalized.includes("schema cache") || normalized.includes("function");
+  return (
+    normalized.includes("pgrst202") ||
+    normalized.includes("schema cache") ||
+    normalized.includes("function")
+  );
 }
 
 type ManagerFieldKey = "fullName" | "email" | "title";
 
-const MANAGER_FIELD_PLACEHOLDERS: Record<
-  "idle" | "pending",
-  Record<ManagerFieldKey, string>
-> = {
+const MANAGER_FIELD_PLACEHOLDERS: Record<"idle" | "pending", Record<ManagerFieldKey, string>> = {
   idle: {
     fullName: "No manager linked yet",
     email: "Invite your manager to connect",
@@ -183,16 +184,17 @@ export function TeamSettings() {
         if (!userId || !shouldTryDisconnectFallback(error)) throw error;
 
         const nowIso = new Date().toISOString();
-        const relationUpdate = confirmAction === "disconnect"
-          ? await supabase
-              .from("reporting_relationships")
-              .update({
-                status: "archived",
-                ends_at: nowIso,
-              })
-              .eq("engineer_id", userId)
-              .in("status", ["active", "in_handover"])
-          : { error: null };
+        const relationUpdate =
+          confirmAction === "disconnect"
+            ? await supabase
+                .from("reporting_relationships")
+                .update({
+                  status: "archived",
+                  ends_at: nowIso,
+                })
+                .eq("engineer_id", userId)
+                .in("status", ["active", "in_handover"])
+            : { error: null };
 
         const inviteUpdate = await supabase
           .from("manager_invites")
@@ -212,7 +214,11 @@ export function TeamSettings() {
       setActiveInviteUrl(null);
       window.localStorage.removeItem(ACTIVE_INVITE_URL_STORAGE_KEY);
       setCopied(false);
-      toast.success(confirmAction === "cancel" ? "Invite request cancelled." : "Manager disconnected successfully. Access revoked.");
+      toast.success(
+        confirmAction === "cancel"
+          ? "Invite request cancelled."
+          : "Manager disconnected successfully. Access revoked.",
+      );
     } catch (error) {
       const message = getErrorMessage(error, "Failed to disconnect manager.");
       toast.error(message);
@@ -264,7 +270,12 @@ export function TeamSettings() {
           .from("profiles")
           .select("id, full_name, job_title, email")
           .eq("id", relationship.manager_id)
-          .maybeSingle<{ id: string; full_name: string | null; job_title: string | null; email: string | null }>();
+          .maybeSingle<{
+            id: string;
+            full_name: string | null;
+            job_title: string | null;
+            email: string | null;
+          }>();
 
         if (!managerProfileError) {
           nextActiveManager = {
@@ -286,7 +297,12 @@ export function TeamSettings() {
         .gt("expires_at", nowIso)
         .order("created_at", { ascending: false })
         .limit(1)
-        .maybeSingle<{ id: string; relation_type: "manager" | "skip_level"; expires_at: string; created_at: string }>();
+        .maybeSingle<{
+          id: string;
+          relation_type: "manager" | "skip_level";
+          expires_at: string;
+          created_at: string;
+        }>();
 
       if (!active) return;
       setActiveManager(nextActiveManager);
@@ -372,9 +388,7 @@ export function TeamSettings() {
         <ManagerInfoField
           label="Full Name"
           value={activeManager?.fullName}
-          placeholder={
-            hasActiveManager ? "Manager" : managerPlaceholders.fullName
-          }
+          placeholder={hasActiveManager ? "Manager" : managerPlaceholders.fullName}
         />
         <ManagerInfoField
           label="Email"
@@ -395,8 +409,12 @@ export function TeamSettings() {
               type="button"
               onClick={() => openDisconnectConfirm("disconnect")}
               disabled={isDisconnecting}
-              className="inline-flex h-9 items-center justify-center rounded border px-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60"
-              style={{ borderColor: "#FFBDAD", background: "#FFEBE6", color: "#AE2A19" }}
+              className="inline-flex h-9 items-center justify-center rounded-lg border px-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+              style={{
+                borderColor: "var(--ev-red-line)",
+                background: "var(--ev-red-soft)",
+                color: "var(--ev-red-ink)",
+              }}
             >
               {isDisconnecting ? "Revoking access..." : "Disconnect access"}
             </button>
@@ -412,14 +430,17 @@ export function TeamSettings() {
               <input
                 type="text"
                 readOnly
-                value={displayInviteUrl || "Active invite found. Generate a fresh link if this browser lost it."}
-                className="flex-1 min-w-[220px] h-9 px-3 bg-slate-50 border border-slate-200 rounded text-xs font-mono text-slate-600 outline-none"
+                value={
+                  displayInviteUrl ||
+                  "Active invite found. Generate a fresh link if this browser lost it."
+                }
+                className="flex-1 min-w-[220px] h-9 px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-600 outline-none"
               />
               <button
                 type="button"
                 onClick={() => void handleCopyLink()}
                 disabled={!displayInviteUrl}
-                className="h-9 px-3 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium rounded transition-colors whitespace-nowrap flex items-center gap-1.5 disabled:cursor-not-allowed disabled:opacity-60"
+                className="h-9 px-3 bg-[var(--ev-action)] hover:bg-[var(--ev-action-hover)] text-[var(--ev-on-action)] text-xs font-medium rounded-md transition-colors whitespace-nowrap flex items-center gap-1.5 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {copied ? (
                   <>
@@ -454,7 +475,7 @@ export function TeamSettings() {
             type="button"
             onClick={() => void handleGenerateInvite()}
             disabled={isGenerating}
-            className="inline-flex h-9 items-center justify-center rounded bg-black px-3 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex h-9 items-center justify-center rounded-lg bg-[var(--ev-action)] px-3 text-sm font-medium text-[var(--ev-on-action)] transition-colors hover:bg-[var(--ev-action-hover)] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isGenerating ? "Generating..." : "Generate invite link"}
           </button>
@@ -473,7 +494,7 @@ export function TeamSettings() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97, y: 8 }}
               transition={{ duration: 0.2 }}
-              className="bg-white rounded-lg shadow-2xl w-full max-w-md border"
+              className="bg-card rounded-2xl shadow-2xl w-full max-w-md border"
               style={{ borderColor: C.border }}
               onClick={(event) => event.stopPropagation()}
             >
@@ -481,13 +502,15 @@ export function TeamSettings() {
                 <div className="flex items-start gap-3">
                   <div
                     className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
-                    style={{ background: "#FFEBE6" }}
+                    style={{ background: "var(--ev-red-soft)" }}
                   >
                     <AlertTriangle size={18} style={{ color: C.red }} />
                   </div>
                   <div className="flex-1">
                     <div className="text-base font-bold" style={{ color: C.navy }}>
-                      {confirmAction === "cancel" ? "Cancel invite request?" : "Disconnect manager access?"}
+                      {confirmAction === "cancel"
+                        ? "Cancel invite request?"
+                        : "Disconnect manager access?"}
                     </div>
                     <div className="text-sm mt-1.5 leading-relaxed" style={{ color: C.slate }}>
                       {confirmAction === "cancel"
@@ -508,7 +531,7 @@ export function TeamSettings() {
                     setConfirmAction(null);
                   }}
                   disabled={isDisconnecting}
-                  className="px-3 py-1.5 rounded text-sm font-semibold border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+                  className="px-3 py-1.5 rounded-lg text-sm font-semibold border border-slate-300 text-slate-700 bg-card hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Cancel
                 </button>
@@ -516,7 +539,7 @@ export function TeamSettings() {
                   type="button"
                   onClick={() => void handleDisconnectManager()}
                   disabled={isDisconnecting}
-                  className="px-3 py-1.5 rounded text-sm font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+                  className="px-3 py-1.5 rounded-lg text-sm font-semibold text-[var(--ev-on-action)] transition-colors disabled:cursor-not-allowed disabled:opacity-60"
                   style={{ background: C.red }}
                 >
                   {isDisconnecting

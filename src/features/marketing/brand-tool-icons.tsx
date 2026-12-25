@@ -190,14 +190,14 @@ export function MicrosoftBrandIcon({ size = 18, className, title = "Microsoft" }
 }
 
 export const TOOL_BRAND = {
-  GitHub: { Icon: GitHubBrandIcon, color: "#24292F" },
+  GitHub: { Icon: GitHubBrandIcon, color: "var(--s-ink, #24292F)" },
   GitLab: { Icon: GitLabBrandIcon, color: "#FC6D26" },
   Slack: { Icon: SlackBrandIcon, color: "#4A154B" },
   Jira: { Icon: JiraBrandIcon, color: "#2684FF" },
   Confluence: { Icon: ConfluenceBrandIcon, color: "#2684FF" },
   Bitbucket: { Icon: BitbucketBrandIcon, color: "#2684FF" },
   PagerDuty: { Icon: PagerDutyBrandIcon, color: "#06AC38" },
-  Notion: { Icon: NotionBrandIcon, color: "#000000" },
+  Notion: { Icon: NotionBrandIcon, color: "var(--s-ink, #000000)" },
   Teams: { Icon: TeamsBrandIcon, color: "#6264A7" },
 } as const;
 

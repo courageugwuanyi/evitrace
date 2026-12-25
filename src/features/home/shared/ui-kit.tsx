@@ -22,48 +22,40 @@ import {
   TeamsBrandIcon,
 } from "@/features/marketing/brand-tool-icons";
 
+/** Brand colours for inline styles. Values live in src/styles.css and switch with the theme. */
 export const C = {
-  bg: "#FAFBFC",
-  card: "#FFFFFF",
-  border: "#DFE1E6",
-  borderStrong: "#C1C7D0",
-  primary: "#0052CC",
-  primaryHover: "#0065FF",
-  primarySoft: "#DEEBFF",
-  navy: "#172B4D",
-  slate: "#42526E",
-  subtle: "#6B778C",
-  green: "#36B37E",
-  greenSoft: "#E3FCEF",
-  amber: "#FFAB00",
-  amberSoft: "#FFFAE6",
-  red: "#DE350B",
+  bg: "var(--ev-bg)",
+  card: "var(--ev-card)",
+  border: "var(--ev-border)",
+  borderStrong: "var(--ev-border-strong)",
+  /** Links, selection, focus. Use `action` for filled buttons. */
+  primary: "var(--ev-accent)",
+  primarySoft: "var(--ev-accent-soft)",
+  action: "var(--ev-action)",
+  actionHover: "var(--ev-action-hover)",
+  navy: "var(--ev-navy)",
+  slate: "var(--ev-slate)",
+  subtle: "var(--ev-subtle)",
+  green: "var(--ev-green)",
+  greenSoft: "var(--ev-green-soft)",
+  amber: "var(--ev-amber)",
+  amberSoft: "var(--ev-amber-soft)",
+  red: "var(--ev-red)",
 };
 
-const BRAND_ICON_SRC = "/icons/icon128.png?v=20260722";
-
-export function BrandMark({ size = 32 }: { size?: number }) {
-  return (
-    <img
-      src={BRAND_ICON_SRC}
-      alt="Evitrace"
-      width={size}
-      height={size}
-      className="rounded object-cover shrink-0"
-    />
-  );
-}
+export { BrandLogo, BrandMark } from "@/components/brand-logo";
 
 export function Card({
   children,
   className = "",
+  style,
   ...rest
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       {...rest}
-      className={`bg-white border rounded-md shadow-sm ${className}`}
-      style={{ borderColor: C.border }}
+      className={`bg-card border rounded-xl shadow-[var(--ev-shadow)] ${className}`}
+      style={{ borderColor: C.border, ...style }}
     >
       {children}
     </div>
@@ -78,10 +70,10 @@ export function PrimaryBtn({
   return (
     <button
       {...rest}
-      className={`inline-flex items-center gap-2 px-3 h-9 text-sm font-medium text-white rounded transition-colors ${className}`}
-      style={{ background: C.primary }}
-      onMouseEnter={(e) => (e.currentTarget.style.background = C.primaryHover)}
-      onMouseLeave={(e) => (e.currentTarget.style.background = C.primary)}
+      className={`inline-flex items-center gap-2 px-3 h-9 text-sm font-semibold text-[var(--ev-on-action)] rounded-lg transition-colors ${className}`}
+      style={{ background: C.action }}
+      onMouseEnter={(e) => (e.currentTarget.style.background = C.actionHover)}
+      onMouseLeave={(e) => (e.currentTarget.style.background = C.action)}
     >
       {children}
     </button>
@@ -99,7 +91,7 @@ export function SecondaryBtn({
   return (
     <button
       {...rest}
-      className={`inline-flex items-center gap-2 px-3 h-9 text-sm font-medium rounded border transition-colors ${className}`}
+      className={`inline-flex items-center gap-2 px-3 h-9 text-sm font-semibold rounded-lg border transition-colors ${className}`}
       style={{ color: C.primary, borderColor: C.primary, background: C.card }}
       onMouseEnter={(e) => (e.currentTarget.style.background = C.primarySoft)}
       onMouseLeave={(e) => (e.currentTarget.style.background = C.card)}
@@ -117,7 +109,7 @@ export function GhostBtn({
   return (
     <button
       {...rest}
-      className={`inline-flex items-center gap-2 px-3 h-9 text-sm font-medium rounded transition-colors hover:bg-[#F4F5F7] ${className}`}
+      className={`inline-flex items-center gap-2 px-3 h-9 text-sm font-medium rounded-lg transition-colors hover:bg-[var(--ev-muted)] ${className}`}
       style={{ color: C.slate }}
     >
       {children}
@@ -141,7 +133,7 @@ export function Pill({
       onClick={onClick}
       className="inline-flex items-center gap-1.5 px-2.5 h-7 text-xs font-medium rounded-full border transition-all"
       style={{
-        background: active ? C.primarySoft : "#F4F5F7",
+        background: active ? C.primarySoft : "var(--ev-muted)",
         color: active ? C.primary : C.slate,
         borderColor: active ? C.primary : "transparent",
       }}
@@ -162,16 +154,16 @@ export function Badge({
   icon?: React.ReactNode;
 }) {
   const map = {
-    neutral: { bg: "#F4F5F7", fg: C.slate },
-    success: { bg: C.greenSoft, fg: "#006644" },
-    warning: { bg: C.amberSoft, fg: "#974F00" },
+    neutral: { bg: "var(--ev-muted)", fg: C.slate },
+    success: { bg: C.greenSoft, fg: "var(--ev-green-ink)" },
+    warning: { bg: C.amberSoft, fg: "var(--ev-amber-ink)" },
     info: { bg: C.primarySoft, fg: C.primary },
-    danger: { bg: "#FFEBE6", fg: "#BF2600" },
+    danger: { bg: "var(--ev-red-soft)", fg: "var(--ev-red-ink)" },
   } as const;
   const s = map[tone];
   return (
     <span
-      className="inline-flex items-center gap-1 px-2 h-6 text-[11px] font-semibold uppercase tracking-wide rounded whitespace-nowrap overflow-hidden text-ellipsis max-w-full"
+      className="inline-flex items-center gap-1 px-2 h-6 text-[11px] font-semibold rounded-md whitespace-nowrap overflow-hidden text-ellipsis max-w-full"
       style={{ background: s.bg, color: s.fg }}
     >
       {icon}
@@ -197,7 +189,7 @@ export function SourceIcon({ source, size = 14 }: { source: string; size?: numbe
     );
   if (s.includes("github"))
     return (
-      <span className={cls} style={{ color: "#24292F" }}>
+      <span className={cls} style={{ color: C.navy }}>
         <GitHubBrandIcon size={size} />
       </span>
     );
@@ -209,7 +201,7 @@ export function SourceIcon({ source, size = 14 }: { source: string; size?: numbe
     );
   if (s.includes("slack"))
     return (
-      <span className={cls} style={{ color: "#4A154B" }}>
+      <span className={cls} style={{ color: "#E01E5A" }}>
         <SlackBrandIcon size={size} />
       </span>
     );
@@ -237,7 +229,7 @@ export function SourceIcon({ source, size = 14 }: { source: string; size?: numbe
     );
   if (s.includes("notion"))
     return (
-      <span className={cls} style={{ color: "#000000" }}>
+      <span className={cls} style={{ color: C.navy }}>
         <NotionBrandIcon size={size} />
       </span>
     );
@@ -255,8 +247,8 @@ export function SourceIcon({ source, size = 14 }: { source: string; size?: numbe
 export function SourceChip({ source }: { source: string }) {
   return (
     <span
-      className="inline-flex items-center gap-1.5 px-2 h-6 text-[11px] font-semibold rounded whitespace-nowrap overflow-hidden text-ellipsis max-w-full"
-      style={{ background: "#F4F5F7", color: C.slate }}
+      className="inline-flex items-center gap-1.5 px-2 h-6 text-[11px] font-semibold rounded-md whitespace-nowrap overflow-hidden text-ellipsis max-w-full"
+      style={{ background: "var(--ev-muted)", color: C.slate }}
     >
       <SourceIcon source={source} size={12} />
       <span className="truncate">{source}</span>
@@ -278,18 +270,18 @@ export function Input({
       )}
       <input
         {...rest}
-        className={`h-9 ${icon ? "pl-8" : "pl-3"} pr-3 w-full text-sm rounded border bg-[#F4F5F7] focus:bg-white outline-none transition-all focus:ring-2 ${className}`}
+        className={`h-9 ${icon ? "pl-8" : "pl-3"} pr-3 w-full text-sm rounded-lg border bg-[var(--ev-muted)] focus:bg-card outline-none transition-all focus:ring-2 ${className}`}
         style={{
           borderColor: C.border,
           color: C.navy,
         }}
         onFocus={(e) => {
-          e.currentTarget.style.background = "#fff";
+          e.currentTarget.style.background = C.card;
           e.currentTarget.style.borderColor = C.primary;
           e.currentTarget.style.boxShadow = `0 0 0 1px ${C.primary}`;
         }}
         onBlur={(e) => {
-          e.currentTarget.style.background = "#F4F5F7";
+          e.currentTarget.style.background = "var(--ev-muted)";
           e.currentTarget.style.borderColor = C.border;
           e.currentTarget.style.boxShadow = "none";
         }}
@@ -315,19 +307,19 @@ export function PasswordInput({
       <input
         {...rest}
         type={visible ? "text" : "password"}
-        className={`h-9 ${icon ? "pl-8" : "pl-3"} pr-10 w-full text-sm rounded border bg-[#F4F5F7] focus:bg-white outline-none transition-all focus:ring-2 ${className}`}
+        className={`h-9 ${icon ? "pl-8" : "pl-3"} pr-10 w-full text-sm rounded-lg border bg-[var(--ev-muted)] focus:bg-card outline-none transition-all focus:ring-2 ${className}`}
         style={{
           borderColor: C.border,
           color: C.navy,
         }}
         onFocus={(e) => {
-          e.currentTarget.style.background = "#fff";
+          e.currentTarget.style.background = C.card;
           e.currentTarget.style.borderColor = C.primary;
           e.currentTarget.style.boxShadow = `0 0 0 1px ${C.primary}`;
           rest.onFocus?.(e);
         }}
         onBlur={(e) => {
-          e.currentTarget.style.background = "#F4F5F7";
+          e.currentTarget.style.background = "var(--ev-muted)";
           e.currentTarget.style.borderColor = C.border;
           e.currentTarget.style.boxShadow = "none";
           rest.onBlur?.(e);
@@ -336,7 +328,7 @@ export function PasswordInput({
       <button
         type="button"
         onClick={() => setVisible((prev) => !prev)}
-        className="absolute right-2 p-1 rounded hover:bg-[#EBECF0] transition-colors"
+        className="absolute right-2 p-1 rounded-md hover:bg-[var(--ev-muted-strong)] transition-colors"
         style={{ color: C.subtle }}
         aria-label={visible ? "Hide password" : "Show password"}
         aria-pressed={visible}
@@ -363,7 +355,7 @@ export function Select({
       )}
       <select
         {...rest}
-        className={`h-9 w-full min-w-0 max-w-full ${icon ? "pl-8" : "pl-3"} pr-8 text-sm rounded border bg-[#F4F5F7] hover:bg-white outline-none appearance-none cursor-pointer transition-all truncate ${className}`}
+        className={`h-9 w-full min-w-0 max-w-full ${icon ? "pl-8" : "pl-3"} pr-8 text-sm rounded-lg border bg-[var(--ev-muted)] hover:bg-card outline-none appearance-none cursor-pointer transition-all truncate ${className}`}
         style={{ borderColor: C.border, color: C.navy }}
       >
         {children}
@@ -410,7 +402,7 @@ export function Dropdown({
         type="button"
         disabled={disabled}
         onClick={() => setOpen((o) => !o)}
-        className="w-full max-w-full min-w-0 h-auto py-2 pl-3 pr-8 text-sm rounded border bg-[#F4F5F7] hover:bg-white outline-none focus:ring-2 text-left whitespace-normal break-words leading-snug transition-all disabled:opacity-50"
+        className="w-full max-w-full min-w-0 h-auto py-2 pl-3 pr-8 text-sm rounded-lg border bg-[var(--ev-muted)] hover:bg-card outline-none focus:ring-2 text-left whitespace-normal break-words leading-snug transition-all disabled:opacity-50"
         style={{ borderColor: C.border, color: C.navy }}
       >
         {value || placeholder}
@@ -422,7 +414,7 @@ export function Dropdown({
       />
       {open && (
         <div
-          className="absolute z-20 mt-1 w-full max-w-full rounded border bg-white shadow-lg overflow-y-auto max-h-60"
+          className="absolute z-20 mt-1 w-full max-w-full rounded-lg border bg-card shadow-lg overflow-y-auto max-h-60"
           style={{ borderColor: C.border }}
         >
           {options.map((opt) => (
@@ -433,7 +425,7 @@ export function Dropdown({
                 onChange(opt);
                 setOpen(false);
               }}
-              className="w-full px-3 py-2 text-left text-sm whitespace-normal break-words leading-snug hover:bg-[#F4F5F7]"
+              className="w-full px-3 py-2 text-left text-sm whitespace-normal break-words leading-snug hover:bg-[var(--ev-muted)]"
               style={{ color: C.navy }}
             >
               {opt}
@@ -464,7 +456,7 @@ export function Field({
         <div className="text-xs font-semibold truncate" style={{ color: C.slate }}>
           {label}
           {required && (
-            <span className="ml-0.5" style={{ color: "#DE350B" }}>
+            <span className="ml-0.5" style={{ color: "var(--ev-red)" }}>
               *
             </span>
           )}

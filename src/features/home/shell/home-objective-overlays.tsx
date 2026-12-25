@@ -127,7 +127,7 @@ export function CreateObjectiveModal({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.97, y: 8 }}
         transition={{ duration: 0.2 }}
-        className="bg-white rounded-lg shadow-2xl w-full max-w-4xl border max-h-[90vh] overflow-hidden flex flex-col"
+        className="bg-card rounded-2xl shadow-2xl w-full max-w-4xl border max-h-[90vh] overflow-hidden flex flex-col"
         style={{ borderColor: C.border }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -136,10 +136,7 @@ export function CreateObjectiveModal({
           style={{ borderColor: C.border }}
         >
           <div>
-            <div
-              className="text-xs font-semibold uppercase tracking-wide"
-              style={{ color: C.subtle }}
-            >
+            <div className="text-xs font-semibold " style={{ color: C.subtle }}>
               New Objective
             </div>
             <div className="text-lg font-bold mt-0.5" style={{ color: C.navy }}>
@@ -148,7 +145,7 @@ export function CreateObjectiveModal({
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded hover:bg-[#F4F5F7]"
+            className="p-1.5 rounded-md hover:bg-[var(--ev-muted)]"
             style={{ color: C.slate }}
           >
             <X size={18} />
@@ -160,7 +157,7 @@ export function CreateObjectiveModal({
           <div className="lg:col-span-3 p-6 lg:overflow-y-auto space-y-6">
             <div className="space-y-4">
               <div className="text-[11px]" style={{ color: C.subtle }}>
-                Fields marked <span style={{ color: "#DE350B" }}>*</span> are required.
+                Fields marked <span style={{ color: "var(--ev-red)" }}>*</span> are required.
               </div>
               <Field label="Objective Title" required>
                 <Input
@@ -213,10 +210,7 @@ export function CreateObjectiveModal({
             <hr style={{ borderColor: C.border }} />
 
             <div className="space-y-4">
-              <div
-                className="text-xs font-bold uppercase tracking-wider"
-                style={{ color: C.subtle }}
-              >
+              <div className="text-xs font-bold " style={{ color: C.subtle }}>
                 SMART Breakdown
               </div>
               <SmartField
@@ -250,14 +244,14 @@ export function CreateObjectiveModal({
               <div>
                 <div className="flex items-center gap-2 mb-1.5">
                   <div
-                    className="w-6 h-6 rounded flex items-center justify-center text-xs font-bold text-white"
-                    style={{ background: C.primary }}
+                    className="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold text-[var(--ev-on-action)]"
+                    style={{ background: C.action }}
                   >
                     T
                   </div>
                   <div className="text-sm font-semibold" style={{ color: C.navy }}>
                     Time-bound
-                    <span className="ml-0.5" style={{ color: "#DE350B" }}>
+                    <span className="ml-0.5" style={{ color: "var(--ev-red)" }}>
                       *
                     </span>
                   </div>
@@ -328,13 +322,10 @@ export function CreateObjectiveModal({
             </div>
 
             <div
-              className="p-3 rounded border mb-4"
+              className="p-3 rounded-lg border mb-4"
               style={{ background: C.primarySoft, borderColor: "transparent" }}
             >
-              <div
-                className="text-[11px] font-bold uppercase tracking-wider mb-1"
-                style={{ color: C.primary }}
-              >
+              <div className="text-[11px] font-bold mb-1" style={{ color: C.primary }}>
                 Pro Tip - Bloom's Taxonomy
               </div>
               <div className="text-xs leading-relaxed" style={{ color: C.navy }}>
@@ -343,15 +334,12 @@ export function CreateObjectiveModal({
               </div>
             </div>
 
-            <div
-              className="text-xs font-bold uppercase tracking-wider mb-2"
-              style={{ color: C.subtle }}
-            >
+            <div className="text-xs font-bold mb-2" style={{ color: C.subtle }}>
               Examples
             </div>
             <div
-              className="p-3 rounded border mb-2 text-xs"
-              style={{ borderColor: C.border, background: "#fff" }}
+              className="p-3 rounded-lg border mb-2 text-xs"
+              style={{ borderColor: C.border, background: C.card }}
             >
               <div className="font-bold mb-1" style={{ color: C.red }}>
                 Weak
@@ -359,10 +347,10 @@ export function CreateObjectiveModal({
               <div style={{ color: C.slate }}>"Get better at system design."</div>
             </div>
             <div
-              className="p-3 rounded border text-xs"
-              style={{ borderColor: C.border, background: "#fff" }}
+              className="p-3 rounded-lg border text-xs"
+              style={{ borderColor: C.border, background: C.card }}
             >
-              <div className="font-bold mb-1" style={{ color: "#006644" }}>
+              <div className="font-bold mb-1" style={{ color: "var(--ev-green-ink)" }}>
                 SMART
               </div>
               <div style={{ color: C.slate }}>
@@ -426,15 +414,15 @@ function SmartField({
     <div>
       <div className="flex items-center gap-2 mb-1.5">
         <div
-          className="w-6 h-6 rounded flex items-center justify-center text-xs font-bold text-white"
-          style={{ background: C.primary }}
+          className="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold text-[var(--ev-on-action)]"
+          style={{ background: C.action }}
         >
           {letter}
         </div>
         <div className="text-sm font-semibold" style={{ color: C.navy }}>
           {name}
         </div>
-        <span className="text-[10px] uppercase tracking-wide" style={{ color: C.subtle }}>
+        <span className="text-[10px] " style={{ color: C.subtle }}>
           Optional
         </span>
       </div>
@@ -558,8 +546,8 @@ function CriteriaSection({
           return (
             <div
               key={i}
-              className="p-3 rounded border space-y-2"
-              style={{ borderColor: C.border, background: "#FAFBFC" }}
+              className="p-3 rounded-lg border space-y-2"
+              style={{ borderColor: C.border, background: "var(--ev-bg)" }}
             >
               <div className="flex items-start gap-2">
                 <div className="flex-1 space-y-2 min-w-0">
@@ -586,10 +574,10 @@ function CriteriaSection({
                         {links.map((link) => (
                           <span
                             key={`${i}-${link}`}
-                            className="inline-flex max-w-full items-center gap-1.5 rounded border px-2 py-1 text-[11px] font-medium"
+                            className="inline-flex max-w-full items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium"
                             style={{
-                              borderColor: "#B3D4FF",
-                              background: "#DEEBFF",
+                              borderColor: "var(--ev-accent-line)",
+                              background: "var(--ev-accent-soft)",
                               color: C.primary,
                             }}
                           >
@@ -608,7 +596,7 @@ function CriteriaSection({
                             <button
                               type="button"
                               onClick={() => removeLink(i, link)}
-                              className="rounded p-0.5 hover:bg-[#B3D4FF] shrink-0"
+                              className="rounded-lg p-0.5 hover:bg-[var(--ev-accent-line)] shrink-0"
                               aria-label={`Remove link ${link}`}
                             >
                               <X size={11} />
@@ -619,7 +607,7 @@ function CriteriaSection({
                     )}
 
                     <div
-                      className="flex items-stretch rounded border overflow-hidden bg-white transition-[border-color,box-shadow] focus-within:border-[#0052CC] focus-within:shadow-[0_0_0_1px_#0052CC]"
+                      className="flex items-stretch rounded-lg border overflow-hidden bg-card transition-[border-color,box-shadow] focus-within:border-[var(--ev-accent)] focus-within:shadow-[0_0_0_1px_var(--ev-accent)]"
                       style={{ borderColor: C.border }}
                     >
                       <div className="relative flex-1 min-w-0">
@@ -650,11 +638,11 @@ function CriteriaSection({
                         type="button"
                         onClick={() => addLink(i)}
                         disabled={!(linkDrafts[i] ?? "").trim()}
-                        className="inline-flex items-center gap-1.5 px-3 text-xs font-semibold border-l shrink-0 transition-colors disabled:opacity-45 disabled:cursor-not-allowed enabled:hover:bg-[#DEEBFF]"
+                        className="inline-flex items-center gap-1.5 px-3 text-xs font-semibold border-l shrink-0 transition-colors disabled:opacity-45 disabled:cursor-not-allowed enabled:hover:bg-[var(--ev-accent-soft)]"
                         style={{
                           borderColor: C.border,
                           color: C.primary,
-                          background: "#F4F5F7",
+                          background: "var(--ev-muted)",
                         }}
                       >
                         <Plus size={12} />
@@ -670,8 +658,8 @@ function CriteriaSection({
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
                         <label
-                          className="inline-flex items-center gap-1.5 rounded border px-2 py-1 text-[11px] font-semibold cursor-pointer hover:bg-[#DEEBFF]"
-                          style={{ borderColor: "#B3D4FF", color: C.primary }}
+                          className="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-semibold cursor-pointer hover:bg-[var(--ev-accent-soft)]"
+                          style={{ borderColor: "var(--ev-accent-line)", color: C.primary }}
                         >
                           <Paperclip size={12} />
                           {uploadingIndex === i ? "Uploading..." : "Attach file"}
@@ -689,8 +677,8 @@ function CriteriaSection({
                         {(row.attachments ?? []).map((attachment, attachmentIndex) => (
                           <span
                             key={`${attachment.url}-${attachmentIndex}`}
-                            className="inline-flex max-w-[200px] items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-semibold"
-                            style={{ borderColor: C.border, color: C.navy, background: "#FFFFFF" }}
+                            className="inline-flex max-w-[200px] items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold"
+                            style={{ borderColor: C.border, color: C.navy, background: C.card }}
                           >
                             <button
                               type="button"
@@ -710,7 +698,7 @@ function CriteriaSection({
                             <button
                               type="button"
                               onClick={() => removeAttachment(i, attachment.url)}
-                              className="rounded p-0.5 hover:bg-[#F4F5F7]"
+                              className="rounded-lg p-0.5 hover:bg-[var(--ev-muted)]"
                               aria-label={`Remove attachment ${attachment.label}`}
                             >
                               <X size={10} />
@@ -723,7 +711,7 @@ function CriteriaSection({
                 </div>
                 <button
                   onClick={() => remove(i)}
-                  className="p-1.5 rounded hover:bg-[#FFEBE6]"
+                  className="p-1.5 rounded-md hover:bg-[var(--ev-red-soft)]"
                   style={{ color: C.red }}
                   title="Remove row"
                 >
@@ -735,7 +723,7 @@ function CriteriaSection({
         })}
         {rows.length === 0 && (
           <div
-            className="text-xs px-3 py-4 rounded border border-dashed text-center"
+            className="text-xs px-3 py-4 rounded-lg border border-dashed text-center"
             style={{ borderColor: C.border, color: C.subtle }}
           >
             No criteria added yet.
@@ -892,7 +880,7 @@ export function ObjectiveSlideover({
       exit={{ opacity: 0 }}
       transition={{ duration: 0.15 }}
       className="fixed inset-0 z-50"
-      style={{ background: "rgba(9, 30, 66, 0.45)" }}
+      style={{ background: "var(--ev-overlay)" }}
       onClick={onClose}
     >
       <motion.div
@@ -900,7 +888,7 @@ export function ObjectiveSlideover({
         animate={{ x: 0 }}
         exit={{ x: "100%" }}
         transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-        className="absolute top-0 right-0 h-full w-full md:w-[48%] bg-white shadow-2xl flex flex-col overflow-x-hidden"
+        className="absolute top-0 right-0 h-full w-full md:w-[48%] bg-card shadow-2xl flex flex-col overflow-x-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -918,8 +906,8 @@ export function ObjectiveSlideover({
               </span>
               {objective.isSample && (
                 <span
-                  className="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border"
-                  style={{ background: "#F4F5F7", color: C.subtle, borderColor: C.border }}
+                  className="ml-1 inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold border"
+                  style={{ background: "var(--ev-muted)", color: C.subtle, borderColor: C.border }}
                 >
                   Sample
                 </span>
@@ -929,7 +917,7 @@ export function ObjectiveSlideover({
               <button
                 onClick={() => onPin(objective)}
                 title="Pin objective to workspace"
-                className="p-1.5 rounded hover:bg-[#F4F5F7]"
+                className="p-1.5 rounded-md hover:bg-[var(--ev-muted)]"
                 style={{ color: C.slate }}
               >
                 <Pin size={16} />
@@ -938,7 +926,7 @@ export function ObjectiveSlideover({
                 <button
                   onClick={() => setEditMode((v) => !v)}
                   title={editMode ? "Done editing" : "Edit"}
-                  className="p-1.5 rounded hover:bg-[#F4F5F7]"
+                  className="p-1.5 rounded-md hover:bg-[var(--ev-muted)]"
                   style={{ color: editMode ? C.primary : C.slate }}
                 >
                   <Pencil size={16} />
@@ -950,7 +938,7 @@ export function ObjectiveSlideover({
                     setConfirmArchive(true);
                   }}
                   title="Archive"
-                  className="p-1.5 rounded hover:bg-[#FFEBE6]"
+                  className="p-1.5 rounded-md hover:bg-[var(--ev-red-soft)]"
                   style={{ color: C.red }}
                 >
                   <Archive size={16} />
@@ -958,7 +946,7 @@ export function ObjectiveSlideover({
               )}
               <button
                 onClick={onClose}
-                className="p-1.5 rounded hover:bg-[#F4F5F7]"
+                className="p-1.5 rounded-md hover:bg-[var(--ev-muted)]"
                 style={{ color: C.slate }}
               >
                 <X size={18} />
@@ -1006,7 +994,7 @@ export function ObjectiveSlideover({
         {/* Scrollable */}
         <div className="flex-1 overflow-y-auto overflow-x-hidden p-6 space-y-6">
           {/* SMART accordion */}
-          <div className="rounded border" style={{ borderColor: C.border }}>
+          <div className="rounded-lg border" style={{ borderColor: C.border }}>
             <button
               onClick={() => setSmartOpen((x) => !x)}
               className="w-full px-4 py-3 flex items-center justify-between text-sm font-semibold"
@@ -1040,10 +1028,7 @@ export function ObjectiveSlideover({
                       ] as const
                     ).map(([k, n, v]) => (
                       <div key={k}>
-                        <div
-                          className="text-[11px] font-bold uppercase tracking-wider"
-                          style={{ color: C.primary }}
-                        >
+                        <div className="text-[11px] font-bold " style={{ color: C.primary }}>
                           {k} - {n}
                         </div>
                         <div className="mt-0.5">
@@ -1059,49 +1044,49 @@ export function ObjectiveSlideover({
 
           <section className="space-y-5 rounded-xl border border-slate-100 bg-slate-50/70 p-4">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+              <label className="block text-xs font-semibold text-slate-500 mb-1.5">
                 Competency Mapping
               </label>
-              <div className="h-10 flex items-center rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700">
+              <div className="h-10 flex items-center rounded-lg border border-slate-200 bg-card px-3 text-sm text-slate-700">
                 {competency || "Not provided"}
               </div>
             </div>
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+              <label className="block text-xs font-semibold text-slate-500 mb-1.5">
                 Target Category
               </label>
               {isEditable ? (
                 <select
                   value={competency}
                   onChange={(e) => onObjectiveCategoryChange(e.target.value)}
-                  className="h-10 w-full px-3 pr-8 bg-white border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
+                  className="h-10 w-full px-3 pr-8 bg-card border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
                 >
                   {objCategories.map((c) => (
                     <option key={c}>{c}</option>
                   ))}
                 </select>
               ) : (
-                <div className="h-10 flex items-center rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700">
+                <div className="h-10 flex items-center rounded-lg border border-slate-200 bg-card px-3 text-sm text-slate-700">
                   {competency}
                 </div>
               )}
             </div>
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+              <label className="block text-xs font-semibold text-slate-500 mb-1.5">
                 Target Subcategory / Question
               </label>
               {isEditable ? (
                 <select
                   value={targetSubcategory}
                   onChange={(e) => setTargetSubcategory(e.target.value)}
-                  className="h-10 w-full px-3 pr-8 bg-white border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
+                  className="h-10 w-full px-3 pr-8 bg-card border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
                 >
                   {(categoryMap[competency]?.items ?? []).map((sc) => (
                     <option key={sc}>{sc}</option>
                   ))}
                 </select>
               ) : (
-                <div className="min-h-10 flex items-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm leading-snug text-slate-700">
+                <div className="min-h-10 flex items-center rounded-lg border border-slate-200 bg-card px-3 py-2 text-sm leading-snug text-slate-700">
                   {targetSubcategory || "Not provided"}
                 </div>
               )}
@@ -1111,13 +1096,10 @@ export function ObjectiveSlideover({
           {/* Objective Statement */}
           {(objective.statement || isEditable) && (
             <section
-              className="p-4 rounded border"
-              style={{ borderColor: C.border, background: "#FAFBFC" }}
+              className="p-4 rounded-lg border"
+              style={{ borderColor: C.border, background: "var(--ev-bg)" }}
             >
-              <div
-                className="text-[11px] font-bold uppercase tracking-wider mb-1.5"
-                style={{ color: C.subtle }}
-              >
+              <div className="text-[11px] font-bold mb-1.5" style={{ color: C.subtle }}>
                 Objective Statement
               </div>
               {isEditable ? (
@@ -1198,7 +1180,7 @@ export function ObjectiveSlideover({
                       return (
                         <div
                           key={key}
-                          className="rounded border p-3"
+                          className="rounded-lg border p-3"
                           style={{ borderColor: C.border }}
                         >
                           <CriteriaSection
@@ -1220,12 +1202,12 @@ export function ObjectiveSlideover({
                     return (
                       <div
                         key={key}
-                        className="rounded border overflow-hidden"
+                        className="rounded-lg border overflow-hidden"
                         style={{ borderColor: C.border }}
                       >
                         <div
                           className="px-4 py-2.5 flex items-center justify-between border-b"
-                          style={{ borderColor: C.border, background: "#FAFBFC" }}
+                          style={{ borderColor: C.border, background: "var(--ev-bg)" }}
                         >
                           <div className="flex items-center gap-2">
                             <Icon size={14} style={{ color: C.primary }} />
@@ -1259,13 +1241,13 @@ export function ObjectiveSlideover({
                                           href={/^https?:\/\//i.test(link) ? link : undefined}
                                           target={/^https?:\/\//i.test(link) ? "_blank" : undefined}
                                           rel="noreferrer"
-                                          className="inline-flex max-w-full items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-semibold truncate"
+                                          className="inline-flex max-w-full items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold truncate"
                                           style={{
                                             borderColor: C.border,
                                             color: /^https?:\/\//i.test(link)
                                               ? C.primary
                                               : C.subtle,
-                                            background: "#FFFFFF",
+                                            background: C.card,
                                           }}
                                           title={link}
                                           onClick={(event) => {
@@ -1297,11 +1279,11 @@ export function ObjectiveSlideover({
                                               },
                                             );
                                           }}
-                                          className="inline-flex max-w-[200px] items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-semibold truncate"
+                                          className="inline-flex max-w-[200px] items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold truncate"
                                           style={{
                                             borderColor: C.border,
                                             color: C.primary,
-                                            background: "#DEEBFF",
+                                            background: "var(--ev-accent-soft)",
                                           }}
                                           title={attachment.label}
                                         >
@@ -1349,8 +1331,11 @@ export function ObjectiveSlideover({
               {links.map((l, i) => (
                 <div
                   key={`${l.url}-${i}`}
-                  className="rounded border px-2.5 py-2 space-y-1.5"
-                  style={{ borderColor: C.border, background: isEditable ? "#FAFBFC" : "#FFFFFF" }}
+                  className="rounded-lg border px-2.5 py-2 space-y-1.5"
+                  style={{
+                    borderColor: C.border,
+                    background: isEditable ? "var(--ev-bg)" : C.card,
+                  }}
                 >
                   {isEditable ? (
                     <Input
@@ -1379,8 +1364,12 @@ export function ObjectiveSlideover({
                           toast.error(getSafeErrorMessage(error, "Unable to open resource."));
                         });
                       }}
-                      className="inline-flex min-w-0 flex-1 items-center gap-1.5 rounded border px-2 py-1 text-[11px] font-medium hover:bg-[#DEEBFF]"
-                      style={{ borderColor: "#B3D4FF", background: "#DEEBFF", color: C.primary }}
+                      className="inline-flex min-w-0 flex-1 items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium hover:bg-[var(--ev-accent-soft)]"
+                      style={{
+                        borderColor: "var(--ev-accent-line)",
+                        background: "var(--ev-accent-soft)",
+                        color: C.primary,
+                      }}
                       title={l.url}
                     >
                       <ExternalLink size={11} className="shrink-0" />
@@ -1390,7 +1379,7 @@ export function ObjectiveSlideover({
                       <button
                         type="button"
                         onClick={() => setLinks((arr) => arr.filter((_, idx) => idx !== i))}
-                        className="p-1.5 rounded border shrink-0 hover:bg-[#FFEBE6]"
+                        className="p-1.5 rounded-md border shrink-0 hover:bg-[var(--ev-red-soft)]"
                         style={{ borderColor: C.border, color: C.red }}
                         title="Remove"
                         aria-label={`Remove resource ${l.label}`}
@@ -1408,7 +1397,7 @@ export function ObjectiveSlideover({
               )}
               {isEditable && (
                 <div
-                  className="flex items-stretch rounded border overflow-hidden bg-white transition-[border-color,box-shadow] focus-within:border-[#0052CC] focus-within:shadow-[0_0_0_1px_#0052CC]"
+                  className="flex items-stretch rounded-lg border overflow-hidden bg-card transition-[border-color,box-shadow] focus-within:border-[var(--ev-accent)] focus-within:shadow-[0_0_0_1px_var(--ev-accent)]"
                   style={{ borderColor: C.border }}
                 >
                   <div className="relative flex-1 min-w-0">
@@ -1436,11 +1425,11 @@ export function ObjectiveSlideover({
                     type="button"
                     onClick={addLearningResourceLink}
                     disabled={!newLink.trim()}
-                    className="inline-flex items-center gap-1.5 px-3 text-xs font-semibold border-l shrink-0 transition-colors disabled:opacity-45 disabled:cursor-not-allowed enabled:hover:bg-[#DEEBFF]"
+                    className="inline-flex items-center gap-1.5 px-3 text-xs font-semibold border-l shrink-0 transition-colors disabled:opacity-45 disabled:cursor-not-allowed enabled:hover:bg-[var(--ev-accent-soft)]"
                     style={{
                       borderColor: C.border,
                       color: C.primary,
-                      background: "#F4F5F7",
+                      background: "var(--ev-muted)",
                     }}
                   >
                     <Plus size={12} />
@@ -1461,7 +1450,7 @@ export function ObjectiveSlideover({
             </div>
             {isEditable ? (
               <div
-                className="border-2 border-dashed rounded p-6 text-center cursor-pointer hover:border-[#0052CC] transition-colors"
+                className="border-2 border-dashed rounded-lg p-6 text-center cursor-pointer hover:border-[var(--ev-accent)] transition-colors"
                 style={{ borderColor: C.border }}
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={(event) => {

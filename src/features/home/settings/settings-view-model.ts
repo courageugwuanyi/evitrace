@@ -1,4 +1,4 @@
-import { Bell, Layers, LayoutDashboard, Puzzle, User } from "lucide-react";
+import { Bell, Layers, LayoutDashboard, Plug, Puzzle, User } from "lucide-react";
 import type { SettingsSection } from "@/features/home/shared/navigation";
 
 export type ProfileTeamDraft = {
@@ -72,7 +72,8 @@ export const SETTINGS_SECTION_ITEMS: Array<{
 }> = [
   { id: "profile", label: "Profile", icon: User },
   { id: "notifications", label: "Notifications", icon: Bell },
-  { id: "extension", label: "Extension Preferences", icon: Puzzle },
+  { id: "integrations", label: "Integrations", icon: Plug },
+  { id: "extension", label: "Capture preferences", icon: Puzzle },
   { id: "framework", label: "Competency Framework", icon: Layers },
-  { id: "dashboard", label: "Sample Content", icon: LayoutDashboard },
+  { id: "dashboard", label: "Sample content", icon: LayoutDashboard },
 ];

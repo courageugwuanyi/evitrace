@@ -11,6 +11,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { FONT_HREF } from "@/features/marketing/marketing-brand";
 import { Toaster } from "@/components/ui/sonner";
 
 // ── Canonical brand + SEO constants ──────────────────────────────────────────
@@ -151,13 +152,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
     ],
     links: [
-      { rel: "canonical", href: `${SITE_URL}/` },
       // Google only shows square favicons in search results. Reference square
       // sizes (multiples of 48px) and a square .ico fallback.
-      { rel: "icon", type: "image/png", sizes: "96x96", href: "/icons/favicon-96.png?v=20260722" },
-      { rel: "icon", type: "image/png", sizes: "48x48", href: "/icons/favicon-48.png?v=20260722" },
-      { rel: "shortcut icon", href: "/favicon.ico?v=20260722" },
-      { rel: "apple-touch-icon", href: "/icons/favicon-192.png?v=20260722" },
+      { rel: "icon", type: "image/png", sizes: "96x96", href: "/icons/favicon-96.png?v=20261225" },
+      { rel: "icon", type: "image/png", sizes: "48x48", href: "/icons/favicon-48.png?v=20261225" },
+      { rel: "shortcut icon", href: "/favicon.ico?v=20261225" },
+      { rel: "apple-touch-icon", href: "/icons/favicon-192.png?v=20261225" },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      { rel: "stylesheet", href: FONT_HREF },
       {
         rel: "stylesheet",
         href: appCss,

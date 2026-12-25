@@ -2,6 +2,8 @@ import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useFramework } from "@/context/FrameworkContext";
 import { C, Card, GhostBtn, PrimaryBtn, SecondaryBtn } from "@/features/home/shared/ui-kit";
+import { ChartBar, Table } from "@phosphor-icons/react";
+import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import {
   DEFAULT_EFFECTIVENESS_WEIGHT,
   EFFECTIVENESS_SCALE,
@@ -55,7 +57,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-const splitRadarLabelIntoLines = (label: string, maxLineLength = 16): [string] | [string, string] => {
+const splitRadarLabelIntoLines = (
+  label: string,
+  maxLineLength = 16,
+): [string] | [string, string] => {
   const words = label.split(/\s+/).filter((word) => word.length > 0);
   if (words.length === 0) return [""];
   if (words.length === 1) {
@@ -97,7 +102,7 @@ const CustomRadarTick = (props: any) => {
       <title>{fullLabel}</title>
       <text
         textAnchor={textAnchor}
-        fill="#4b5563"
+        fill="var(--ev-slate)"
         fontSize={11}
         className="font-medium cursor-help"
         style={{ pointerEvents: "all" }}
@@ -131,7 +136,7 @@ const RowActionsMenu = ({
         type="button"
         aria-label="Row actions"
         onClick={(event) => event.stopPropagation()}
-        className="inline-flex h-8 w-8 items-center justify-center rounded border bg-white hover:bg-[#F4F5F7] transition-colors"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border bg-card hover:bg-[var(--ev-muted)] transition-colors"
         style={{ borderColor: C.border, color: C.slate }}
       >
         <MoreHorizontal size={16} />
@@ -253,8 +258,8 @@ function HierarchicalMatrix({
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[920px] text-sm">
-        <thead style={{ background: "#F4F5F7", color: C.subtle }}>
-          <tr className="text-left text-[11px] uppercase tracking-wider">
+        <thead style={{ background: "var(--ev-muted)", color: C.subtle }}>
+          <tr className="text-left text-[11px] ">
             <Th>Competency / Question</Th>
             <Th>Previous</Th>
             <Th>Current</Th>
@@ -310,7 +315,7 @@ function HierarchicalMatrix({
             return (
               <React.Fragment key={categoryName}>
                 <tr
-                  className="border-t hover:bg-[#FAFBFC] transition-colors cursor-pointer"
+                  className="border-t hover:bg-[var(--ev-bg)] transition-colors cursor-pointer"
                   style={{ borderColor: C.border }}
                   onClick={() => setOpen((s) => ({ ...s, [categoryName]: !s[categoryName] }))}
                 >
@@ -330,7 +335,7 @@ function HierarchicalMatrix({
                   <Td style={{ color: C.navy, fontWeight: 600 }}>{curAvg.toFixed(2)}</Td>
                   <Td>
                     <span
-                      className={`inline-flex px-2 py-0.5 rounded text-xs font-semibold ${changeLozenge(delta)}`}
+                      className={`inline-flex px-2 py-0.5 rounded-lg text-xs font-semibold ${changeLozenge(delta)}`}
                     >
                       {formatSignedValue(delta)}
                     </span>
@@ -341,7 +346,7 @@ function HierarchicalMatrix({
                   </Td>
                   <Td>
                     <span
-                      className={`inline-flex px-2 py-0.5 rounded text-xs font-semibold ${gapLozenge(gapAvg)}`}
+                      className={`inline-flex px-2 py-0.5 rounded-lg text-xs font-semibold ${gapLozenge(gapAvg)}`}
                     >
                       {gapAvg > 0 ? `+${gapAvg}` : `${gapAvg}`}
                     </span>
@@ -372,7 +377,7 @@ function HierarchicalMatrix({
                     return (
                       <tr
                         key={categoryName + sub}
-                        className="border-t bg-[#FAFBFC] hover:bg-[#F4F5F7] transition-colors"
+                        className="border-t bg-[var(--ev-bg)] hover:bg-[var(--ev-muted)] transition-colors"
                         style={{ borderColor: C.border }}
                       >
                         <Td className="pl-12" style={{ color: C.slate }}>
@@ -387,7 +392,7 @@ function HierarchicalMatrix({
                         <Td style={{ color: C.navy, fontWeight: 600 }}>{cur}</Td>
                         <Td>
                           <span
-                            className={`inline-flex px-2 py-0.5 rounded text-xs font-semibold ${changeLozenge(subDelta)}`}
+                            className={`inline-flex px-2 py-0.5 rounded-lg text-xs font-semibold ${changeLozenge(subDelta)}`}
                           >
                             {formatSignedValue(subDelta)}
                           </span>
@@ -398,7 +403,7 @@ function HierarchicalMatrix({
                         </Td>
                         <Td>
                           <span
-                            className={`inline-flex px-2 py-0.5 rounded text-xs font-semibold ${gapLozenge(subGap)}`}
+                            className={`inline-flex px-2 py-0.5 rounded-lg text-xs font-semibold ${gapLozenge(subGap)}`}
                           >
                             {subGap > 0 ? `+${subGap}` : `${subGap}`}
                           </span>
@@ -420,7 +425,10 @@ function HierarchicalMatrix({
             unmappedHistory.evidence.length > 0 ||
             unmappedHistory.objectives.length > 0) && (
             <>
-              <tr className="border-t" style={{ borderColor: C.border, background: "#FFF8E6" }}>
+              <tr
+                className="border-t"
+                style={{ borderColor: C.border, background: "var(--ev-amber-soft)" }}
+              >
                 <Td className="font-semibold" style={{ color: C.navy }}>
                   <button
                     type="button"
@@ -450,7 +458,7 @@ function HierarchicalMatrix({
                 unmappedHistory.assessmentCategories.map((category) => (
                   <tr
                     key={`unmapped-${category.categoryName}`}
-                    className="border-t bg-[#FFFDF5]"
+                    className="border-t bg-[var(--ev-amber-soft)]"
                     style={{ borderColor: C.border }}
                   >
                     <Td className="pl-12" style={{ color: C.navy }}>
@@ -625,7 +633,7 @@ export function RadarView({
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.18 }}
           >
-            <Card className="p-4" style={{ background: "#F4F5F7" }}>
+            <Card className="p-4" style={{ background: "var(--ev-muted)" }}>
               <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                 <div className="flex items-start gap-2.5">
                   <Info size={16} className="mt-0.5 shrink-0" style={{ color: C.primary }} />
@@ -677,10 +685,7 @@ export function RadarView({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         <Card className="p-4">
-          <div
-            className="text-[11px] font-semibold uppercase tracking-wide"
-            style={{ color: C.subtle }}
-          >
+          <div className="text-[11px] font-semibold " style={{ color: C.subtle }}>
             Overall Readiness
           </div>
           <div className="text-2xl font-bold mt-1.5 tracking-tight" style={{ color: C.navy }}>
@@ -688,7 +693,7 @@ export function RadarView({
           </div>
           <div
             className="mt-2.5 h-1.5 rounded-full overflow-hidden"
-            style={{ background: "#EBECF0" }}
+            style={{ background: "var(--ev-muted-strong)" }}
           >
             <div
               className="h-full rounded-full"
@@ -701,15 +706,15 @@ export function RadarView({
         </Card>
         <Card className="p-4">
           <div className="flex items-center justify-between">
-            <div
-              className="text-[11px] font-semibold uppercase tracking-wide"
-              style={{ color: C.subtle }}
-            >
+            <div className="text-[11px] font-semibold " style={{ color: C.subtle }}>
               Top Strength
             </div>
             <Award size={16} style={{ color: C.green }} />
           </div>
-          <div className="text-base font-bold mt-1.5 tracking-tight truncate" style={{ color: C.navy }}>
+          <div
+            className="text-base font-bold mt-1.5 tracking-tight truncate"
+            style={{ color: C.navy }}
+          >
             {top.competency}
           </div>
           <div className="text-[11px] mt-1" style={{ color: C.subtle }}>
@@ -718,15 +723,15 @@ export function RadarView({
         </Card>
         <Card className="p-4">
           <div className="flex items-center justify-between">
-            <div
-              className="text-[11px] font-semibold uppercase tracking-wide"
-              style={{ color: C.subtle }}
-            >
+            <div className="text-[11px] font-semibold " style={{ color: C.subtle }}>
               Primary Gap
             </div>
             <AlertTriangle size={16} style={{ color: C.red }} />
           </div>
-          <div className="text-base font-bold mt-1.5 tracking-tight truncate" style={{ color: C.navy }}>
+          <div
+            className="text-base font-bold mt-1.5 tracking-tight truncate"
+            style={{ color: C.navy }}
+          >
             {gap.competency}
           </div>
           <div className="text-[11px] mt-1" style={{ color: C.subtle }}>
@@ -735,10 +740,7 @@ export function RadarView({
         </Card>
         <Card className="p-4">
           <div className="flex items-center justify-between">
-            <div
-              className="text-[11px] font-semibold uppercase tracking-wide"
-              style={{ color: C.subtle }}
-            >
+            <div className="text-[11px] font-semibold " style={{ color: C.subtle }}>
               Manager Status
             </div>
             <UserCheck size={16} style={{ color: C.primary }} />
@@ -765,40 +767,15 @@ export function RadarView({
                   : "Radar shows current vs target. Bars compare previous, current, and target by category."}
               </div>
             </div>
-            <div
-              className="inline-flex items-center rounded border overflow-hidden shrink-0 self-start"
-              style={{ borderColor: C.border }}
-              role="tablist"
-              aria-label="Gap analysis view"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={detailPane === "table"}
-                onClick={() => setDetailPane("table")}
-                className="inline-flex items-center gap-1.5 px-3 h-8 text-xs font-semibold transition-colors"
-                style={{
-                  background: detailPane === "table" ? C.primarySoft : "#fff",
-                  color: detailPane === "table" ? C.primary : C.slate,
-                }}
-              >
-                Table
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={detailPane === "chart"}
-                onClick={() => setDetailPane("chart")}
-                className="inline-flex items-center gap-1.5 px-3 h-8 text-xs font-semibold transition-colors border-l"
-                style={{
-                  borderColor: C.border,
-                  background: detailPane === "chart" ? C.primarySoft : "#fff",
-                  color: detailPane === "chart" ? C.primary : C.slate,
-                }}
-              >
-                Chart
-              </button>
-            </div>
+            <SegmentedTabs
+              label="Gap analysis view"
+              value={detailPane}
+              onChange={setDetailPane}
+              items={[
+                { id: "table", label: "Table", icon: <Table size={15} /> },
+                { id: "chart", label: "Chart", icon: <ChartBar size={15} /> },
+              ]}
+            />
           </div>
           {detailPane === "chart" && (
             <div className="flex items-center gap-4 text-xs" style={{ color: C.slate }}>
@@ -807,11 +784,17 @@ export function RadarView({
                 Previous
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-sm" style={{ background: "#0052CC" }} />
+                <span
+                  className="w-2.5 h-2.5 rounded-sm"
+                  style={{ background: "var(--ev-accent)" }}
+                />
                 Current
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-sm" style={{ background: "#00B8D9" }} />
+                <span
+                  className="w-2.5 h-2.5 rounded-sm"
+                  style={{ background: "var(--ev-logo-blue)" }}
+                />
                 Target
               </span>
             </div>
@@ -861,22 +844,22 @@ export function RadarView({
                   <Radar
                     name="Target"
                     dataKey="target"
-                    stroke="#00B8D9"
-                    fill="#00B8D9"
+                    stroke="var(--ev-logo-blue)"
+                    fill="var(--ev-logo-blue)"
                     fillOpacity={0.08}
                     strokeWidth={2}
                   />
                   <Radar
                     name="Current"
                     dataKey="current"
-                    stroke="#0052CC"
-                    fill="#0052CC"
+                    stroke="var(--ev-accent)"
+                    fill="var(--ev-accent)"
                     fillOpacity={0.2}
                     strokeWidth={2}
                   />
                   <RTooltip
                     contentStyle={{
-                      background: "#fff",
+                      background: C.card,
                       border: `1px solid ${C.border}`,
                       borderRadius: 6,
                       fontSize: 12,
@@ -888,10 +871,7 @@ export function RadarView({
               </ResponsiveContainer>
             </div>
 
-            <div
-              className="p-5 min-w-0 border-t xl:border-t-0"
-              style={{ borderColor: C.border }}
-            >
+            <div className="p-5 min-w-0 border-t xl:border-t-0" style={{ borderColor: C.border }}>
               <div className="flex items-center gap-2 mb-3">
                 <BarChartHorizontal size={14} style={{ color: C.primary }} />
                 <div>
@@ -929,7 +909,7 @@ export function RadarView({
                     />
                     <RTooltip
                       contentStyle={{
-                        background: "#fff",
+                        background: C.card,
                         border: `1px solid ${C.border}`,
                         borderRadius: 6,
                         fontSize: 12,
@@ -947,14 +927,14 @@ export function RadarView({
                     <Bar
                       dataKey="current"
                       name="Current"
-                      fill="#0052CC"
+                      fill="var(--ev-accent)"
                       radius={[0, 2, 2, 0]}
                       barSize={5}
                     />
                     <Bar
                       dataKey="target"
                       name="Target"
-                      fill="#00B8D9"
+                      fill="var(--ev-logo-blue)"
                       radius={[0, 2, 2, 0]}
                       barSize={5}
                     />

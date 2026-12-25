@@ -141,7 +141,7 @@ export function ManagerDashboardView({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search by name or title"
-            className="h-9 w-full rounded-md border bg-white pl-9 pr-3 text-sm outline-none focus:ring-2"
+            className="h-9 w-full rounded-md border bg-card pl-9 pr-3 text-sm outline-none focus:ring-2"
             style={{ borderColor: C.border, color: C.navy }}
           />
         </div>
@@ -179,7 +179,7 @@ export function ManagerDashboardView({
                   <button
                     type="button"
                     onClick={() => onInspectEngineer(resolved.engineerId)}
-                    className="w-full flex items-center gap-3 py-3 px-1 text-left rounded hover:bg-[#F4F5F7] transition-colors"
+                    className="w-full flex items-center gap-3 py-3 px-1 text-left rounded-lg hover:bg-[var(--ev-muted)] transition-colors"
                   >
                     {resolved.avatarUrl ? (
                       <img
@@ -244,18 +244,18 @@ function StatCard({
 }) {
   const toneMap = {
     info: { bg: C.primarySoft, fg: C.primary },
-    success: { bg: C.greenSoft, fg: "#006644" },
-    warning: { bg: C.amberSoft, fg: "#974F00" },
+    success: { bg: C.greenSoft, fg: "var(--ev-green-ink)" },
+    warning: { bg: C.amberSoft, fg: "var(--ev-amber-ink)" },
   } as const;
   const t = toneMap[tone];
   return (
     <Card className="p-5">
       <div className="flex items-center justify-between">
-        <div className="text-xs font-semibold uppercase tracking-wide" style={{ color: C.subtle }}>
+        <div className="text-xs font-semibold " style={{ color: C.subtle }}>
           {label}
         </div>
         <div
-          className="w-8 h-8 rounded flex items-center justify-center"
+          className="w-8 h-8 rounded-lg flex items-center justify-center"
           style={{ background: t.bg, color: t.fg }}
         >
           {icon}

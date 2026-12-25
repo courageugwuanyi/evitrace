@@ -8,7 +8,7 @@ import {
   Link as LinkIcon,
   Plus,
   Share2,
-  Sparkles,
+  AlignLeft,
   Wrench,
   X,
 } from "lucide-react";
@@ -16,6 +16,8 @@ import { toast } from "sonner";
 import { useFramework } from "@/context/FrameworkContext";
 import { useWorkspace } from "@/features/home/context/WorkspaceContext";
 import { C, Dropdown, Field, GhostBtn, Input, PrimaryBtn } from "@/features/home/shared/ui-kit";
+import { BookOpen as BookOpenIcon, Stack } from "@phosphor-icons/react";
+import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import { inferCompetencyFromText, polishText } from "@/features/home/shared/text-utils";
 
 function Backdrop({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
@@ -26,7 +28,7 @@ function Backdrop({ children, onClose }: { children: React.ReactNode; onClose: (
       exit={{ opacity: 0 }}
       transition={{ duration: 0.15 }}
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
-      style={{ background: "rgba(9, 30, 66, 0.54)", backdropFilter: "blur(2px)" }}
+      style={{ background: "var(--ev-overlay)", backdropFilter: "blur(2px)" }}
       onClick={onClose}
     >
       {children}
@@ -38,7 +40,7 @@ function Textarea({ className, ...props }: React.TextareaHTMLAttributes<HTMLText
   return (
     <textarea
       {...props}
-      className={`w-full min-h-[150px] resize-y rounded border bg-[#F4F5F7] p-3 text-sm leading-relaxed outline-none transition-all focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 ${className ?? ""}`}
+      className={`w-full min-h-[150px] resize-y rounded-lg border bg-[var(--ev-muted)] p-3 text-sm leading-relaxed outline-none transition-all focus:bg-card focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 ${className ?? ""}`}
       style={{ borderColor: C.border, color: C.navy, overflowWrap: "anywhere" }}
     />
   );
@@ -137,9 +139,7 @@ export function CaptureModal({
     const inferred = inferCompetencyFromText(title, description);
     const match = categories.includes(inferred)
       ? inferred
-      : categories.find((candidate) =>
-          candidate.toLowerCase().includes(inferred.toLowerCase()),
-        );
+      : categories.find((candidate) => candidate.toLowerCase().includes(inferred.toLowerCase()));
     if (!match) {
       toast.info("Could not confidently match a competency. Please pick one below.");
       return;
@@ -242,7 +242,7 @@ export function CaptureModal({
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.96 }}
         transition={{ duration: 0.18 }}
-        className="bg-white rounded-lg shadow-2xl w-full max-w-xl border flex max-h-[92vh] flex-col"
+        className="bg-card rounded-2xl shadow-2xl w-full max-w-xl border flex max-h-[92vh] flex-col"
         style={{ borderColor: C.border }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -251,24 +251,21 @@ export function CaptureModal({
           style={{ borderColor: C.border }}
         >
           <div>
-            <div
-              className="text-xs font-semibold uppercase tracking-wide"
-              style={{ color: C.subtle }}
-            >
-              Manual Capture
+            <div className="text-xs font-semibold " style={{ color: C.subtle }}>
+              New entry
             </div>
             <div className="text-lg font-bold mt-0.5" style={{ color: C.navy }}>
-              {isManagerPersona ? "Log Reference Knowledge" : "Capture Performance Evidence"}
+              {isManagerPersona ? "Save reference notes" : "Save your work"}
             </div>
             <div className="text-[11px] mt-1" style={{ color: C.subtle }}>
               {isManagerPersona
-                ? "Log strategic insights, core playbooks, or reference concepts directly into your leadership workspace."
-                : "Log metrics, milestones, and project links directly into your target performance stream."}
+                ? "Keep playbooks, notes and links your team can use again."
+                : "Give it a title and pick a skill. Details can wait."}
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded hover:bg-[#F4F5F7]"
+            className="p-1.5 rounded-md hover:bg-[var(--ev-muted)]"
             style={{ color: C.slate }}
           >
             <X size={18} />
@@ -276,44 +273,20 @@ export function CaptureModal({
         </div>
         <div className="p-5 space-y-4 flex-1 overflow-y-auto">
           {!isManagerPersona && (
-            <div
-              className="inline-flex rounded-md border p-0.5"
-              style={{ borderColor: C.border }}
-              role="tablist"
-              aria-label="Capture mode"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === "evidence"}
-                onClick={() => setTab("evidence")}
-                className={`px-3 py-1.5 text-xs font-semibold rounded ${tab === "evidence" ? "text-white" : ""}`}
-                style={{
-                  background: tab === "evidence" ? C.primary : "transparent",
-                  color: tab === "evidence" ? "#fff" : C.slate,
-                }}
-              >
-                Capture Evidence
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === "knowledge"}
-                onClick={() => setTab("knowledge")}
-                className="px-3 py-1.5 text-xs font-semibold rounded"
-                style={{
-                  background: tab === "knowledge" ? C.primary : "transparent",
-                  color: tab === "knowledge" ? "#fff" : C.slate,
-                }}
-              >
-                Log Knowledge
-              </button>
-            </div>
+            <SegmentedTabs
+              label="Capture mode"
+              value={tab}
+              onChange={setTab}
+              items={[
+                { id: "evidence", label: "Work", icon: <Stack size={15} /> },
+                { id: "knowledge", label: "Lesson learned", icon: <BookOpenIcon size={15} /> },
+              ]}
+            />
           )}
 
           {tab === "evidence" ? (
             <>
-              <Field label="Evidence Title" required>
+              <Field label="What did you do?" required>
                 <Input
                   autoFocus
                   value={title}
@@ -321,7 +294,7 @@ export function CaptureModal({
                   placeholder="e.g. Led RFC review for payments cutover"
                 />
               </Field>
-              <Field label="Detailed Documentation" optional>
+              <Field label="Details" optional>
                 <Textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
@@ -331,7 +304,7 @@ export function CaptureModal({
               </Field>
               <div
                 className="rounded-md border p-2.5 space-y-2"
-                style={{ borderColor: C.border, background: "#FAFBFC" }}
+                style={{ borderColor: C.border, background: "var(--ev-bg)" }}
               >
                 <div className="text-[11px] font-semibold" style={{ color: C.slate }}>
                   Writing helpers
@@ -342,7 +315,7 @@ export function CaptureModal({
                     className="border h-8 px-2.5"
                     onClick={handleTidyFormatting}
                   >
-                    <Sparkles size={13} />
+                    <AlignLeft size={13} />
                     Tidy formatting
                   </GhostBtn>
                   <GhostBtn
@@ -351,16 +324,16 @@ export function CaptureModal({
                     onClick={handleSuggestCompetency}
                   >
                     <Wrench size={13} />
-                    Suggest competency
+                    Suggest a skill
                   </GhostBtn>
                 </div>
                 {suggestedCategory && (
                   <div
-                    className="flex items-center justify-between gap-2 rounded border px-2.5 py-1.5"
-                    style={{ borderColor: C.border, background: "#fff" }}
+                    className="flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5"
+                    style={{ borderColor: C.border, background: C.card }}
                   >
                     <div className="text-[11px]" style={{ color: C.slate }}>
-                      Suggested competency:{" "}
+                      Suggested skill:{" "}
                       <span className="font-semibold" style={{ color: C.navy }}>
                         {suggestedCategory}
                       </span>
@@ -369,15 +342,15 @@ export function CaptureModal({
                       <button
                         type="button"
                         onClick={applySuggestedCompetency}
-                        className="inline-flex items-center rounded px-2 h-7 text-[11px] font-semibold text-white"
-                        style={{ background: C.primary }}
+                        className="inline-flex items-center rounded-md px-2 h-7 text-[11px] font-semibold text-[var(--ev-on-action)]"
+                        style={{ background: C.action }}
                       >
                         Apply
                       </button>
                       <button
                         type="button"
                         onClick={() => setSuggestedCategory(null)}
-                        className="rounded px-2 h-7 text-[11px] font-medium"
+                        className="rounded-md px-2 h-7 text-[11px] font-medium"
                         style={{ color: C.slate }}
                       >
                         Dismiss
@@ -386,15 +359,15 @@ export function CaptureModal({
                   </div>
                 )}
                 <div className="text-[11px]" style={{ color: C.subtle }}>
-                  Tidy formatting cleans up spacing and punctuation. Suggest competency picks a
-                  likely category from your text. Review before saving.
+                  Tidy formatting cleans up spacing and punctuation. Suggest a skill picks a likely
+                  match from your text. Review before saving.
                 </div>
               </div>
-              <Field label="Source Link" optional>
+              <Field label="Link" optional>
                 <div className="relative">
                   <LinkIcon
                     size={14}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="absolute left-3 z-10 top-1/2 -translate-y-1/2 pointer-events-none"
                     style={{ color: C.subtle }}
                   />
                   <Input
@@ -412,16 +385,12 @@ export function CaptureModal({
               </Field>
               {!isManagerPersona && (
                 <>
-                  <Field label="Core Competency Tag" required>
+                  <Field label="Skill" required>
                     <Dropdown
                       value={category}
                       options={categories}
                       onChange={onCategoryChange}
-                      placeholder={
-                        hasFrameworkTaxonomy
-                          ? "Select a competency category…"
-                          : "No framework categories available"
-                      }
+                      placeholder={hasFrameworkTaxonomy ? "Choose a skill" : "No skills list yet"}
                       disabled={!hasFrameworkTaxonomy}
                     />
                     <div className="text-[11px] mt-1.5 leading-relaxed" style={{ color: C.subtle }}>
@@ -430,17 +399,17 @@ export function CaptureModal({
                         "No summary provided."}
                     </div>
                   </Field>
-                  <Field label="Subcategory / Question" required>
+                  <Field label="Skill detail" required>
                     <Dropdown
                       value={subcategory}
                       options={categoryMap[category]?.items ?? []}
                       onChange={setSubcategory}
                       placeholder={
                         !hasFrameworkTaxonomy
-                          ? "No framework categories available"
+                          ? "No skills list yet"
                           : category
-                            ? "Select a subcategory / question…"
-                            : "Pick a category first"
+                            ? "Choose a detail"
+                            : "Choose a skill first"
                       }
                       disabled={!hasFrameworkTaxonomy || !category}
                     />
@@ -516,7 +485,11 @@ export function CaptureModal({
                       <span
                         key={link}
                         className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px]"
-                        style={{ borderColor: "#B3D4FF", background: "#DEEBFF", color: C.primary }}
+                        style={{
+                          borderColor: "var(--ev-accent-line)",
+                          background: "var(--ev-accent-soft)",
+                          color: C.primary,
+                        }}
                       >
                         <a
                           href={link}
@@ -530,7 +503,7 @@ export function CaptureModal({
                         <button
                           type="button"
                           onClick={() => removeKnowledgeReferenceLink(link)}
-                          className="rounded-full p-0.5 hover:bg-[#B3D4FF]"
+                          className="rounded-full p-0.5 hover:bg-[var(--ev-accent-line)]"
                           aria-label={`Remove reference link ${link}`}
                         >
                           <X size={10} />
@@ -567,7 +540,7 @@ export function CaptureModal({
                 })
               }
             >
-              Save Milestone
+              Save work
             </PrimaryBtn>
           ) : (
             <PrimaryBtn

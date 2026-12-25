@@ -118,10 +118,10 @@ function InviteRedeemPage() {
 
   if (resolving) {
     return (
-      <div className="h-screen w-screen flex flex-col items-center justify-center bg-slate-50 font-sans">
+      <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#0d0f13] font-sans">
         <div className="space-y-4 text-center max-w-xs animate-pulse">
-          <div className="h-6 w-32 bg-slate-200 rounded-md mx-auto" />
-          <div className="h-3 w-48 bg-slate-100 rounded-md mx-auto" />
+          <div className="h-6 w-32 bg-[#24272f] rounded-md mx-auto" />
+          <div className="h-3 w-48 bg-[#1b1e25] rounded-md mx-auto" />
         </div>
       </div>
     );

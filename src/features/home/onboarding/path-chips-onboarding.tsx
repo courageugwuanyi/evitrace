@@ -1,7 +1,12 @@
 import React, { useState } from "react";
 import { toast } from "sonner";
-import { getPathChip, PATH_CHIPS, type PathChipId } from "@/features/home/onboarding/path-chips-data";
-import { C, Card, PrimaryBtn } from "@/features/home/shared/ui-kit";
+import {
+  getPathChip,
+  PATH_CHIPS,
+  type PathChipId,
+} from "@/features/home/onboarding/path-chips-data";
+import { AuthFrame } from "@/features/home/auth/auth-frame";
+import { C, PrimaryBtn } from "@/features/home/shared/ui-kit";
 import { track } from "@/lib/analytics/track";
 import { useAuth } from "@/lib/auth";
 import { getSafeErrorMessage } from "@/lib/safe-error-message";
@@ -119,79 +124,74 @@ export function PathChipsOnboarding({
   }
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center px-4 py-10"
-      style={{ background: C.bg, color: C.navy, fontFamily: "Inter, system-ui, sans-serif" }}
+    <AuthFrame
+      wide
+      title="What is your next career step?"
+      intro="We use this to suggest a starting list of skills. You can change it anytime in Settings."
     >
-      <Card className="w-full max-w-xl p-7 sm:p-8">
-        <div className="text-xl font-bold" style={{ color: C.navy }}>
-          What is your next career step?
-        </div>
-        <p className="text-sm mt-2 leading-relaxed" style={{ color: C.slate }}>
-          Pick the option that fits best. We use it to suggest a starting list of skills to track.
-          You can change this anytime in Settings.
-        </p>
+      <div className="space-y-2">
+        {PATH_CHIPS.map((chip) => {
+          const active = selected === chip.id;
+          return (
+            <button
+              key={chip.id}
+              type="button"
+              onClick={() => setSelected(chip.id)}
+              className="w-full text-left rounded-lg border px-4 py-3 transition-colors"
+              style={{
+                borderColor: active ? C.primary : C.border,
+                background: active ? C.primarySoft : C.card,
+              }}
+            >
+              <div className="text-sm font-semibold" style={{ color: C.navy }}>
+                {chip.label}
+              </div>
+              <div className="text-xs mt-1 leading-relaxed" style={{ color: C.subtle }}>
+                {chip.examples}
+              </div>
+            </button>
+          );
+        })}
+      </div>
 
-        <div className="mt-6 space-y-2">
-          {PATH_CHIPS.map((chip) => {
-            const active = selected === chip.id;
-            return (
-              <button
-                key={chip.id}
-                type="button"
-                onClick={() => setSelected(chip.id)}
-                className="w-full text-left rounded-lg border px-4 py-3 transition-colors"
-                style={{
-                  borderColor: active ? C.primary : C.border,
-                  background: active ? C.primarySoft : "#fff",
-                }}
-              >
-                <div className="text-sm font-semibold" style={{ color: C.navy }}>
-                  {chip.label}
-                </div>
-                <div className="text-xs mt-1 leading-relaxed" style={{ color: C.subtle }}>
-                  {chip.examples}
-                </div>
-              </button>
-            );
-          })}
+      {err ? (
+        <div
+          role="alert"
+          className="mt-4 rounded-md border px-3 py-2 text-xs"
+          style={{
+            borderColor: "var(--ev-red-line)",
+            background: "var(--ev-red-soft)",
+            color: "var(--ev-red-ink)",
+          }}
+        >
+          {err}
         </div>
+      ) : null}
 
-        {err ? (
-          <div
-            role="alert"
-            className="mt-4 rounded-md border px-3 py-2 text-xs"
-            style={{ borderColor: "#F5BCB1", background: "#FFEBE6", color: "#BF2600" }}
-          >
-            {err}
-          </div>
-        ) : null}
-
-        <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center">
-          <PrimaryBtn
-            type="button"
-            className="w-full sm:flex-1 justify-center"
-            disabled={submitting}
-            onClick={() => void handleContinue()}
-          >
-            {submitting ? "Saving..." : "Continue"}
-          </PrimaryBtn>
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() => void handleDismiss()}
-            className="text-xs font-semibold py-2"
-            style={{ color: C.subtle }}
-          >
-            Not sure yet
-          </button>
-        </div>
-        <p className="text-[11px] mt-2 leading-relaxed" style={{ color: C.subtle }}>
-          Not sure yet still lets you into the app. We save your path as open, and you can set it
-          later in Settings.
-        </p>
-      </Card>
-    </div>
+      <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center">
+        <PrimaryBtn
+          type="button"
+          className="h-11 w-full sm:flex-1 justify-center"
+          disabled={submitting}
+          onClick={() => void handleContinue()}
+        >
+          {submitting ? "Saving..." : "Continue"}
+        </PrimaryBtn>
+        <button
+          type="button"
+          disabled={submitting}
+          onClick={() => void handleDismiss()}
+          className="text-xs font-semibold py-2"
+          style={{ color: C.subtle }}
+        >
+          Not sure yet
+        </button>
+      </div>
+      <p className="text-[11px] mt-2 leading-relaxed" style={{ color: C.subtle }}>
+        Not sure yet still lets you into the app. We save your path as open, and you can set it
+        later in Settings.
+      </p>
+    </AuthFrame>
   );
 }
 
