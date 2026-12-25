@@ -9,8 +9,8 @@ const LEGACY_SITE_KEY = "evitrace.site-theme";
 const LIGHT_QUERY = "(prefers-color-scheme: light)";
 const listeners = new Set<() => void>();
 
-/** Runs while the HTML is parsed, so a saved light choice does not flash dark first. */
-export const THEME_SCRIPT = `try{var t=localStorage.getItem("${STORAGE_KEY}")||localStorage.getItem("${LEGACY_SITE_KEY}");if(t==="light"||(t==="system"&&matchMedia("${LIGHT_QUERY}").matches))document.currentScript.parentElement.dataset.theme="light"}catch(e){}`;
+/** Runs while the HTML is parsed, so the default light theme does not flash dark first. */
+export const THEME_SCRIPT = `try{var t=localStorage.getItem("${STORAGE_KEY}")||localStorage.getItem("${LEGACY_SITE_KEY}");if(t!=="dark"&&!(t==="system"&&!matchMedia("${LIGHT_QUERY}").matches))document.currentScript.parentElement.dataset.theme="light"}catch(e){}`;
 
 const isPreference = (value: string | null): value is ThemePreference =>
   value === "system" || value === "light" || value === "dark";
@@ -19,9 +19,9 @@ const readPreference = (): ThemePreference => {
   try {
     const stored =
       window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(LEGACY_SITE_KEY);
-    return isPreference(stored) ? stored : "dark";
+    return isPreference(stored) ? stored : "light";
   } catch {
-    return "dark";
+    return "light";
   }
 };
 
@@ -56,10 +56,10 @@ export const setThemePreference = (next: ThemePreference) => {
 };
 
 export const useThemePreference = (): ThemePreference =>
-  useSyncExternalStore(subscribe, getPreference, () => "dark");
+  useSyncExternalStore(subscribe, getPreference, () => "light");
 
 export const useResolvedTheme = (): ResolvedTheme =>
-  useSyncExternalStore(subscribe, getResolved, () => "dark");
+  useSyncExternalStore(subscribe, getResolved, () => "light");
 
 /** Puts the theme class on the document while a sign-in or app screen is mounted. */
 export const AppThemeScope = () => {

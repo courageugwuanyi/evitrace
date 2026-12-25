@@ -53,7 +53,7 @@ The home view surfaces the most important information at a glance:
 - **Focus areas:** objectives in progress, with due dates
 - **Pinned resources:** links the workspace needs often
 
-The sidebar has a slim strip of areas (Work, Growth, Connect, Settings) and a panel with that area's pages. The panel can be collapsed, and the choice is saved in the browser. When collapsed, pointing at the strip opens it. On a phone, all pages sit in one menu. The manager workspace shows only its own pages. A theme switch offers system, light, and dark. One choice covers the public site, sign-in, and the app. It is saved in the browser and starts as dark.
+The sidebar has a slim strip of areas (Work, Growth, Connect, Settings) and a panel with that area's pages. The panel can be collapsed, and the choice is saved in the browser. When collapsed, pointing at the strip opens it. On a phone, all pages sit in one menu. The manager workspace shows only its own pages. A theme switch offers system, light, and dark. One choice covers the public site, sign-in, and the app. It is saved in the browser and starts as light.
 
 ### Manager Workspace
 
@@ -170,7 +170,7 @@ The public page (`/integrations`), the home page, and Settings share the same li
 - **SSO** — Google and Microsoft
 - **Email sign-in link** — email signup/sign-in (no password registration); verifies inbox before use
 - **Path chips** — plain-language next career step (mid-level, senior, staff/principal, manager, or not sure) sets `profiles.role_intent` before the main app
-- **Public site.** Home (`/`) shows how Evitrace works, with a walkthrough visitors can click through. Pricing (`/pricing`: Free / Team $12 / Enterprise, with a plan comparison table), integrations (`/integrations`), and the managers page (`/for-managers`) are separate pages. The site opens dark and has a light switch. Sign-in, signup, setup, and the team pilot screen share its look. Start free opens signup, and Request a team pilot opens the manager pilot screen. Design rules live in [`DESIGN.md`](DESIGN.md)
+- **Public site.** Home (`/`) shows how Evitrace works, with a walkthrough visitors can click through. Pricing (`/pricing`: Free / Team $12 / Enterprise, with a plan comparison table), integrations (`/integrations`), and the managers page (`/for-managers`) are separate pages. The site opens light and has a dark switch. Sign-in, signup, setup, and the team pilot screen share its look. Start free opens signup, and Request a team pilot opens the manager pilot screen. Design rules live in [`DESIGN.md`](DESIGN.md)
 - **Product events** — first-party `product_events` funnel table (landing → signup → framework → evidence → invite → manager review → paid beta)
 - **Funnel SQL pack** — twice-weekly success-criteria queries in [`docs/funnel-queries.md`](docs/funnel-queries.md)
 - **Paid beta** — `paid_beta_requests` table + event; email locked to verified auth user

@@ -36,7 +36,7 @@ Do not use them for buttons, large fills, or gradients.
 
 ## Theme
 
-- One choice (system, light, or dark) covers the public site, sign-in, and the app. It is saved in the browser and starts as dark.
+- One choice (system, light, or dark) covers the public site, sign-in, and the app. It is saved in the browser and starts as light.
 - `src/lib/theme.ts` owns it. `AppThemeScope` applies dark mode while a sign-in or app screen is mounted.
 - Dark values apply to screens only, so reports print on white.
 
