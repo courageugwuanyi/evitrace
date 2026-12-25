@@ -6,11 +6,10 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
-    "build:ext": "npm run generate:ext-icons && vite build -c vite.config.ext.ts",
+    "build:ext": "vite build -c vite.config.ext.ts",
     "build:ext:prod": "VITE_WEB_APP_URL=https://getevitrace.com npm run build:ext",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
-    "generate:ext-icons": "node scripts/generate-extension-icons.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
@@ -19,6 +18,7 @@
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
     "@nivo/radar": "^0.99.0",
+    "@phosphor-icons/react": "^2.1.10",
     "@radix-ui/react-accordion": "^1.2.12",
     "@radix-ui/react-alert-dialog": "^1.1.15",
     "@radix-ui/react-aspect-ratio": "^1.1.8",

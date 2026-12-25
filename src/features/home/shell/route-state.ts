@@ -50,6 +50,8 @@ export function getSettingsSectionPath(section: SettingsSection): string {
       return "/settings/team";
     case "notifications":
       return "/settings/notifications";
+    case "integrations":
+      return "/settings/integrations";
     case "extension":
       return "/settings/extension";
     case "framework":

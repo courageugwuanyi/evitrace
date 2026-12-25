@@ -50,20 +50,18 @@ export function ManagerReviewDrawer({
   return (
     <div className="fixed inset-0 z-50 overflow-hidden font-sans">
       <div
-        className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
+        className="absolute inset-0 bg-[var(--ev-overlay)] backdrop-blur-xs transition-opacity"
         onClick={onClose}
       />
 
-      <div className="absolute inset-y-0 right-0 w-full max-w-md border-l border-slate-200 bg-white shadow-2xl">
+      <div className="absolute inset-y-0 right-0 w-full max-w-md border-l border-slate-200 bg-card shadow-2xl">
         <div className="flex h-full flex-col justify-between">
           <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-5 py-4">
             <div className="flex items-center gap-2">
-              <span className="rounded border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold uppercase text-indigo-700">
+              <span className="rounded-md border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold uppercase text-indigo-700">
                 Inspection Pane
               </span>
-              <h3 className="text-xs font-bold uppercase tracking-wide text-slate-700">
-                Workspace Guidelines
-              </h3>
+              <h3 className="text-xs font-bold text-slate-700">Workspace Guidelines</h3>
             </div>
             <button
               type="button"
@@ -76,14 +74,12 @@ export function ManagerReviewDrawer({
 
           <div className="flex-1 space-y-6 overflow-y-auto p-5">
             <div className="space-y-1.5">
-              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                Item Title
-              </label>
+              <label className="block text-[10px] font-extrabold text-slate-400">Item Title</label>
               <h4 className="text-sm font-bold leading-snug text-slate-800">{itemTitle}</h4>
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+              <label className="block text-[10px] font-extrabold text-slate-400">
                 Content Description
               </label>
               <p className="whitespace-pre-wrap rounded-lg border border-slate-200/60 bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
@@ -94,7 +90,7 @@ export function ManagerReviewDrawer({
             <hr className="border-slate-100" />
 
             <div className="space-y-2">
-              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+              <label className="block text-[10px] font-extrabold text-slate-400">
                 Review Status Lozenges
               </label>
               <div className="grid grid-cols-2 gap-3">
@@ -104,7 +100,7 @@ export function ManagerReviewDrawer({
                   className={`cursor-pointer rounded-xl border p-3 text-left transition-all ${
                     reviewStatus === "verified"
                       ? "border-emerald-500 bg-emerald-50/40 text-emerald-900 ring-2 ring-emerald-500/20"
-                      : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+                      : "border-slate-200 bg-card text-slate-700 hover:border-slate-300"
                   }`}
                 >
                   <CheckCircle2
@@ -121,7 +117,7 @@ export function ManagerReviewDrawer({
                   className={`cursor-pointer rounded-xl border p-3 text-left transition-all ${
                     reviewStatus === "modification_required"
                       ? "border-amber-500 bg-amber-50/40 text-amber-900 ring-2 ring-amber-500/20"
-                      : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+                      : "border-slate-200 bg-card text-slate-700 hover:border-slate-300"
                   }`}
                 >
                   <AlertTriangle
@@ -135,7 +131,7 @@ export function ManagerReviewDrawer({
             </div>
 
             <div className="space-y-2">
-              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+              <label className="block text-[10px] font-extrabold text-slate-400">
                 Justification Notes{" "}
                 {reviewStatus === "modification_required" && (
                   <span className="font-bold text-rose-500">* Required</span>
@@ -150,7 +146,7 @@ export function ManagerReviewDrawer({
                     ? "Please outline exact adjustment criteria so this item can be revised."
                     : "Optional verification notes."
                 }
-                className="w-full resize-none rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-800 placeholder-slate-400 transition-all focus:border-indigo-500 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20"
+                className="w-full resize-none rounded-lg border border-slate-200 bg-card p-3 text-xs text-slate-800 placeholder-slate-400 transition-all focus:border-indigo-500 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20"
               />
               {isInterlockTriggered && (
                 <p className="flex items-center gap-1 text-[11px] font-medium text-amber-600">
@@ -165,7 +161,7 @@ export function ManagerReviewDrawer({
             <button
               type="button"
               onClick={onClose}
-              className="h-8 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="h-8 rounded-lg border border-slate-200 bg-card px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
               Cancel
             </button>
@@ -173,12 +169,12 @@ export function ManagerReviewDrawer({
               type="button"
               onClick={handleSubmit}
               disabled={isInterlockTriggered || submitting}
-              className={`h-8 rounded-lg px-4 text-xs font-bold text-white transition-colors ${
+              className={`h-8 rounded-lg px-4 text-xs font-bold text-[var(--ev-on-action)] transition-colors ${
                 isInterlockTriggered
                   ? "cursor-not-allowed bg-slate-300 text-slate-500"
                   : reviewStatus === "modification_required"
-                    ? "bg-amber-600 hover:bg-amber-700"
-                    : "bg-indigo-600 hover:bg-indigo-700"
+                    ? "bg-[var(--ev-amber)] !text-[#171920] hover:opacity-90"
+                    : "bg-[var(--ev-action)] hover:bg-[var(--ev-action-hover)]"
               }`}
             >
               {submitting

@@ -91,7 +91,10 @@ function averageQuestionWeight(
   key: "previousScore" | "currentScore",
 ): number {
   if (!questions || questions.length === 0) return DEFAULT_EFFECTIVENESS_WEIGHT;
-  const total = questions.reduce((sum, question) => sum + clampEffectivenessWeight(question[key]), 0);
+  const total = questions.reduce(
+    (sum, question) => sum + clampEffectivenessWeight(question[key]),
+    0,
+  );
   return +(total / questions.length).toFixed(2);
 }
 
@@ -191,7 +194,7 @@ export function triggerAssessmentPdfDownload(assessment: Assessment): void {
     <meta charset="utf-8" />
     <title>${safeReviewPeriod} Assessment Report</title>
     <style>
-      body { font-family: Inter, Arial, sans-serif; color: #172B4D; margin: 28px; }
+      body { font-family: Inter, Arial, sans-serif; color: #2C3262; margin: 28px; }
       h1 { margin: 0; font-size: 24px; }
       h2 { margin: 6px 0 0; font-size: 14px; color: #42526E; font-weight: 500; }
       h3 { margin: 20px 0 10px; font-size: 16px; }

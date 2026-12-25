@@ -44,7 +44,7 @@ function OverlayBackdrop({
       exit={{ opacity: 0 }}
       transition={{ duration: 0.15 }}
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
-      style={{ background: "rgba(9, 30, 66, 0.54)", backdropFilter: "blur(2px)" }}
+      style={{ background: "var(--ev-overlay)", backdropFilter: "blur(2px)" }}
       onClick={onClose}
     >
       {children}
@@ -68,7 +68,7 @@ function ObjectiveConfirmDialog({
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.96 }}
         transition={{ duration: 0.15 }}
-        className="bg-white rounded-lg shadow-2xl w-full max-w-md border"
+        className="bg-card rounded-2xl shadow-2xl w-full max-w-md border"
         style={{ borderColor: C.border }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -100,7 +100,7 @@ function ObjectiveConfirmDialog({
           <GhostBtn onClick={onCancel}>{cancelLabel}</GhostBtn>
           <button
             onClick={onConfirm}
-            className="px-3 py-1.5 rounded text-sm font-semibold text-white transition-colors"
+            className="px-3 py-1.5 rounded-lg text-sm font-semibold text-[var(--ev-on-action)] transition-colors"
             style={{ background: destructive ? C.red : C.primary }}
           >
             {confirmLabel}
@@ -129,27 +129,27 @@ export function CountdownBadge({ due }: { due?: string }) {
   const weeks = weeksBetween(new Date(), d);
   if (weeks < 0) {
     return (
-      <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-red-100 text-red-800">
+      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-red-100 text-red-800">
         Overdue by {Math.abs(weeks)} wk
       </span>
     );
   }
   if (weeks === 0) {
     return (
-      <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800">
+      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">
         Due this week
       </span>
     );
   }
   if (weeks <= 1) {
     return (
-      <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800">
+      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">
         Last week remaining
       </span>
     );
   }
   return (
-    <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700">
+    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700">
       {weeks} weeks remaining
     </span>
   );
@@ -220,7 +220,7 @@ function ArchivedObjectivesTable({
         <table className="w-full text-sm min-w-[640px]">
           <thead>
             <tr
-              className="text-left text-[11px] font-semibold uppercase tracking-wider border-b"
+              className="text-left text-[11px] font-semibold border-b"
               style={{ background: C.bg, borderColor: C.border, color: C.subtle }}
             >
               <ObjectiveTableHeader>Objective</ObjectiveTableHeader>
@@ -234,14 +234,11 @@ function ArchivedObjectivesTable({
             {items.map((o) => (
               <tr
                 key={o.id}
-                className="border-b last:border-0 hover:bg-[#FAFBFC]"
+                className="border-b last:border-0 hover:bg-[var(--ev-bg)]"
                 style={{ borderColor: C.border }}
               >
                 <ObjectiveTableCell>
-                  <div
-                    className="text-[10px] font-semibold uppercase tracking-wider"
-                    style={{ color: C.subtle }}
-                  >
+                  <div className="text-[10px] font-semibold " style={{ color: C.subtle }}>
                     {formatObjectiveCode(o)}
                   </div>
                   <div className="line-clamp-2 font-medium" style={{ color: C.navy }}>
@@ -262,7 +259,7 @@ function ArchivedObjectivesTable({
                     <button
                       onClick={() => onRestore(o)}
                       title="Restore to active board"
-                      className="p-1.5 rounded hover:bg-[#DEEBFF]"
+                      className="p-1.5 rounded-md hover:bg-[var(--ev-accent-soft)]"
                       style={{ color: C.primary }}
                     >
                       <ArchiveRestore size={15} />
@@ -270,7 +267,7 @@ function ArchivedObjectivesTable({
                     <button
                       onClick={() => onDelete(o)}
                       title="Permanently delete"
-                      className="p-1.5 rounded hover:bg-[#FFEBE6]"
+                      className="p-1.5 rounded-md hover:bg-[var(--ev-red-soft)]"
                       style={{ color: C.red }}
                     >
                       <Trash2 size={15} />
@@ -349,7 +346,7 @@ function ObjectiveCard({
       style={{ opacity: dragging ? 0.4 : 1 }}
     >
       <Card
-        className="relative p-4 hover:border-[#0052CC] transition-colors cursor-pointer"
+        className="relative p-4 hover:border-[var(--ev-accent)] transition-colors cursor-pointer"
         onClick={onOpen}
       >
         <button
@@ -362,7 +359,7 @@ function ObjectiveCard({
           className={`absolute top-3 right-3 p-1 rounded-md border shadow-sm transition-all duration-150 cursor-pointer ${
             isPinned
               ? "opacity-100 text-indigo-600 bg-indigo-50 border-indigo-200"
-              : "opacity-0 group-hover:opacity-100 bg-white border-slate-200 text-slate-400 hover:text-indigo-600"
+              : "opacity-0 group-hover:opacity-100 bg-card border-slate-200 text-slate-400 hover:text-indigo-600"
           }`}
           title={isPinned ? "Unpin objective from workspace" : "Pin objective to workspace"}
           aria-label={isPinned ? `Unpin ${o.title}` : `Pin ${o.title}`}
@@ -370,10 +367,7 @@ function ObjectiveCard({
           <Pin size={14} />
         </button>
         <div className="flex items-center justify-between">
-          <div
-            className="text-[10px] font-semibold uppercase tracking-wider"
-            style={{ color: C.subtle }}
-          >
+          <div className="text-[10px] font-semibold " style={{ color: C.subtle }}>
             {formatObjectiveCode(o)}
           </div>
           <div className="flex items-center gap-0.5">
@@ -386,7 +380,7 @@ function ObjectiveCard({
                     onMoveUp?.();
                   }}
                   disabled={!canMoveUp}
-                  className="p-1 rounded hover:bg-[#F4F5F7] disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="p-1 rounded-md hover:bg-[var(--ev-muted)] disabled:opacity-30 disabled:cursor-not-allowed"
                   style={{ color: C.subtle }}
                   title="Move up"
                   aria-label={`Move ${o.title} up`}
@@ -400,7 +394,7 @@ function ObjectiveCard({
                     onMoveDown?.();
                   }}
                   disabled={!canMoveDown}
-                  className="p-1 rounded hover:bg-[#F4F5F7] disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="p-1 rounded-md hover:bg-[var(--ev-muted)] disabled:opacity-30 disabled:cursor-not-allowed"
                   style={{ color: C.subtle }}
                   title="Move down"
                   aria-label={`Move ${o.title} down`}
@@ -421,10 +415,7 @@ function ObjectiveCard({
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Badge tone="info">{o.competency}</Badge>
           {o.isSample && (
-            <span
-              className="text-[10px] font-semibold uppercase tracking-wider"
-              style={{ color: C.subtle }}
-            >
+            <span className="text-[10px] font-semibold " style={{ color: C.subtle }}>
               Sample
             </span>
           )}
@@ -611,7 +602,7 @@ export function ObjectivesView({
                   ))}
                   {list.length === 0 && (
                     <div
-                      className="border border-dashed rounded p-6 text-center text-xs"
+                      className="border border-dashed rounded-lg p-6 text-center text-xs"
                       style={{ borderColor: C.border, color: C.subtle }}
                     >
                       {isOver ? "Drop to move here" : "Nothing here yet."}

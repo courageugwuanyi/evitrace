@@ -1,22 +1,12 @@
 import React, { useEffect, useLayoutEffect, useState } from "react";
 import { CheckCircle, AlertCircle, Mail, LogIn, KeyRound, User, Building2 } from "lucide-react";
-import {
-  GoogleBrandIcon,
-  MicrosoftBrandIcon,
-} from "@/features/marketing/brand-tool-icons";
+import { GoogleBrandIcon, MicrosoftBrandIcon } from "@/features/marketing/brand-tool-icons";
+import { AuthFrame } from "@/features/home/auth/auth-frame";
 import { AuthProvider, useAuth, isProfileComplete } from "@/lib/auth";
 import type { AuthUser } from "@/lib/api/mappers";
 import { supabase } from "@/lib/supabase";
 import { FrameworkProvider } from "@/context/FrameworkContext";
-import {
-  C,
-  BrandMark,
-  Card,
-  Input,
-  PasswordInput,
-  PrimaryBtn,
-  Field,
-} from "@/features/home/shared/ui-kit";
+import { C, Input, PasswordInput, PrimaryBtn, Field } from "@/features/home/shared/ui-kit";
 import { preferManagerWorkspaceSession } from "@/features/home/context/WorkspaceContext";
 import {
   MANAGER_ONBOARDING_CONTEXT_KEY,
@@ -53,8 +43,7 @@ function isManagerOnboardingContext(): boolean {
 // useLayoutEffect runs before the browser paints (so we can suppress the landing
 // flash for returning users), but it must fall back to useEffect on the server
 // to avoid React's SSR warning.
-const useIsomorphicLayoutEffect =
-  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 /**
  * Synchronously (client-only) detects whether a Supabase session is already
@@ -126,7 +115,10 @@ function shouldOpenSignInDirectly(): boolean {
 }
 
 function redirectAfterAuthSuccess() {
-  if (hasPendingWorkspaceInviteHash() || sessionStorage.getItem(MANAGER_ONBOARDING_CONTEXT_KEY) === "1") {
+  if (
+    hasPendingWorkspaceInviteHash() ||
+    sessionStorage.getItem(MANAGER_ONBOARDING_CONTEXT_KEY) === "1"
+  ) {
     preferManagerWorkspaceSession();
     window.sessionStorage.setItem(MANAGER_ONBOARDING_CONTEXT_KEY, "1");
     window.location.href = "/";
@@ -151,8 +143,8 @@ function SsoButton({ provider }: { provider: "Google" | "Microsoft" }) {
     <button
       type="button"
       onClick={() => (provider === "Google" ? signInWithGoogle() : signInWithMicrosoft())}
-      className="w-full h-10 px-3 rounded border flex items-center justify-center gap-2 text-sm font-semibold hover:bg-[#F4F5F7] transition-colors"
-      style={{ borderColor: C.border, color: C.navy, background: "#fff" }}
+      className="w-full h-11 px-3 rounded-lg border flex items-center justify-center gap-2.5 text-sm font-medium hover:border-[var(--ev-border-strong)] transition-colors"
+      style={{ borderColor: C.border, color: C.navy, background: C.card }}
     >
       {provider === "Google" ? <GoogleBrandIcon size={18} /> : <MicrosoftBrandIcon size={18} />}
       Continue with {provider}
@@ -160,13 +152,7 @@ function SsoButton({ provider }: { provider: "Google" | "Microsoft" }) {
   );
 }
 
-function SigninForm({
-  onSwitch,
-  notice,
-}: {
-  onSwitch: () => void;
-  notice?: string | null;
-}) {
+function SigninForm({ onSwitch, notice }: { onSwitch: () => void; notice?: string | null }) {
   const { requestMagicLink } = useAuth();
   const [email, setEmail] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -195,40 +181,42 @@ function SigninForm({
   }
 
   return (
-    <Card className="p-7">
-      <div className="text-xl font-bold" style={{ color: C.navy }}>
-        Welcome back
-      </div>
-      <div className="text-xs mt-1" style={{ color: C.subtle }}>
-        Sign in with Google, Microsoft, or a sign-in link to your email.
-      </div>
+    <>
       {notice ? (
         <div
           role="status"
           aria-live="polite"
-          className="mt-4 flex items-start gap-2 rounded-md border px-3 py-2 text-xs"
-          style={{ borderColor: "#ABF5D1", background: "#E3FCEF", color: "#006644" }}
+          className="mb-5 flex items-start gap-2 rounded-lg border px-3 py-2 text-[13px]"
+          style={{
+            borderColor: "var(--ev-green-line)",
+            background: "var(--ev-green-soft)",
+            color: "var(--ev-green-ink)",
+          }}
         >
           <CheckCircle size={14} className="mt-0.5 shrink-0" />
           <span>{notice}</span>
         </div>
       ) : null}
-      <div className="mt-5 space-y-2">
+      <div className="space-y-2.5">
         <SsoButton provider="Google" />
         <SsoButton provider="Microsoft" />
       </div>
       <div className="flex items-center gap-3 my-5">
         <div className="flex-1 h-px" style={{ background: C.border }} />
-        <span className="text-[11px] uppercase tracking-wider" style={{ color: C.subtle }}>
-          or email sign-in link
+        <span className="text-[13px]" style={{ color: C.subtle }}>
+          or use your email
         </span>
         <div className="flex-1 h-px" style={{ background: C.border }} />
       </div>
       {sent ? (
         <div className="space-y-3">
           <div
-            className="rounded-md border px-3 py-3 text-sm"
-            style={{ borderColor: "#57D9A3", background: "#E3FCEF", color: "#006644" }}
+            className="rounded-lg border px-3 py-3 text-sm"
+            style={{
+              borderColor: "var(--ev-green-line)",
+              background: "var(--ev-green-soft)",
+              color: "var(--ev-green-ink)",
+            }}
           >
             Link sent to <strong>{email.trim()}</strong>. Open it on this device. If it expired,
             request a new one below.
@@ -254,8 +242,12 @@ function SigninForm({
             <div
               role="alert"
               aria-live="polite"
-              className="flex items-start gap-2 rounded-md border px-3 py-2 text-xs"
-              style={{ borderColor: "#F5BCB1", background: "#FFEBE6", color: "#BF2600" }}
+              className="flex items-start gap-2 rounded-lg border px-3 py-2 text-xs"
+              style={{
+                borderColor: "var(--ev-red-line)",
+                background: "var(--ev-red-soft)",
+                color: "var(--ev-red-ink)",
+              }}
             >
               <AlertCircle size={14} className="mt-0.5 shrink-0" />
               <span>{err}</span>
@@ -263,6 +255,7 @@ function SigninForm({
           ) : null}
           <Field label="Work email" required>
             <Input
+              className="h-11"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -271,13 +264,13 @@ function SigninForm({
               autoComplete="email"
             />
           </Field>
-          <PrimaryBtn type="submit" className="w-full justify-center mt-2" disabled={submitting}>
+          <PrimaryBtn type="submit" className="h-11 w-full justify-center" disabled={submitting}>
             <LogIn size={14} />
             {submitting ? "Sending..." : "Email me a sign-in link"}
           </PrimaryBtn>
         </form>
       )}
-      <div className="text-xs text-center mt-4" style={{ color: C.subtle }}>
+      <div className="text-sm text-center mt-6" style={{ color: C.subtle }}>
         New to Evitrace?{" "}
         <button
           type="button"
@@ -288,13 +281,12 @@ function SigninForm({
           Create an account
         </button>
       </div>
-    </Card>
+    </>
   );
 }
 
 function SignupForm({ onSwitch }: { onSwitch: (notice?: string) => void }) {
   const { requestMagicLink } = useAuth();
-  const isManagerOnboarding = isManagerOnboardingContext();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -329,30 +321,27 @@ function SignupForm({ onSwitch }: { onSwitch: (notice?: string) => void }) {
   }
 
   return (
-    <Card className="p-7 sm:p-8">
-      <div className="text-xl font-bold" style={{ color: C.navy }}>
-        {isManagerOnboarding ? "Join as manager" : "Create your account"}
-      </div>
-      <div className="text-xs mt-1" style={{ color: C.subtle }}>
-        Continue with Google or Microsoft, or get a sign-in link by email. No password to remember.
-        We verify your email so paid-beta and invites stay real.
-      </div>
-      <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2">
+    <>
+      <div className="space-y-2.5">
         <SsoButton provider="Google" />
         <SsoButton provider="Microsoft" />
       </div>
       <div className="flex items-center gap-3 my-5">
         <div className="flex-1 h-px" style={{ background: C.border }} />
-        <span className="text-[11px] uppercase tracking-wider" style={{ color: C.subtle }}>
-          or email sign-in link
+        <span className="text-[13px]" style={{ color: C.subtle }}>
+          or use your email
         </span>
         <div className="flex-1 h-px" style={{ background: C.border }} />
       </div>
       {sent ? (
         <div className="space-y-3">
           <div
-            className="rounded-md border px-3 py-3 text-sm"
-            style={{ borderColor: "#57D9A3", background: "#E3FCEF", color: "#006644" }}
+            className="rounded-lg border px-3 py-3 text-sm"
+            style={{
+              borderColor: "var(--ev-green-line)",
+              background: "var(--ev-green-soft)",
+              color: "var(--ev-green-ink)",
+            }}
           >
             Check <strong>{email.trim()}</strong> for your link. After you open it, we&apos;ll ask
             which level path you&apos;re on.
@@ -378,8 +367,12 @@ function SignupForm({ onSwitch }: { onSwitch: (notice?: string) => void }) {
             <div
               role="alert"
               aria-live="polite"
-              className="flex items-start gap-2 rounded-md border px-3 py-2 text-xs"
-              style={{ borderColor: "#F5BCB1", background: "#FFEBE6", color: "#BF2600" }}
+              className="flex items-start gap-2 rounded-lg border px-3 py-2 text-xs"
+              style={{
+                borderColor: "var(--ev-red-line)",
+                background: "var(--ev-red-soft)",
+                color: "var(--ev-red-ink)",
+              }}
             >
               <AlertCircle size={14} className="mt-0.5 shrink-0" />
               <span>{err}</span>
@@ -387,6 +380,7 @@ function SignupForm({ onSwitch }: { onSwitch: (notice?: string) => void }) {
           ) : null}
           <Field label="Full name" required>
             <Input
+              className="h-11"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Jordan Mills"
@@ -395,6 +389,7 @@ function SignupForm({ onSwitch }: { onSwitch: (notice?: string) => void }) {
           </Field>
           <Field label="Work email" required>
             <Input
+              className="h-11"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -403,12 +398,12 @@ function SignupForm({ onSwitch }: { onSwitch: (notice?: string) => void }) {
               autoComplete="email"
             />
           </Field>
-          <PrimaryBtn type="submit" className="w-full justify-center" disabled={submitting}>
+          <PrimaryBtn type="submit" className="h-11 w-full justify-center" disabled={submitting}>
             {submitting ? "Sending..." : "Email me a sign-in link"}
           </PrimaryBtn>
         </form>
       )}
-      <div className="text-xs text-center mt-5" style={{ color: C.subtle }}>
+      <div className="text-sm text-center mt-6" style={{ color: C.subtle }}>
         Already have an account?{" "}
         <button
           type="button"
@@ -419,7 +414,7 @@ function SignupForm({ onSwitch }: { onSwitch: (notice?: string) => void }) {
           Sign in
         </button>
       </div>
-    </Card>
+    </>
   );
 }
 
@@ -441,9 +436,7 @@ function ProfileOnboardingForm({
     e.preventDefault();
     setErr(null);
 
-    const required = managerOnboarding
-      ? { currentLevel }
-      : { currentLevel, targetLevel, team };
+    const required = managerOnboarding ? { currentLevel } : { currentLevel, targetLevel, team };
 
     for (const value of Object.values(required)) {
       if (!String(value).trim()) {
@@ -479,124 +472,104 @@ function ProfileOnboardingForm({
   }
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center px-4 py-10"
-      style={{ background: C.bg, color: C.navy, fontFamily: "Inter, system-ui, sans-serif" }}
+    <AuthFrame
+      wide
+      title={managerOnboarding ? "Set up your manager profile" : "Complete your profile"}
+      intro={
+        managerOnboarding
+          ? "Add your job title so your engineers know who is confirming their work."
+          : "Google and Microsoft do not share your role, so we need a few details."
+      }
     >
-      <div className="w-full max-w-2xl">
-        <div className="flex items-center justify-center gap-2 mb-6">
-          <BrandMark size={36} />
-          <div className="leading-tight">
-            <div className="text-base font-bold tracking-tight" style={{ color: C.navy }}>
-              Evitrace
+      <form onSubmit={submit} className="space-y-6">
+        {err && (
+          <div
+            role="alert"
+            aria-live="polite"
+            className="flex items-start gap-2 rounded-lg border px-3 py-2 text-xs"
+            style={{
+              borderColor: "var(--ev-red-line)",
+              background: "var(--ev-red-soft)",
+              color: "var(--ev-red-ink)",
+            }}
+          >
+            <AlertCircle size={14} className="mt-0.5 shrink-0" />
+            <span>{err}</span>
+          </div>
+        )}
+        {managerOnboarding ? (
+          <section>
+            <div className="text-[11px] font-bold mb-3" style={{ color: C.subtle }}>
+              Manager Profile
             </div>
-            <div className="text-[10px] uppercase tracking-wider" style={{ color: C.subtle }}>
-              Performance Intelligence
-            </div>
-          </div>
-        </div>
-        <Card className="p-7 sm:p-8">
-          <div className="text-xl font-bold" style={{ color: C.navy }}>
-            {managerOnboarding ? "Complete Your Manager Profile" : "Complete your profile"}
-          </div>
-          <div className="text-xs mt-1" style={{ color: C.subtle }}>
-            {managerOnboarding ? (
-              "Set your professional title to connect with your engineer's workspace metrics."
-            ) : (
-              <>
-                Google and Microsoft sign-in do not share your role details. Fields marked{" "}
-                <span style={{ color: "#DE350B" }}>*</span> are required to use Evitrace.
-              </>
-            )}
-          </div>
-          <form onSubmit={submit} className="space-y-6 mt-6">
-            {err && (
-              <div
-                role="alert"
-                aria-live="polite"
-                className="flex items-start gap-2 rounded-md border px-3 py-2 text-xs"
-                style={{ borderColor: "#F5BCB1", background: "#FFEBE6", color: "#BF2600" }}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field
+                label="Corporate title"
+                required
+                hint='For example: "Engineering Manager", "Director of Engineering", or "VP of Engineering".'
               >
-                <AlertCircle size={14} className="mt-0.5 shrink-0" />
-                <span>{err}</span>
+                <Input
+                  className="h-11"
+                  value={currentLevel}
+                  onChange={(e) => setCurrentLevel(e.target.value)}
+                  placeholder="Engineering Manager"
+                />
+              </Field>
+              <Field label="Management track level" optional>
+                <Input
+                  className="h-11"
+                  value={targetLevel}
+                  onChange={(e) => setTargetLevel(e.target.value)}
+                  placeholder="M2 (optional)"
+                />
+              </Field>
+            </div>
+          </section>
+        ) : (
+          <section>
+            <div className="text-[11px] font-bold mb-3" style={{ color: C.subtle }}>
+              Role & Levels
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field
+                label="Current Job Title / Level"
+                required
+                hint="Your current role or title in your organization."
+              >
+                <Input
+                  className="h-11"
+                  value={currentLevel}
+                  onChange={(e) => setCurrentLevel(e.target.value)}
+                  placeholder="Associate Software Engineer"
+                />
+              </Field>
+              <Field label="Target level" required hint="The next level you're aiming for.">
+                <Input
+                  className="h-11"
+                  value={targetLevel}
+                  onChange={(e) => setTargetLevel(e.target.value)}
+                  placeholder="Staff Engineer"
+                />
+              </Field>
+              <div className="sm:col-span-2">
+                <Field label="Business unit / Team" required>
+                  <Input
+                    className="h-11"
+                    value={team}
+                    onChange={(e) => setTeam(e.target.value)}
+                    placeholder="Payments Platform"
+                    icon={<Building2 size={14} />}
+                  />
+                </Field>
               </div>
-            )}
-            {managerOnboarding ? (
-              <section>
-                <div
-                  className="text-[11px] font-bold uppercase tracking-wider mb-3"
-                  style={{ color: C.subtle }}
-                >
-                  Manager Profile
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Field
-                    label="Corporate title"
-                    required
-                    hint='For example: "Engineering Manager", "Director of Engineering", or "VP of Engineering".'
-                  >
-                    <Input
-                      value={currentLevel}
-                      onChange={(e) => setCurrentLevel(e.target.value)}
-                      placeholder="Engineering Manager"
-                    />
-                  </Field>
-                  <Field label="Management track level" optional>
-                    <Input
-                      value={targetLevel}
-                      onChange={(e) => setTargetLevel(e.target.value)}
-                      placeholder="M2 (optional)"
-                    />
-                  </Field>
-                </div>
-              </section>
-            ) : (
-              <section>
-                <div
-                  className="text-[11px] font-bold uppercase tracking-wider mb-3"
-                  style={{ color: C.subtle }}
-                >
-                  Role & Levels
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Field
-                    label="Current Job Title / Level"
-                    required
-                    hint="Your current role or title in your organization."
-                  >
-                    <Input
-                      value={currentLevel}
-                      onChange={(e) => setCurrentLevel(e.target.value)}
-                      placeholder="Associate Software Engineer"
-                    />
-                  </Field>
-                  <Field label="Target level" required hint="The next level you're aiming for.">
-                    <Input
-                      value={targetLevel}
-                      onChange={(e) => setTargetLevel(e.target.value)}
-                      placeholder="Staff Engineer"
-                    />
-                  </Field>
-                  <div className="sm:col-span-2">
-                    <Field label="Business unit / Team" required>
-                      <Input
-                        value={team}
-                        onChange={(e) => setTeam(e.target.value)}
-                        placeholder="Payments Platform"
-                        icon={<Building2 size={14} />}
-                      />
-                    </Field>
-                  </div>
-                </div>
-              </section>
-            )}
-            <PrimaryBtn type="submit" className="w-full justify-center" disabled={submitting}>
-              {managerOnboarding ? "Complete Setup & Launch Workspace" : "Continue to Evitrace"}
-            </PrimaryBtn>
-          </form>
-        </Card>
-      </div>
-    </div>
+            </div>
+          </section>
+        )}
+        <PrimaryBtn type="submit" className="h-11 w-full justify-center" disabled={submitting}>
+          {managerOnboarding ? "Finish setup" : "Continue to Evitrace"}
+        </PrimaryBtn>
+      </form>
+    </AuthFrame>
   );
 }
 
@@ -615,6 +588,28 @@ function AuthScreens() {
       /* ignore */
     }
   }
+
+  // Other public pages open sign-in, signup and the pilot screen with /#login, /#signup and /#pilot.
+  useIsomorphicLayoutEffect(() => {
+    const target = window.location.hash;
+    if (target !== "#login" && target !== "#signup" && target !== "#pilot") return;
+    window.history.replaceState(
+      window.history.state,
+      "",
+      window.location.pathname + window.location.search,
+    );
+    setShowLanding(false);
+    if (target === "#pilot") {
+      void track("primary_cta_clicked", { cta_id: "request_team_pilot" });
+      setShowTeamPilot(true);
+      return;
+    }
+    if (target === "#signup") {
+      rememberWedgePreselect();
+      void track("primary_cta_clicked", { cta_id: "start_tracing_free" });
+    }
+    setMode(target === "#signup" ? "signup" : "signin");
+  }, []);
 
   if (showLanding) {
     return (
@@ -664,40 +659,38 @@ function AuthScreens() {
   }
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center px-4 py-10"
-      style={{ background: C.bg, color: C.navy, fontFamily: '"IBM Plex Sans", "Segoe UI", sans-serif' }}
+    <AuthFrame
+      title={
+        mode === "signin"
+          ? "Welcome back"
+          : isManagerOnboardingContext()
+            ? "Join as a manager"
+            : "Create your account"
+      }
+      intro={
+        mode === "signin"
+          ? "Pick up where you left off."
+          : "Free during the beta. There is no password to remember."
+      }
+      onHome={() => setShowLanding(true)}
     >
-      <div className={`w-full ${mode === "signup" ? "max-w-lg" : "max-w-md"}`}>
-        <div className="flex items-center justify-center gap-2 mb-6">
-          <BrandMark size={36} />
-          <div className="leading-tight">
-            <div className="text-base font-bold tracking-tight" style={{ color: C.navy }}>
-              Evitrace
-            </div>
-            <div className="text-[10px] uppercase tracking-wider" style={{ color: C.subtle }}>
-              Save · Match · Confirm
-            </div>
-          </div>
-        </div>
-        {mode === "signin" ? (
-          <SigninForm
-            notice={signinNotice}
-            onSwitch={() => {
-              setSigninNotice(null);
-              setMode("signup");
-            }}
-          />
-        ) : (
-          <SignupForm
-            onSwitch={(notice) => {
-              setSigninNotice(notice ?? null);
-              setMode("signin");
-            }}
-          />
-        )}
-      </div>
-    </div>
+      {mode === "signin" ? (
+        <SigninForm
+          notice={signinNotice}
+          onSwitch={() => {
+            setSigninNotice(null);
+            setMode("signup");
+          }}
+        />
+      ) : (
+        <SignupForm
+          onSwitch={(notice) => {
+            setSigninNotice(notice ?? null);
+            setMode("signin");
+          }}
+        />
+      )}
+    </AuthFrame>
   );
 }
 
@@ -734,80 +727,64 @@ function PasswordRecoveryForm() {
   }
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center px-4 py-10"
-      style={{ background: C.bg, color: C.navy, fontFamily: "Inter, system-ui, sans-serif" }}
+    <AuthFrame
+      title="Choose a new password"
+      intro="You can still sign in with Google, Microsoft or an email link."
     >
-      <div className="w-full max-w-md">
-        <div className="flex items-center justify-center gap-2 mb-6">
-          <BrandMark size={36} />
-          <div className="leading-tight">
-            <div className="text-base font-bold tracking-tight" style={{ color: C.navy }}>
-              Evitrace
-            </div>
-            <div className="text-[10px] uppercase tracking-wider" style={{ color: C.subtle }}>
-              Save · Match · Confirm
-            </div>
+      <form onSubmit={submit} className="space-y-4">
+        {err && (
+          <div
+            role="alert"
+            aria-live="polite"
+            className="flex items-start gap-2 rounded-lg border px-3 py-2 text-xs"
+            style={{
+              borderColor: "var(--ev-red-line)",
+              background: "var(--ev-red-soft)",
+              color: "var(--ev-red-ink)",
+            }}
+          >
+            <AlertCircle size={14} className="mt-0.5 shrink-0" />
+            <span>{err}</span>
           </div>
-        </div>
-        <Card className="p-7">
-          <div className="text-xl font-bold" style={{ color: C.navy }}>
-            Choose a new password
-          </div>
-          <div className="text-xs mt-1" style={{ color: C.subtle }}>
-            After this you can keep using a sign-in link or SSO. Password remains available for this
-            account if you set one.
-          </div>
-          <form onSubmit={submit} className="space-y-4 mt-5">
-            {err && (
-              <div
-                role="alert"
-                aria-live="polite"
-                className="flex items-start gap-2 rounded-md border px-3 py-2 text-xs"
-                style={{ borderColor: "#F5BCB1", background: "#FFEBE6", color: "#BF2600" }}
-              >
-                <AlertCircle size={14} className="mt-0.5 shrink-0" />
-                <span>{err}</span>
-              </div>
-            )}
-            <Field label="New password" required hint="At least 8 characters.">
-              <PasswordInput
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="New password"
-                autoComplete="new-password"
-                icon={<KeyRound size={14} />}
-              />
-            </Field>
-            <Field label="Confirm password" required>
-              <PasswordInput
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Confirm password"
-                autoComplete="new-password"
-                icon={<KeyRound size={14} />}
-              />
-            </Field>
-            <PrimaryBtn type="submit" className="w-full justify-center" disabled={submitting}>
-              {submitting ? "Saving..." : "Save password"}
-            </PrimaryBtn>
-          </form>
-          <div className="text-xs text-center mt-4" style={{ color: C.subtle }}>
-            <button
-              type="button"
-              onClick={() => {
-                clearPasswordRecovery();
-                void signout();
-              }}
-              className="font-semibold"
-              style={{ color: C.primary }}
-            >
-              Cancel and sign out
-            </button>
-          </div>
-        </Card>
+        )}
+        <Field label="New password" required hint="At least 8 characters.">
+          <PasswordInput
+            className="h-11"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="New password"
+            autoComplete="new-password"
+            icon={<KeyRound size={14} />}
+          />
+        </Field>
+        <Field label="Confirm password" required>
+          <PasswordInput
+            className="h-11"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            placeholder="Confirm password"
+            autoComplete="new-password"
+            icon={<KeyRound size={14} />}
+          />
+        </Field>
+        <PrimaryBtn type="submit" className="h-11 w-full justify-center" disabled={submitting}>
+          {submitting ? "Saving..." : "Save password"}
+        </PrimaryBtn>
+      </form>
+      <div className="text-sm text-center mt-6" style={{ color: C.subtle }}>
+        <button
+          type="button"
+          onClick={() => {
+            clearPasswordRecovery();
+            void signout();
+          }}
+          className="font-semibold"
+          style={{ color: C.primary }}
+        >
+          Cancel and sign out
+        </button>
       </div>
-    </div>
+    </AuthFrame>
   );
 }
 
@@ -932,12 +909,9 @@ function PaidBetaGate() {
   return (
     <div
       className="fixed inset-0 z-[80] flex items-center justify-center p-4"
-      style={{ background: "rgba(9, 30, 66, 0.54)" }}
+      style={{ background: "var(--ev-overlay)" }}
     >
-      <PaidBetaInterestForm
-        onClose={() => setOpen(false)}
-        onNeedSignIn={() => setOpen(false)}
-      />
+      <PaidBetaInterestForm onClose={() => setOpen(false)} onNeedSignIn={() => setOpen(false)} />
     </div>
   );
 }

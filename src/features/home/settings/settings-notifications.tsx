@@ -185,7 +185,11 @@ export function NotificationsSettings() {
     next[index] = normalizeWallClockTime(nextValue) ?? nextValue;
     setTimeSlots(next);
     const sanitized = [
-      ...new Set(next.map((value) => normalizeWallClockTime(value)).filter((value): value is string => Boolean(value))),
+      ...new Set(
+        next
+          .map((value) => normalizeWallClockTime(value))
+          .filter((value): value is string => Boolean(value)),
+      ),
     ].sort();
     if (sanitized.length > 0) {
       persist({ extensionPromptTimes: sanitized });
@@ -198,7 +202,9 @@ export function NotificationsSettings() {
     persist({
       extensionPromptTimes: [
         ...new Set(
-          next.map((value) => normalizeWallClockTime(value)).filter((value): value is string => Boolean(value)),
+          next
+            .map((value) => normalizeWallClockTime(value))
+            .filter((value): value is string => Boolean(value)),
         ),
       ].sort(),
     });
@@ -209,7 +215,11 @@ export function NotificationsSettings() {
     const next = timeSlots.filter((_, slotIndex) => slotIndex !== index);
     setTimeSlots(next);
     const sanitized = [
-      ...new Set(next.map((value) => normalizeWallClockTime(value)).filter((value): value is string => Boolean(value))),
+      ...new Set(
+        next
+          .map((value) => normalizeWallClockTime(value))
+          .filter((value): value is string => Boolean(value)),
+      ),
     ].sort();
     persist({ extensionPromptTimes: sanitized.length > 0 ? sanitized : ["16:00"] });
   }
@@ -300,14 +310,14 @@ export function NotificationsSettings() {
                   type="time"
                   value={slot}
                   onChange={(event) => updateTimeSlot(idx, event.target.value)}
-                  className="h-9 w-full px-2 rounded border text-sm bg-[#F4F5F7] focus:bg-white outline-none"
+                  className="h-9 w-full px-2 rounded-lg border text-sm bg-[var(--ev-muted)] focus:bg-card outline-none"
                   style={{ borderColor: C.border, color: C.navy }}
                 />
                 <button
                   type="button"
                   onClick={() => removeTimeSlot(idx)}
                   disabled={timeSlots.length <= 1}
-                  className="h-9 w-9 rounded border inline-flex items-center justify-center disabled:opacity-50"
+                  className="h-9 w-9 rounded-lg border inline-flex items-center justify-center disabled:opacity-50"
                   style={{ borderColor: C.border, color: C.slate }}
                   title="Remove time"
                 >
@@ -318,7 +328,7 @@ export function NotificationsSettings() {
             <button
               type="button"
               onClick={addTimeSlot}
-              className="h-8 px-2.5 rounded border inline-flex items-center gap-1 text-xs font-semibold"
+              className="h-8 px-2.5 rounded-md border inline-flex items-center gap-1 text-xs font-semibold"
               style={{ borderColor: C.border, color: C.primary }}
             >
               <Plus size={12} />
@@ -360,7 +370,7 @@ export function NotificationsSettings() {
                 setSnoozeMinutes(next);
                 persist({ extensionSnoozeMinutes: next });
               }}
-              className="h-9 w-full px-2 rounded border text-sm bg-[#F4F5F7] focus:bg-white outline-none"
+              className="h-9 w-full px-2 rounded-lg border text-sm bg-[var(--ev-muted)] focus:bg-card outline-none"
               style={{ borderColor: C.border, color: C.navy }}
             >
               {[5, 10, 15, 20, 30, 45, 60].map((minutes) => (
@@ -383,7 +393,7 @@ export function NotificationsSettings() {
                 persist({ extensionTimezone: next });
                 saveProfileTimezoneMutation.mutate(next);
               }}
-              className="h-9 w-[270px] px-2 rounded border text-sm bg-[#F4F5F7] focus:bg-white outline-none"
+              className="h-9 w-[270px] px-2 rounded-lg border text-sm bg-[var(--ev-muted)] focus:bg-card outline-none"
               style={{ borderColor: C.border, color: C.navy }}
             >
               {timezoneOptions.map((option) => (

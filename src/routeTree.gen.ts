@@ -15,9 +15,12 @@ import { Route as ReportRouteImport } from './routes/report'
 import { Route as ReadinessRouteImport } from './routes/readiness'
 import { Route as RadarRouteImport } from './routes/radar'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as ObjectivesRouteImport } from './routes/objectives'
 import { Route as KnowledgeRouteImport } from './routes/knowledge'
 import { Route as InviteRouteImport } from './routes/invite'
+import { Route as IntegrationsRouteImport } from './routes/integrations'
+import { Route as ForManagersRouteImport } from './routes/for-managers'
 import { Route as FeedbackRouteImport } from './routes/feedback'
 import { Route as EvidenceRouteImport } from './routes/evidence'
 import { Route as IndexRouteImport } from './routes/index'
@@ -25,6 +28,7 @@ import { Route as TeamEngineerIdRouteImport } from './routes/team.$engineerId'
 import { Route as SettingsTeamRouteImport } from './routes/settings.team'
 import { Route as SettingsProfileRouteImport } from './routes/settings.profile'
 import { Route as SettingsNotificationsRouteImport } from './routes/settings.notifications'
+import { Route as SettingsIntegrationsRouteImport } from './routes/settings.integrations'
 import { Route as SettingsFrameworkRouteImport } from './routes/settings.framework'
 import { Route as SettingsExtensionRouteImport } from './routes/settings.extension'
 import { Route as SettingsDashboardRouteImport } from './routes/settings.dashboard'
@@ -60,6 +64,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
   path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ObjectivesRoute = ObjectivesRouteImport.update({
   id: '/objectives',
   path: '/objectives',
@@ -73,6 +82,16 @@ const KnowledgeRoute = KnowledgeRouteImport.update({
 const InviteRoute = InviteRouteImport.update({
   id: '/invite',
   path: '/invite',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IntegrationsRoute = IntegrationsRouteImport.update({
+  id: '/integrations',
+  path: '/integrations',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForManagersRoute = ForManagersRouteImport.update({
+  id: '/for-managers',
+  path: '/for-managers',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FeedbackRoute = FeedbackRouteImport.update({
@@ -110,6 +129,11 @@ const SettingsNotificationsRoute = SettingsNotificationsRouteImport.update({
   path: '/notifications',
   getParentRoute: () => SettingsRoute,
 } as any)
+const SettingsIntegrationsRoute = SettingsIntegrationsRouteImport.update({
+  id: '/integrations',
+  path: '/integrations',
+  getParentRoute: () => SettingsRoute,
+} as any)
 const SettingsFrameworkRoute = SettingsFrameworkRouteImport.update({
   id: '/framework',
   path: '/framework',
@@ -135,9 +159,12 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/evidence': typeof EvidenceRoute
   '/feedback': typeof FeedbackRoute
+  '/for-managers': typeof ForManagersRoute
+  '/integrations': typeof IntegrationsRoute
   '/invite': typeof InviteRoute
   '/knowledge': typeof KnowledgeRoute
   '/objectives': typeof ObjectivesRoute
+  '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/radar': typeof RadarRoute
   '/readiness': typeof ReadinessRoute
@@ -147,6 +174,7 @@ export interface FileRoutesByFullPath {
   '/settings/dashboard': typeof SettingsDashboardRoute
   '/settings/extension': typeof SettingsExtensionRoute
   '/settings/framework': typeof SettingsFrameworkRoute
+  '/settings/integrations': typeof SettingsIntegrationsRoute
   '/settings/notifications': typeof SettingsNotificationsRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/team': typeof SettingsTeamRoute
@@ -157,9 +185,12 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/evidence': typeof EvidenceRoute
   '/feedback': typeof FeedbackRoute
+  '/for-managers': typeof ForManagersRoute
+  '/integrations': typeof IntegrationsRoute
   '/invite': typeof InviteRoute
   '/knowledge': typeof KnowledgeRoute
   '/objectives': typeof ObjectivesRoute
+  '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/radar': typeof RadarRoute
   '/readiness': typeof ReadinessRoute
@@ -169,6 +200,7 @@ export interface FileRoutesByTo {
   '/settings/dashboard': typeof SettingsDashboardRoute
   '/settings/extension': typeof SettingsExtensionRoute
   '/settings/framework': typeof SettingsFrameworkRoute
+  '/settings/integrations': typeof SettingsIntegrationsRoute
   '/settings/notifications': typeof SettingsNotificationsRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/team': typeof SettingsTeamRoute
@@ -180,9 +212,12 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/evidence': typeof EvidenceRoute
   '/feedback': typeof FeedbackRoute
+  '/for-managers': typeof ForManagersRoute
+  '/integrations': typeof IntegrationsRoute
   '/invite': typeof InviteRoute
   '/knowledge': typeof KnowledgeRoute
   '/objectives': typeof ObjectivesRoute
+  '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/radar': typeof RadarRoute
   '/readiness': typeof ReadinessRoute
@@ -192,6 +227,7 @@ export interface FileRoutesById {
   '/settings/dashboard': typeof SettingsDashboardRoute
   '/settings/extension': typeof SettingsExtensionRoute
   '/settings/framework': typeof SettingsFrameworkRoute
+  '/settings/integrations': typeof SettingsIntegrationsRoute
   '/settings/notifications': typeof SettingsNotificationsRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/team': typeof SettingsTeamRoute
@@ -204,9 +240,12 @@ export interface FileRouteTypes {
     | '/'
     | '/evidence'
     | '/feedback'
+    | '/for-managers'
+    | '/integrations'
     | '/invite'
     | '/knowledge'
     | '/objectives'
+    | '/pricing'
     | '/privacy'
     | '/radar'
     | '/readiness'
@@ -216,6 +255,7 @@ export interface FileRouteTypes {
     | '/settings/dashboard'
     | '/settings/extension'
     | '/settings/framework'
+    | '/settings/integrations'
     | '/settings/notifications'
     | '/settings/profile'
     | '/settings/team'
@@ -226,9 +266,12 @@ export interface FileRouteTypes {
     | '/'
     | '/evidence'
     | '/feedback'
+    | '/for-managers'
+    | '/integrations'
     | '/invite'
     | '/knowledge'
     | '/objectives'
+    | '/pricing'
     | '/privacy'
     | '/radar'
     | '/readiness'
@@ -238,6 +281,7 @@ export interface FileRouteTypes {
     | '/settings/dashboard'
     | '/settings/extension'
     | '/settings/framework'
+    | '/settings/integrations'
     | '/settings/notifications'
     | '/settings/profile'
     | '/settings/team'
@@ -248,9 +292,12 @@ export interface FileRouteTypes {
     | '/'
     | '/evidence'
     | '/feedback'
+    | '/for-managers'
+    | '/integrations'
     | '/invite'
     | '/knowledge'
     | '/objectives'
+    | '/pricing'
     | '/privacy'
     | '/radar'
     | '/readiness'
@@ -260,6 +307,7 @@ export interface FileRouteTypes {
     | '/settings/dashboard'
     | '/settings/extension'
     | '/settings/framework'
+    | '/settings/integrations'
     | '/settings/notifications'
     | '/settings/profile'
     | '/settings/team'
@@ -271,9 +319,12 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   EvidenceRoute: typeof EvidenceRoute
   FeedbackRoute: typeof FeedbackRoute
+  ForManagersRoute: typeof ForManagersRoute
+  IntegrationsRoute: typeof IntegrationsRoute
   InviteRoute: typeof InviteRoute
   KnowledgeRoute: typeof KnowledgeRoute
   ObjectivesRoute: typeof ObjectivesRoute
+  PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
   RadarRoute: typeof RadarRoute
   ReadinessRoute: typeof ReadinessRoute
@@ -327,6 +378,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/objectives': {
       id: '/objectives'
       path: '/objectives'
@@ -346,6 +404,20 @@ declare module '@tanstack/react-router' {
       path: '/invite'
       fullPath: '/invite'
       preLoaderRoute: typeof InviteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/integrations': {
+      id: '/integrations'
+      path: '/integrations'
+      fullPath: '/integrations'
+      preLoaderRoute: typeof IntegrationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/for-managers': {
+      id: '/for-managers'
+      path: '/for-managers'
+      fullPath: '/for-managers'
+      preLoaderRoute: typeof ForManagersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/feedback': {
@@ -397,6 +469,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsNotificationsRouteImport
       parentRoute: typeof SettingsRoute
     }
+    '/settings/integrations': {
+      id: '/settings/integrations'
+      path: '/integrations'
+      fullPath: '/settings/integrations'
+      preLoaderRoute: typeof SettingsIntegrationsRouteImport
+      parentRoute: typeof SettingsRoute
+    }
     '/settings/framework': {
       id: '/settings/framework'
       path: '/framework'
@@ -432,6 +511,7 @@ interface SettingsRouteChildren {
   SettingsDashboardRoute: typeof SettingsDashboardRoute
   SettingsExtensionRoute: typeof SettingsExtensionRoute
   SettingsFrameworkRoute: typeof SettingsFrameworkRoute
+  SettingsIntegrationsRoute: typeof SettingsIntegrationsRoute
   SettingsNotificationsRoute: typeof SettingsNotificationsRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
   SettingsTeamRoute: typeof SettingsTeamRoute
@@ -441,6 +521,7 @@ const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsDashboardRoute: SettingsDashboardRoute,
   SettingsExtensionRoute: SettingsExtensionRoute,
   SettingsFrameworkRoute: SettingsFrameworkRoute,
+  SettingsIntegrationsRoute: SettingsIntegrationsRoute,
   SettingsNotificationsRoute: SettingsNotificationsRoute,
   SettingsProfileRoute: SettingsProfileRoute,
   SettingsTeamRoute: SettingsTeamRoute,
@@ -466,9 +547,12 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   EvidenceRoute: EvidenceRoute,
   FeedbackRoute: FeedbackRoute,
+  ForManagersRoute: ForManagersRoute,
+  IntegrationsRoute: IntegrationsRoute,
   InviteRoute: InviteRoute,
   KnowledgeRoute: KnowledgeRoute,
   ObjectivesRoute: ObjectivesRoute,
+  PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
   RadarRoute: RadarRoute,
   ReadinessRoute: ReadinessRoute,

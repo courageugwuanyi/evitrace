@@ -88,9 +88,7 @@ export function ReportView({
   pinnedReportIds,
   onToggleReportPin,
 }: ReportViewProps) {
-  const startReviewLabel = wizardDraft
-    ? "Resume Performance Review"
-    : "Start Performance Review";
+  const startReviewLabel = wizardDraft ? "Resume Performance Review" : "Start Performance Review";
   const { categories, getQuestionsForCategory } = useFramework();
   const frameworkCategoryMap = useMemo(
     () => buildFrameworkCategoryMapFromContext(categories, getQuestionsForCategory),
@@ -250,15 +248,15 @@ export function ReportView({
       </div>
 
       <article
-        className="max-w-4xl mx-auto bg-white border rounded shadow-md p-5 sm:p-10 print-document print:w-full print:m-0 print:p-0 print:text-slate-900 print:border-slate-200"
+        className="max-w-4xl mx-auto bg-card border rounded-lg shadow-md p-5 sm:p-10 print-document print:w-full print:m-0 print:p-0 print:text-slate-900 print:border-slate-200"
         style={{ borderColor: C.border }}
       >
         <header className="print:break-inside-avoid">
           <div className="flex items-start justify-between gap-4 mb-2 flex-wrap">
             <div className="flex items-center gap-2 min-w-0">
               <div
-                className="w-8 h-8 rounded flex items-center justify-center shrink-0"
-                style={{ background: C.primary }}
+                className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+                style={{ background: C.action }}
               >
                 <RadarIcon size={18} color="#fff" />
               </div>
@@ -328,7 +326,7 @@ export function ReportView({
           <SectionHeading icon={<TrendingUp size={18} />} title="Competency Delta" />
           {deltas.length === 0 ? (
             <div
-              className="mt-3 text-sm p-4 rounded border border-dashed"
+              className="mt-3 text-sm p-4 rounded-lg border border-dashed"
               style={{ color: C.subtle, borderColor: C.border }}
             >
               No score changes were recorded in this review.
@@ -355,7 +353,7 @@ export function ReportView({
                     </div>
                     <div
                       className="h-2 rounded-full overflow-hidden"
-                      style={{ background: "#EBECF0" }}
+                      style={{ background: "var(--ev-muted-strong)" }}
                     >
                       <div
                         className="h-full rounded-full"
@@ -391,7 +389,7 @@ export function ReportView({
               return (
                 <div
                   key={categoryName}
-                  className="rounded border p-4"
+                  className="rounded-lg border p-4"
                   style={{ borderColor: C.border }}
                 >
                   <div className="text-sm font-semibold" style={{ color: C.navy }}>
@@ -414,7 +412,7 @@ export function ReportView({
           <SectionHeading icon={<AlignLeft size={18} />} title="Justification Notes Log" />
           {justification.length === 0 ? (
             <div
-              className="mt-3 text-sm p-4 rounded border border-dashed"
+              className="mt-3 text-sm p-4 rounded-lg border border-dashed"
               style={{ color: C.subtle, borderColor: C.border }}
             >
               No justification notes were attached to changed scores.
@@ -424,8 +422,8 @@ export function ReportView({
               {justification.map(({ cat, sub, q }, i) => (
                 <li
                   key={i}
-                  className="p-4 rounded border print:break-inside-avoid"
-                  style={{ borderColor: C.border, background: "#FFFFFF" }}
+                  className="p-4 rounded-lg border print:break-inside-avoid"
+                  style={{ borderColor: C.border, background: C.card }}
                 >
                   <div className="flex items-center gap-2 flex-wrap">
                     <Badge tone="info">{cat}</Badge>
@@ -449,7 +447,7 @@ export function ReportView({
           <SectionHeading icon={<Award size={18} />} title="Highlighted Evidence" />
           {highlightedEvidence.length === 0 ? (
             <div
-              className="mt-3 text-sm p-4 rounded border border-dashed"
+              className="mt-3 text-sm p-4 rounded-lg border border-dashed"
               style={{ color: C.subtle, borderColor: C.border }}
             >
               No evidence was attached during the review.
@@ -460,7 +458,7 @@ export function ReportView({
                 <div
                   key={e.id}
                   className="border-l-4 pl-4 py-3 pr-4 rounded-sm print:break-inside-avoid"
-                  style={{ borderColor: C.primary, background: "#FAFBFC" }}
+                  style={{ borderColor: C.primary, background: "var(--ev-bg)" }}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="text-[15px] font-bold" style={{ color: C.navy }}>
@@ -473,7 +471,7 @@ export function ReportView({
                   </p>
                   <div
                     className="mt-2 flex items-center gap-1.5 text-xs font-medium"
-                    style={{ color: "#006644" }}
+                    style={{ color: "var(--ev-green-ink)" }}
                   >
                     <CheckCircle size={13} />
                     Verified on {formatDisplayDate(e.date)}
@@ -501,7 +499,7 @@ export function ReportView({
           </p>
           {resources.length === 0 ? (
             <div
-              className="mt-4 text-sm p-4 rounded border border-dashed"
+              className="mt-4 text-sm p-4 rounded-lg border border-dashed"
               style={{ color: C.subtle, borderColor: C.border }}
             >
               No learning resources added yet. Click "Add Learning Resource" to curate materials for
@@ -512,8 +510,8 @@ export function ReportView({
               {resources.map((r) => (
                 <li
                   key={r.id}
-                  className="p-4 rounded border flex items-start justify-between gap-4 print:break-inside-avoid"
-                  style={{ borderColor: C.border, background: "#FFFFFF" }}
+                  className="p-4 rounded-lg border flex items-start justify-between gap-4 print:break-inside-avoid"
+                  style={{ borderColor: C.border, background: C.card }}
                 >
                   <div className="flex-1 min-w-0">
                     <span
@@ -531,7 +529,7 @@ export function ReportView({
                     <button
                       type="button"
                       onClick={() => window.open(r.url, "_blank")}
-                      className="inline-flex items-center gap-1.5 px-3 h-9 text-sm font-semibold rounded border transition-colors hover:bg-[#F4F5F7]"
+                      className="inline-flex items-center gap-1.5 px-3 h-9 text-sm font-semibold rounded-md border transition-colors hover:bg-[var(--ev-muted)]"
                       style={{ borderColor: C.primary, color: C.primary }}
                     >
                       <ExternalLink size={14} />
@@ -541,7 +539,7 @@ export function ReportView({
                       type="button"
                       onClick={() => setResources((rs) => rs.filter((x) => x.id !== r.id))}
                       aria-label="Remove resource"
-                      className="w-9 h-9 inline-flex items-center justify-center rounded text-slate-400 hover:text-red-600 hover:bg-[#F4F5F7] transition-colors"
+                      className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-red-600 hover:bg-[var(--ev-muted)] transition-colors"
                     >
                       <Trash2 size={16} />
                     </button>
@@ -573,7 +571,7 @@ export function ReportView({
         <section className="mt-10 print:break-inside-avoid">
           <SectionHeading icon={<MessageSquare size={18} />} title="1-on-1 Discussion Topics" />
           <div
-            className="mt-4 p-5 rounded border print:break-inside-avoid"
+            className="mt-4 p-5 rounded-lg border print:break-inside-avoid"
             style={{ background: C.bg, borderColor: C.border }}
           >
             <ol className="space-y-2.5">
@@ -610,7 +608,7 @@ export function ReportView({
                   if (e.key === "Enter") addTopic();
                 }}
                 placeholder="Add a discussion topic..."
-                className="flex-1 h-9 px-3 text-sm rounded border bg-white focus:outline-none"
+                className="flex-1 h-9 px-3 text-sm rounded-lg border bg-card focus:outline-none"
                 style={{ borderColor: C.border, color: C.navy }}
               />
               <GhostBtn onClick={addTopic} className="justify-center">
@@ -693,11 +691,11 @@ function LearningResourceModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
-      style={{ background: "rgba(9, 30, 66, 0.54)", backdropFilter: "blur(2px)" }}
+      style={{ background: "var(--ev-overlay)", backdropFilter: "blur(2px)" }}
       onClick={onCancel}
     >
       <div
-        className="bg-white rounded-lg shadow-2xl w-full max-w-lg border flex max-h-[92vh] flex-col"
+        className="bg-card rounded-2xl shadow-2xl w-full max-w-lg border flex max-h-[92vh] flex-col"
         style={{ borderColor: C.border }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -711,16 +709,13 @@ function LearningResourceModal({
         </div>
         <div className="p-5 space-y-4 flex-1 overflow-y-auto">
           <div>
-            <label
-              className="text-xs font-semibold uppercase tracking-wide"
-              style={{ color: C.subtle }}
-            >
+            <label className="text-xs font-semibold " style={{ color: C.subtle }}>
               Target Competency
             </label>
             <select
               value={competency}
               onChange={(e) => setCompetency(e.target.value)}
-              className="mt-1.5 w-full h-10 px-3 text-sm rounded border bg-white focus:outline-none"
+              className="mt-1.5 w-full h-10 px-3 text-sm rounded-lg border bg-card focus:outline-none"
               style={{ borderColor: C.border, color: C.navy }}
             >
               {options.map((c) => (
@@ -731,47 +726,38 @@ function LearningResourceModal({
             </select>
           </div>
           <div>
-            <label
-              className="text-xs font-semibold uppercase tracking-wide"
-              style={{ color: C.subtle }}
-            >
+            <label className="text-xs font-semibold " style={{ color: C.subtle }}>
               Resource Title
             </label>
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Designing Data-Intensive Applications"
-              className="mt-1.5 w-full h-10 px-3 text-sm rounded border bg-white focus:outline-none"
+              className="mt-1.5 w-full h-10 px-3 text-sm rounded-lg border bg-card focus:outline-none"
               style={{ borderColor: C.border, color: C.navy }}
             />
           </div>
           <div>
-            <label
-              className="text-xs font-semibold uppercase tracking-wide"
-              style={{ color: C.subtle }}
-            >
+            <label className="text-xs font-semibold " style={{ color: C.subtle }}>
               Resource URL
             </label>
             <input
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               placeholder="https://..."
-              className="mt-1.5 w-full h-10 px-3 text-sm rounded border bg-white focus:outline-none"
+              className="mt-1.5 w-full h-10 px-3 text-sm rounded-lg border bg-card focus:outline-none"
               style={{ borderColor: C.border, color: C.navy }}
             />
           </div>
           <div>
-            <label
-              className="text-xs font-semibold uppercase tracking-wide"
-              style={{ color: C.subtle }}
-            >
+            <label className="text-xs font-semibold " style={{ color: C.subtle }}>
               Manager Notes
             </label>
             <textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Why this resource, and what to focus on..."
-              className="mt-1.5 w-full min-h-[150px] resize-y rounded border bg-white p-3 text-sm leading-relaxed outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+              className="mt-1.5 w-full min-h-[150px] resize-y rounded-lg border bg-card p-3 text-sm leading-relaxed outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
               style={{ borderColor: C.border, color: C.navy }}
             />
           </div>
@@ -787,8 +773,8 @@ function LearningResourceModal({
               onSave({ competency, title: title.trim(), url: url.trim(), notes: notes.trim() })
             }
             disabled={!canSave}
-            className="px-4 h-9 rounded text-sm font-semibold text-white transition-colors disabled:opacity-50"
-            style={{ background: C.primary }}
+            className="px-4 h-9 rounded-lg text-sm font-semibold text-[var(--ev-on-action)] transition-colors disabled:opacity-50"
+            style={{ background: C.action }}
           >
             Save Resource
           </button>
@@ -822,16 +808,13 @@ function ObjectiveColumn({
 }) {
   return (
     <div>
-      <div
-        className="text-[11px] font-bold uppercase tracking-wider mb-2"
-        style={{ color: C.subtle }}
-      >
+      <div className="text-[11px] font-bold mb-2" style={{ color: C.subtle }}>
         {label}
       </div>
       <div className="space-y-2">
         {items.length === 0 && (
           <div
-            className="text-sm p-3 rounded border border-dashed"
+            className="text-sm p-3 rounded-lg border border-dashed"
             style={{ color: C.subtle, borderColor: C.border }}
           >
             {emptyText}
@@ -840,8 +823,8 @@ function ObjectiveColumn({
         {items.map((o) => (
           <div
             key={o.id}
-            className="p-3 rounded border print:break-inside-avoid"
-            style={{ borderColor: C.border, background: "#FFFFFF" }}
+            className="p-3 rounded-lg border print:break-inside-avoid"
+            style={{ borderColor: C.border, background: C.card }}
           >
             <div className="flex items-start justify-between gap-2">
               <div className="text-sm font-semibold leading-snug" style={{ color: C.navy }}>
@@ -851,7 +834,7 @@ function ObjectiveColumn({
                 className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap h-fit shrink-0"
                 style={{
                   background: tone === "success" ? C.greenSoft : C.primarySoft,
-                  color: tone === "success" ? "#006644" : C.primary,
+                  color: tone === "success" ? "var(--ev-green-ink)" : C.primary,
                 }}
               >
                 {o.status}

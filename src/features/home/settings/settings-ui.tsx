@@ -17,7 +17,7 @@ export function Toggle({ on, onChange }: { on: boolean; onChange: (checked: bool
       aria-checked={on}
       onClick={() => onChange(!on)}
       className="relative inline-flex w-9 h-5 rounded-full cursor-pointer transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1"
-      style={{ background: on ? C.primary : "#C1C7D0" }}
+      style={{ background: on ? C.green : C.borderStrong }}
     >
       <span
         aria-hidden
@@ -72,8 +72,8 @@ export function DashboardSamplesSettings({
           Sample Content Visibility
         </h3>
         <p className="text-xs mt-1" style={{ color: C.subtle }}>
-          Choose where educational sample content appears. Turn off any area once you have enough real
-          activity.
+          Choose where educational sample content appears. Turn off any area once you have enough
+          real activity.
         </p>
       </div>
       <div className="mt-3 space-y-1">
@@ -101,10 +101,7 @@ export function DashboardSamplesSettings({
           title="Pinned Resources Samples"
           desc="Controls sample pinned resources and knowledge anchors shown in the dashboard pinned resources panel."
           right={
-            <Toggle
-              on={sampleContent.pinnedResources}
-              onChange={() => toggle("pinnedResources")}
-            />
+            <Toggle on={sampleContent.pinnedResources} onChange={() => toggle("pinnedResources")} />
           }
         />
       </div>

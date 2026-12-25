@@ -1,13 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  ChevronDown,
-  ExternalLink,
-  Megaphone,
-  Pencil,
-  Plus,
-  Trash2,
-  X,
-} from "lucide-react";
+import { ChevronDown, ExternalLink, Megaphone, Pencil, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -25,9 +17,7 @@ import { useAuth } from "@/lib/auth";
 import { getSafeErrorMessage } from "@/lib/safe-error-message";
 import { Badge, C, Card, GhostBtn, PrimaryBtn } from "@/features/home/shared/ui-kit";
 
-const kindTone = (
-  kind: TeamShareKind,
-): "neutral" | "success" | "warning" | "info" => {
+const kindTone = (kind: TeamShareKind): "neutral" | "success" | "warning" | "info" => {
   switch (kind) {
     case "resource":
       return "info";
@@ -83,7 +73,7 @@ function ShareComposer({
             onClick={() => onChange({ ...draft, kind: option })}
             className="px-2.5 h-7 text-xs font-semibold rounded-full border transition-colors"
             style={{
-              background: draft.kind === option ? C.primarySoft : "#F4F5F7",
+              background: draft.kind === option ? C.primarySoft : "var(--ev-muted)",
               color: draft.kind === option ? C.primary : C.slate,
               borderColor: draft.kind === option ? C.primary : "transparent",
             }}
@@ -322,7 +312,11 @@ export function TeamSharePanel({
                   submitLabel="Share with team"
                 />
               ) : (
-                <GhostBtn type="button" onClick={() => setComposeOpen(true)} className="w-full justify-center">
+                <GhostBtn
+                  type="button"
+                  onClick={() => setComposeOpen(true)}
+                  className="w-full justify-center"
+                >
                   <Plus size={14} />
                   New team update
                 </GhostBtn>
@@ -368,7 +362,10 @@ export function TeamSharePanel({
                           </span>
                         </div>
                         {item.body?.trim() ? (
-                          <p className="text-xs mt-1 leading-snug line-clamp-3" style={{ color: C.slate }}>
+                          <p
+                            className="text-xs mt-1 leading-snug line-clamp-3"
+                            style={{ color: C.slate }}
+                          >
                             {item.body}
                           </p>
                         ) : null}
@@ -391,7 +388,7 @@ export function TeamSharePanel({
                             <button
                               type="button"
                               onClick={() => startEdit(item)}
-                              className="p-1.5 rounded hover:bg-[#F4F5F7]"
+                              className="p-1.5 rounded-md hover:bg-[var(--ev-muted)]"
                               aria-label="Edit update"
                               style={{ color: C.subtle }}
                             >
@@ -400,7 +397,7 @@ export function TeamSharePanel({
                             <button
                               type="button"
                               onClick={() => void handleDelete(item)}
-                              className="p-1.5 rounded hover:bg-[#F4F5F7]"
+                              className="p-1.5 rounded-md hover:bg-[var(--ev-muted)]"
                               aria-label="Delete update"
                               style={{ color: C.subtle }}
                             >

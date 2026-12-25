@@ -51,10 +51,7 @@ export function OneOnOneWorkspace({ engineerId }: { engineerId: string }) {
       setTopics((topicsResponse.data ?? []) as OneOnOneTopicRow[]);
       setResources((resourcesResponse.data ?? []) as SharedResourceRow[]);
     } catch (error) {
-      const message = getSafeErrorMessage(
-        error,
-        "Failed to sync 1-on-1 and resources workspace.",
-      );
+      const message = getSafeErrorMessage(error, "Failed to sync 1-on-1 and resources workspace.");
       toast.error(message);
     } finally {
       setLoading(false);
@@ -123,18 +120,21 @@ export function OneOnOneWorkspace({ engineerId }: { engineerId: string }) {
   }
 
   if (loading) {
-    return <div className="mt-4 h-40 rounded-xl border border-slate-200 bg-slate-50 animate-pulse" />;
+    return (
+      <div className="mt-4 h-40 rounded-xl border border-slate-200 bg-slate-50 animate-pulse" />
+    );
   }
 
   return (
     <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-2">
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+      <section className="rounded-xl border border-slate-200 bg-card p-5 shadow-sm">
+        <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
           <MessageSquarePlus size={14} />
           1-on-1 Sync Agenda
         </div>
         <p className="mt-2 text-xs text-slate-500">
-          Log discussion items so both manager and engineer can align priorities ahead of the next sync.
+          Log discussion items so both manager and engineer can align priorities ahead of the next
+          sync.
         </p>
 
         <form onSubmit={handleAddTopic} className="mt-4 flex gap-2">
@@ -146,7 +146,7 @@ export function OneOnOneWorkspace({ engineerId }: { engineerId: string }) {
           />
           <button
             type="submit"
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-black px-3 text-xs font-semibold text-white hover:bg-slate-800"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[var(--ev-action)] px-3 text-xs font-semibold text-[var(--ev-on-action)] hover:bg-[var(--ev-action-hover)]"
           >
             <Plus size={13} />
             Add
@@ -160,7 +160,10 @@ export function OneOnOneWorkspace({ engineerId }: { engineerId: string }) {
             </div>
           ) : (
             topics.map((topic) => (
-              <div key={topic.id} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+              <div
+                key={topic.id}
+                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"
+              >
                 <div className="text-sm text-slate-800">{topic.topic_text}</div>
                 <div className="mt-1 text-[11px] text-slate-500">
                   {new Date(topic.created_at).toLocaleString()}
@@ -171,13 +174,14 @@ export function OneOnOneWorkspace({ engineerId }: { engineerId: string }) {
         </div>
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+      <section className="rounded-xl border border-slate-200 bg-card p-5 shadow-sm">
+        <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
           <BookOpen size={14} />
           Suggested Learning Resources
         </div>
         <p className="mt-2 text-xs text-slate-500">
-          Curate team-shared references, playbooks, and learning links tied to active competency gaps.
+          Curate team-shared references, playbooks, and learning links tied to active competency
+          gaps.
         </p>
 
         <form onSubmit={handleAddResource} className="mt-4 space-y-2">
@@ -195,7 +199,7 @@ export function OneOnOneWorkspace({ engineerId }: { engineerId: string }) {
           />
           <button
             type="submit"
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-black px-3 text-xs font-semibold text-white hover:bg-slate-800"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[var(--ev-action)] px-3 text-xs font-semibold text-[var(--ev-on-action)] hover:bg-[var(--ev-action-hover)]"
           >
             <Plus size={13} />
             Publish Resource
@@ -209,9 +213,14 @@ export function OneOnOneWorkspace({ engineerId }: { engineerId: string }) {
             </div>
           ) : (
             resources.map((resource) => (
-              <div key={resource.id} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+              <div
+                key={resource.id}
+                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"
+              >
                 <div className="text-sm font-semibold text-slate-900">{resource.title}</div>
-                <div className="mt-1 break-words text-xs text-slate-600">{resource.url_context}</div>
+                <div className="mt-1 break-words text-xs text-slate-600">
+                  {resource.url_context}
+                </div>
                 <div className="mt-1 text-[11px] text-slate-500">
                   {new Date(resource.created_at).toLocaleString()}
                 </div>

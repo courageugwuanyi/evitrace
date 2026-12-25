@@ -147,9 +147,9 @@ export function ManagerActionsPanel({ engineerId, currentUserRole }: ManagerActi
               .in("id", authorIds);
             if (authorProfiles.error) throw authorProfiles.error;
             if (!active) return;
-            const authorMap = ((authorProfiles.data ?? []) as Array<{ id: string; full_name: string | null }>).reduce<
-              Record<string, string>
-            >((acc, profile) => {
+            const authorMap = (
+              (authorProfiles.data ?? []) as Array<{ id: string; full_name: string | null }>
+            ).reduce<Record<string, string>>((acc, profile) => {
               acc[profile.id] = profile.full_name?.trim() || "Manager";
               return acc;
             }, {});
@@ -162,10 +162,7 @@ export function ManagerActionsPanel({ engineerId, currentUserRole }: ManagerActi
           setAuthorNameById({});
         }
       } catch (error) {
-        const message = getSafeErrorMessage(
-          error,
-          "Failed to load manager collaboration data.",
-        );
+        const message = getSafeErrorMessage(error, "Failed to load manager collaboration data.");
         toast.error(message);
       } finally {
         if (active) setLoading(false);
@@ -322,7 +319,7 @@ export function ManagerActionsPanel({ engineerId, currentUserRole }: ManagerActi
   }
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm mt-6">
+    <div className="bg-card border border-slate-200 rounded-xl p-6 shadow-sm mt-6">
       <div className="flex flex-wrap items-center gap-2">
         {tabConfig.map((tab) => (
           <button
@@ -373,7 +370,7 @@ export function ManagerActionsPanel({ engineerId, currentUserRole }: ManagerActi
               <button
                 type="button"
                 onClick={() => void saveFeedback()}
-                className="inline-flex h-10 items-center rounded-lg bg-black px-4 text-sm font-medium text-white hover:bg-slate-800 transition-colors"
+                className="inline-flex h-10 items-center rounded-lg bg-[var(--ev-action)] px-4 text-sm font-medium text-[var(--ev-on-action)] hover:bg-[var(--ev-action-hover)] transition-colors"
               >
                 Save Feedback
               </button>
@@ -431,7 +428,7 @@ export function ManagerActionsPanel({ engineerId, currentUserRole }: ManagerActi
               <button
                 type="button"
                 onClick={() => void saveResource()}
-                className="inline-flex h-10 items-center rounded-lg bg-black px-4 text-sm font-medium text-white hover:bg-slate-800 transition-colors"
+                className="inline-flex h-10 items-center rounded-lg bg-[var(--ev-action)] px-4 text-sm font-medium text-[var(--ev-on-action)] hover:bg-[var(--ev-action-hover)] transition-colors"
               >
                 Pin Resource
               </button>
@@ -469,7 +466,9 @@ export function ManagerActionsPanel({ engineerId, currentUserRole }: ManagerActi
                 <select
                   value={businessCaseStatus}
                   onChange={(event) =>
-                    setBusinessCaseStatus(event.target.value === "submitted" ? "submitted" : "draft")
+                    setBusinessCaseStatus(
+                      event.target.value === "submitted" ? "submitted" : "draft",
+                    )
                   }
                   className="h-10 rounded-lg border border-slate-200 px-3 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
                 >
@@ -479,7 +478,7 @@ export function ManagerActionsPanel({ engineerId, currentUserRole }: ManagerActi
                 <button
                   type="button"
                   onClick={() => void saveBusinessCase()}
-                  className="inline-flex h-10 items-center rounded-lg bg-black px-4 text-sm font-medium text-white hover:bg-slate-800 transition-colors"
+                  className="inline-flex h-10 items-center rounded-lg bg-[var(--ev-action)] px-4 text-sm font-medium text-[var(--ev-on-action)] hover:bg-[var(--ev-action-hover)] transition-colors"
                 >
                   Save Business Case
                 </button>
@@ -501,7 +500,9 @@ export function ManagerActionsPanel({ engineerId, currentUserRole }: ManagerActi
                         {authorNameById[item.author_id] ?? "Manager"} ·{" "}
                         {new Date(item.created_at).toLocaleString()}
                       </p>
-                      <p className="mt-1 text-sm text-slate-700 whitespace-pre-wrap">{item.comment}</p>
+                      <p className="mt-1 text-sm text-slate-700 whitespace-pre-wrap">
+                        {item.comment}
+                      </p>
                     </div>
                   ))
                 )}
@@ -515,7 +516,7 @@ export function ManagerActionsPanel({ engineerId, currentUserRole }: ManagerActi
                   type="button"
                   onClick={() => void addBusinessCaseComment()}
                   disabled={!businessCase?.id}
-                  className="inline-flex h-10 items-center rounded-lg bg-black px-4 text-sm font-medium text-white hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="inline-flex h-10 items-center rounded-lg bg-[var(--ev-action)] px-4 text-sm font-medium text-[var(--ev-on-action)] hover:bg-[var(--ev-action-hover)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Add Comment
                 </button>

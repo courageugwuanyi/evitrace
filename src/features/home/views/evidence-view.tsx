@@ -24,6 +24,8 @@ import { useFramework } from "@/context/FrameworkContext";
 import { extractFirstLink } from "@/features/home/shared/text-utils";
 import { formatDisplayDate, formatEvidenceDateParts } from "@/features/home/shared/formatters";
 import { C, Card, GhostBtn, Badge, SourceChip, Input, Select } from "@/features/home/shared/ui-kit";
+import { Archive as ArchiveIcon, Stack } from "@phosphor-icons/react";
+import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import { ConfirmDialog } from "@/features/home/shared/overlays";
 import { toLocalDateString } from "@/lib/datetime";
 import { type EvidenceMatch, type EvidenceRecord } from "@/features/home/shared/models";
@@ -107,7 +109,7 @@ export function EvidenceView({
   const allVisibleExpanded = hasVisibleRows && filteredIds.every((id) => expandedRows.has(id));
   const allVisibleSelected = hasVisibleRows && filteredIds.every((id) => selectedRows.has(id));
   const bulkActionLabel = showArchived ? "Delete Selected" : "Archive Selected";
-  const totalColumns = showArchived ? 13 : 11;
+  const totalColumns = showArchived ? 10 : 8;
 
   function toggleRowExpanded(rowId: string) {
     setExpandedRows((previous) => {
@@ -175,32 +177,20 @@ export function EvidenceView({
   return (
     <>
       <div className="flex items-center justify-end mb-3">
-        <div
-          className="inline-flex rounded border overflow-hidden"
-          style={{ borderColor: C.border }}
-        >
-          <button
-            onClick={() => setShowArchived(false)}
-            className="px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5"
-            style={{
-              background: !showArchived ? C.primarySoft : "#fff",
-              color: !showArchived ? C.primary : C.slate,
-            }}
-          >
-            <TableProperties size={12} /> Active Log
-          </button>
-          <button
-            onClick={() => setShowArchived(true)}
-            className="px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 border-l"
-            style={{
-              background: showArchived ? C.primarySoft : "#fff",
-              color: showArchived ? C.primary : C.slate,
-              borderColor: C.border,
-            }}
-          >
-            <Archive size={12} /> View Archived ({safeRows.filter((r) => r.isArchived).length})
-          </button>
-        </div>
+        <SegmentedTabs
+          label="Evidence log view"
+          value={showArchived ? "archived" : "active"}
+          onChange={(next) => setShowArchived(next === "archived")}
+          items={[
+            { id: "active", label: "Active", icon: <Stack size={15} /> },
+            {
+              id: "archived",
+              label: "Archived",
+              icon: <ArchiveIcon size={15} />,
+              count: safeRows.filter((r) => r.isArchived).length,
+            },
+          ]}
+        />
       </div>
       <Card className="overflow-hidden">
         <div className="p-4 border-b space-y-3" style={{ borderColor: C.border }}>
@@ -230,8 +220,9 @@ export function EvidenceView({
                 icon={<Filter size={14} />}
                 value={comp}
                 onChange={(e) => setComp(e.target.value)}
+                aria-label="Filter by skill"
               >
-                <option>All</option>
+                <option value="All">All skills</option>
                 {competencyOptions.map((c) => (
                   <option key={c}>{c}</option>
                 ))}
@@ -242,8 +233,9 @@ export function EvidenceView({
                 icon={<Filter size={14} />}
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
+                aria-label="Filter by status"
               >
-                <option>All</option>
+                <option value="All">Any status</option>
                 <option>Pending Review</option>
                 <option>Reviewed</option>
               </Select>
@@ -253,8 +245,9 @@ export function EvidenceView({
                 icon={<Filter size={14} />}
                 value={source}
                 onChange={(e) => setSource(e.target.value)}
+                aria-label="Filter by tool"
               >
-                <option>All</option>
+                <option value="All">All tools</option>
                 <option>Bitbucket</option>
                 <option>Jira</option>
                 <option>GitHub</option>
@@ -284,7 +277,7 @@ export function EvidenceView({
             <GhostBtn
               onClick={() => setConfirmBulkDeleteIds([...selectedVisibleIds])}
               disabled={readOnly || selectedVisibleIds.length === 0}
-              className="hover:bg-[#FFEBE6]"
+              className="hover:bg-[var(--ev-red-soft)]"
               style={{ color: C.red }}
             >
               <Archive size={14} />
@@ -350,25 +343,22 @@ export function EvidenceView({
 
         <div className="overflow-x-auto pb-1">
           <table
-            className={`w-full text-sm table-fixed ${showArchived ? "min-w-[1760px]" : "min-w-[1520px]"}`}
+            className={`w-full text-sm table-fixed ${showArchived ? "min-w-[1280px]" : "min-w-[980px]"}`}
           >
             <colgroup>
               <col className="w-10" />
-              <col className="w-10" />
-              <col className="w-32" />
-              <col className="w-36" />
-              <col className="w-40" />
-              <col className="w-48" />
-              <col className="w-[22%]" />
-              <col className="w-[30%]" />
+              <col className="w-12" />
+              <col />
               <col className="w-44" />
               <col className="w-36" />
-              <col className="w-36" />
-              {showArchived && <col className="w-[100px]" />}
-              {showArchived && <col className="w-[120px]" />}
+              <col className="w-32" />
+              <col className="w-24" />
+              <col className="w-40" />
+              {showArchived && <col className="w-28" />}
+              {showArchived && <col className="w-48" />}
             </colgroup>
-            <thead style={{ background: "#F4F5F7", color: C.subtle }}>
-              <tr className="text-left text-[11px] uppercase tracking-wider">
+            <thead style={{ background: "var(--ev-muted)", color: C.subtle }}>
+              <tr className="text-left text-[11px] ">
                 <Th className="w-10">
                   <input
                     type="checkbox"
@@ -381,15 +371,12 @@ export function EvidenceView({
                   />
                 </Th>
                 <Th className="w-10">{""}</Th>
-                <Th className="w-32">Date</Th>
-                <Th className="w-36">Source</Th>
-                <Th className="w-40">Category</Th>
-                <Th className="w-48">Competency</Th>
-                <Th className="w-full">Title</Th>
-                <Th className="w-full">Description</Th>
-                <Th className="w-44">Link</Th>
-                <Th className="w-36">Match</Th>
-                <Th className="w-36">Status</Th>
+                <Th>Work</Th>
+                <Th>Skill</Th>
+                <Th>Source</Th>
+                <Th>Date</Th>
+                <Th>Link</Th>
+                <Th>Status</Th>
                 {showArchived && <Th>Archived</Th>}
                 {showArchived && <Th>Actions</Th>}
               </tr>
@@ -408,7 +395,7 @@ export function EvidenceView({
                       onClick={() =>
                         !showArchived && (!readOnly || managerReviewEnabled) && onOpenRow(r)
                       }
-                      className={`group relative border-t hover:bg-[#FAFBFC] transition-colors ${
+                      className={`group relative border-t hover:bg-[var(--ev-bg)] transition-colors ${
                         showArchived || (readOnly && !managerReviewEnabled) ? "" : "cursor-pointer"
                       } ${highlightedEvidenceId === r.id ? "bg-indigo-50/60 ring-1 ring-indigo-200" : ""}`}
                       style={{ borderColor: C.border }}
@@ -430,30 +417,14 @@ export function EvidenceView({
                             event.stopPropagation();
                             toggleRowExpanded(r.id);
                           }}
-                          className="inline-flex h-6 w-6 items-center justify-center rounded hover:bg-[#F4F5F7]"
+                          className="inline-flex h-6 w-6 items-center justify-center rounded-md hover:bg-[var(--ev-muted)]"
                           style={{ color: C.slate }}
                           aria-label={isExpanded ? "Collapse row details" : "Expand row details"}
                         >
                           {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                         </button>
                       </Td>
-                      <Td className="w-32 whitespace-nowrap">
-                        <EvidenceDateCell date={r.date} />
-                      </Td>
-                      <Td className="w-36">
-                        <span className="inline-flex max-w-full truncate align-middle">
-                          <SourceChip source={r.source} />
-                        </span>
-                      </Td>
-                      <Td className="w-40">
-                        <span className="inline-flex max-w-full truncate align-middle">
-                          <Badge tone="neutral">{r.category}</Badge>
-                        </span>
-                      </Td>
-                      <Td className="w-48" style={{ color: C.slate }}>
-                        <span className="block truncate">{r.competency}</span>
-                      </Td>
-                      <Td className="max-w-md font-semibold relative" style={{ color: C.navy }}>
+                      <Td className="font-semibold relative" style={{ color: C.navy }}>
                         {!showArchived && (
                           <button
                             type="button"
@@ -464,7 +435,7 @@ export function EvidenceView({
                             className={`absolute top-3 right-3 p-1 rounded-md border shadow-sm transition-all duration-150 cursor-pointer ${
                               isPinned
                                 ? "opacity-100 text-indigo-600 bg-indigo-50 border-indigo-200"
-                                : "opacity-0 group-hover:opacity-100 bg-white border-slate-200 text-slate-400 hover:text-indigo-600"
+                                : "opacity-0 group-hover:opacity-100 bg-card border-slate-200 text-slate-400 hover:text-indigo-600"
                             }`}
                             title={
                               isPinned
@@ -476,12 +447,41 @@ export function EvidenceView({
                             <Pin size={14} />
                           </button>
                         )}
-                        <span className={`block truncate ${showArchived ? "" : "pr-9"}`}>
+                        <span
+                          className={`block truncate ${isPinned && !showArchived ? "pr-9" : ""}`}
+                        >
                           {r.title}
                         </span>
+                        {r.description && (
+                          <span
+                            className={`mt-0.5 block truncate text-xs font-normal ${isPinned && !showArchived ? "pr-9" : ""}`}
+                            style={{ color: C.subtle }}
+                          >
+                            {r.description}
+                          </span>
+                        )}
                       </Td>
-                      <Td className="max-w-md" style={{ color: C.slate }}>
-                        <span className="block truncate">{r.description}</span>
+                      <Td style={{ color: C.navy }}>
+                        <span className="block truncate" title={r.category}>
+                          {r.category}
+                        </span>
+                        {r.competency && r.competency !== r.category && (
+                          <span
+                            className="mt-0.5 block truncate text-xs"
+                            style={{ color: C.subtle }}
+                            title={r.competency}
+                          >
+                            {r.competency}
+                          </span>
+                        )}
+                      </Td>
+                      <Td className="w-36">
+                        <span className="inline-flex max-w-full truncate align-middle">
+                          <SourceChip source={r.source} />
+                        </span>
+                      </Td>
+                      <Td className="w-32 whitespace-nowrap">
+                        <EvidenceDateCell date={r.date} />
                       </Td>
                       <Td className="w-44" style={{ color: C.slate }}>
                         {rawLink ? (
@@ -505,9 +505,6 @@ export function EvidenceView({
                         )}
                       </Td>
                       <Td className="w-36">
-                        <MatchBadge match={r.matchState} />
-                      </Td>
-                      <Td className="w-36">
                         {r.status === "Reviewed" ? (
                           <Badge tone="success" icon={<CheckCircle size={11} />}>
                             Reviewed
@@ -516,6 +513,11 @@ export function EvidenceView({
                           <Badge tone="warning" icon={<Clock size={11} />}>
                             Pending Review
                           </Badge>
+                        )}
+                        {["Yes", "No", "Somewhat"].includes(r.matchState) && (
+                          <span className="mt-1 block">
+                            <MatchBadge match={r.matchState} />
+                          </span>
                         )}
                       </Td>
                       {showArchived && (
@@ -531,7 +533,7 @@ export function EvidenceView({
                           >
                             <button
                               onClick={() => onRestore(r.id)}
-                              className="px-2 py-1 rounded text-xs font-semibold inline-flex items-center gap-1 hover:bg-[#F4F5F7]"
+                              className="px-2 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1 hover:bg-[var(--ev-muted)]"
                               style={{ color: C.primary }}
                               title="Restore"
                             >
@@ -539,7 +541,7 @@ export function EvidenceView({
                             </button>
                             <button
                               onClick={() => setConfirmDelete(r)}
-                              className="px-2 py-1 rounded text-xs font-semibold inline-flex items-center gap-1 hover:bg-[#FFEBE6]"
+                              className="px-2 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1 hover:bg-[var(--ev-red-soft)]"
                               style={{ color: C.red }}
                               title="Permanently Delete"
                             >
@@ -551,13 +553,10 @@ export function EvidenceView({
                     </tr>
                     {isExpanded && (
                       <tr className="border-t" style={{ borderColor: C.border }}>
-                        <td
-                          colSpan={totalColumns}
-                          className="px-4 py-4 bg-gray-50 dark:bg-gray-900/40"
-                        >
+                        <td colSpan={totalColumns} className="px-4 py-4 bg-gray-50">
                           <div className="w-full max-w-6xl space-y-3 pr-6">
                             <div>
-                              <div className="text-[10px] font-bold uppercase tracking-wider text-[#6B778C]">
+                              <div className="text-[10px] font-bold text-[var(--ev-subtle)]">
                                 Title
                               </div>
                               <p
@@ -568,7 +567,7 @@ export function EvidenceView({
                               </p>
                             </div>
                             <div>
-                              <div className="text-[10px] font-bold uppercase tracking-wider text-[#6B778C]">
+                              <div className="text-[10px] font-bold text-[var(--ev-subtle)]">
                                 Link
                               </div>
                               {rawLink ? (
@@ -598,7 +597,7 @@ export function EvidenceView({
                               )}
                             </div>
                             <div>
-                              <div className="text-[10px] font-bold uppercase tracking-wider text-[#6B778C]">
+                              <div className="text-[10px] font-bold text-[var(--ev-subtle)]">
                                 Description
                               </div>
                               <p
@@ -609,7 +608,7 @@ export function EvidenceView({
                               </p>
                             </div>
                             <div>
-                              <div className="text-[10px] font-bold uppercase tracking-wider text-[#6B778C]">
+                              <div className="text-[10px] font-bold text-[var(--ev-subtle)]">
                                 Manager Notes
                               </div>
                               <p

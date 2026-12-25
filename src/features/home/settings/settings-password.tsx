@@ -5,8 +5,14 @@ import { MIN_PASSWORD_LENGTH } from "@/lib/auth-password";
 import { C, Card, Field, PasswordInput, PrimaryBtn } from "@/features/home/shared/ui-kit";
 
 export function PasswordSettings() {
-  const { hasPasswordLogin, setAccountPassword, changeAccountPassword, requestPasswordReset, user, signout } =
-    useAuth();
+  const {
+    hasPasswordLogin,
+    setAccountPassword,
+    changeAccountPassword,
+    requestPasswordReset,
+    user,
+    signout,
+  } = useAuth();
   const [currentPassword, setCurrentPassword] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -70,7 +76,7 @@ export function PasswordSettings() {
     <Card className="p-6">
       <div className="flex items-start gap-3">
         <div
-          className="w-9 h-9 rounded flex items-center justify-center shrink-0"
+          className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
           style={{ background: C.primarySoft, color: C.primary }}
         >
           <KeyRound size={16} />
@@ -93,7 +99,11 @@ export function PasswordSettings() {
             role="alert"
             aria-live="polite"
             className="md:col-span-2 flex items-start gap-2 rounded-md border px-3 py-2 text-xs"
-            style={{ borderColor: "#F5BCB1", background: "#FFEBE6", color: "#BF2600" }}
+            style={{
+              borderColor: "var(--ev-red-line)",
+              background: "var(--ev-red-soft)",
+              color: "var(--ev-red-ink)",
+            }}
           >
             <span>{err}</span>
           </div>

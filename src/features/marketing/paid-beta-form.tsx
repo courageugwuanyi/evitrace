@@ -42,7 +42,10 @@ export function PaidBetaInterestForm({
 
   if (!userId) {
     return (
-      <div className="rounded-xl border bg-white p-6 max-w-md w-full" style={{ borderColor: C.border }}>
+      <div
+        className="rounded-xl border bg-card p-6 max-w-md w-full"
+        style={{ borderColor: C.border }}
+      >
         <h3 className="text-lg font-bold" style={{ color: C.navy }}>
           Request team pilot
         </h3>
@@ -64,7 +67,7 @@ export function PaidBetaInterestForm({
   return (
     <form
       onSubmit={submit}
-      className="rounded-xl border bg-white p-6 max-w-md w-full space-y-4"
+      className="rounded-xl border bg-card p-6 max-w-md w-full space-y-4"
       style={{ borderColor: C.border }}
     >
       <h3 className="text-lg font-bold" style={{ color: C.navy }}>

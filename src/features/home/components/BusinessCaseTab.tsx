@@ -66,7 +66,9 @@ function buildMarkdownPreview(args: {
     `- Active objectives: ${args.metrics.activeObjectivesCount}`,
     `- Completed objectives: ${args.metrics.completedObjectivesCount}`,
     `- Latest readiness score: ${
-      args.metrics.latestReadinessScore === null ? "N/A" : `${args.metrics.latestReadinessScore}/100`
+      args.metrics.latestReadinessScore === null
+        ? "N/A"
+        : `${args.metrics.latestReadinessScore}/100`
     }`,
     `- Submitted 360 feedback entries: ${args.metrics.feedbackEntriesCount}`,
     ``,
@@ -99,30 +101,35 @@ export function BusinessCaseTab({ engineerId }: { engineerId: string }) {
       if (!engineerId) return;
       setLoading(true);
       try {
-        const [caseResponse, evidenceResponse, objectivesResponse, readinessResponse, feedbackResponse] =
-          await Promise.all([
-            (supabase as any)
-              .from("business_cases")
-              .select("id, target_role_title, executive_summary, competency_gains_summary, status")
-              .eq("engineer_id", engineerId)
-              .order("updated_at", { ascending: false })
-              .limit(1)
-              .maybeSingle(),
-            (supabase as any).from("evidence").select("id").eq("user_id", engineerId),
-            (supabase as any).from("objectives").select("id, status").eq("user_id", engineerId),
-            (supabase as any)
-              .from("assessments")
-              .select("overall_readiness_score")
-              .eq("user_id", engineerId)
-              .order("date_completed", { ascending: false })
-              .limit(1)
-              .maybeSingle(),
-            (supabase as any)
-              .from("three_sixty_feedback")
-              .select("id")
-              .eq("engineer_id", engineerId)
-              .eq("status", "submitted"),
-          ]);
+        const [
+          caseResponse,
+          evidenceResponse,
+          objectivesResponse,
+          readinessResponse,
+          feedbackResponse,
+        ] = await Promise.all([
+          (supabase as any)
+            .from("business_cases")
+            .select("id, target_role_title, executive_summary, competency_gains_summary, status")
+            .eq("engineer_id", engineerId)
+            .order("updated_at", { ascending: false })
+            .limit(1)
+            .maybeSingle(),
+          (supabase as any).from("evidence").select("id").eq("user_id", engineerId),
+          (supabase as any).from("objectives").select("id, status").eq("user_id", engineerId),
+          (supabase as any)
+            .from("assessments")
+            .select("overall_readiness_score")
+            .eq("user_id", engineerId)
+            .order("date_completed", { ascending: false })
+            .limit(1)
+            .maybeSingle(),
+          (supabase as any)
+            .from("three_sixty_feedback")
+            .select("id")
+            .eq("engineer_id", engineerId)
+            .eq("status", "submitted"),
+        ]);
 
         if (!isActive) return;
         if (caseResponse.error) throw caseResponse.error;
@@ -262,15 +269,17 @@ export function BusinessCaseTab({ engineerId }: { engineerId: string }) {
   }
 
   if (loading) {
-    return <div className="mt-4 h-40 rounded-xl border border-slate-200 bg-slate-50 animate-pulse" />;
+    return (
+      <div className="mt-4 h-40 rounded-xl border border-slate-200 bg-slate-50 animate-pulse" />
+    );
   }
 
   return (
     <div className="mt-4 space-y-4">
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="rounded-xl border border-slate-200 bg-card p-5 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500">
               <FileText size={14} />
               Compilation Dossier
             </div>
@@ -283,7 +292,7 @@ export function BusinessCaseTab({ engineerId }: { engineerId: string }) {
               type="button"
               onClick={() => void handleGenerateAutoDraft()}
               disabled={generating}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 disabled:cursor-not-allowed"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-card px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <RefreshCcw size={13} />
               {generating ? "Generating..." : "Regenerate Draft"}
@@ -292,7 +301,7 @@ export function BusinessCaseTab({ engineerId }: { engineerId: string }) {
               type="button"
               onClick={() => void handleSaveCase()}
               disabled={saving}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-black px-3 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60 disabled:cursor-not-allowed"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--ev-action)] px-3 text-xs font-semibold text-[var(--ev-on-action)] hover:bg-[var(--ev-action-hover)] disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <Save size={13} />
               {saving ? "Saving..." : "Save Dossier"}
@@ -310,7 +319,13 @@ export function BusinessCaseTab({ engineerId }: { engineerId: string }) {
           <select
             value={status}
             onChange={(event) =>
-              setStatus(event.target.value === "approved" ? "approved" : event.target.value === "submitted" ? "submitted" : "draft")
+              setStatus(
+                event.target.value === "approved"
+                  ? "approved"
+                  : event.target.value === "submitted"
+                    ? "submitted"
+                    : "draft",
+              )
             }
             className="h-10 rounded-lg border border-slate-200 px-3 text-sm outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
           >
@@ -333,8 +348,8 @@ export function BusinessCaseTab({ engineerId }: { engineerId: string }) {
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Live Metrics</div>
+      <div className="rounded-xl border border-slate-200 bg-card p-5 shadow-sm">
+        <div className="text-xs font-semibold text-slate-500">Live Metrics</div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <Metric label="Evidence" value={String(metrics.evidenceCount)} />
           <Metric label="Active Objectives" value={String(metrics.activeObjectivesCount)} />
@@ -349,10 +364,8 @@ export function BusinessCaseTab({ engineerId }: { engineerId: string }) {
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-          Generated Markdown Preview
-        </div>
+      <div className="rounded-xl border border-slate-200 bg-card p-5 shadow-sm">
+        <div className="text-xs font-semibold text-slate-500">Generated Markdown Preview</div>
         <pre className="mt-3 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-xs text-slate-700">
           {markdownPreview}
         </pre>
@@ -364,7 +377,7 @@ export function BusinessCaseTab({ engineerId }: { engineerId: string }) {
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
-      <div className="text-[11px] uppercase tracking-wide text-slate-500">{label}</div>
+      <div className="text-[11px] text-slate-500">{label}</div>
       <div className="mt-1 text-sm font-semibold text-slate-900">{value}</div>
     </div>
   );

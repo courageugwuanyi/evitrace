@@ -7,7 +7,7 @@ import {
   Lock,
   RefreshCw,
   Send,
-  Sparkles,
+  Plus,
 } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -27,6 +27,8 @@ import { notifyUser } from "@/lib/api/notifications";
 import { getSafeErrorMessage } from "@/lib/safe-error-message";
 import type { ThreeSixtyFeedback } from "@/lib/database.types";
 import { Badge, Card, Field, PrimaryBtn, C, Select } from "@/features/home/shared/ui-kit";
+import { Lightbulb, PaperPlaneTilt } from "@phosphor-icons/react";
+import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 
 type FeedbackViewMode = "my_insights" | "requests";
 type RelationshipType = ThreeSixtyFeedback["relationship_type"];
@@ -52,24 +54,27 @@ const RELATION_OPTIONS: Array<{ value: RelationshipType; label: string }> = [
   { value: "quality_engineer", label: "Quality Engineer" },
 ];
 
-const EXECUTION_VECTOR_OPTIONS: Array<{ value: ExecutionVector; label: string; shortLabel: string }> =
-  [
-    {
-      value: "working_below",
-      label: "Working below current level baseline",
-      shortLabel: "Below baseline",
-    },
-    {
-      value: "meeting_expectations",
-      label: "Fully meeting level expectations",
-      shortLabel: "Meeting expectations",
-    },
-    {
-      value: "executing_above",
-      label: "Actively executing at the next level up",
-      shortLabel: "Above level",
-    },
-  ];
+const EXECUTION_VECTOR_OPTIONS: Array<{
+  value: ExecutionVector;
+  label: string;
+  shortLabel: string;
+}> = [
+  {
+    value: "working_below",
+    label: "Working below current level baseline",
+    shortLabel: "Below baseline",
+  },
+  {
+    value: "meeting_expectations",
+    label: "Fully meeting level expectations",
+    shortLabel: "Meeting expectations",
+  },
+  {
+    value: "executing_above",
+    label: "Actively executing at the next level up",
+    shortLabel: "Above level",
+  },
+];
 
 const ANONYMITY_THRESHOLD = 3;
 
@@ -142,7 +147,7 @@ function MenuSelect({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="flex w-full min-w-0 max-w-full items-center gap-2 min-h-10 rounded border bg-[#F4F5F7] hover:bg-white px-3 py-2 pr-8 text-left transition-colors"
+        className="flex w-full min-w-0 max-w-full items-center gap-2 min-h-10 rounded-lg border bg-[var(--ev-muted)] hover:bg-card px-3 py-2 pr-8 text-left transition-colors"
         style={{ borderColor: C.border, color: C.navy }}
       >
         {selected ? (
@@ -166,7 +171,7 @@ function MenuSelect({
       {open ? (
         <div
           role="listbox"
-          className="absolute left-0 right-0 z-30 mt-1 max-h-60 overflow-y-auto rounded-md border bg-white shadow-lg"
+          className="absolute left-0 right-0 z-30 mt-1 max-h-60 overflow-y-auto rounded-md border bg-card shadow-lg"
           style={{ borderColor: C.border }}
         >
           {options.map((option) => {
@@ -181,7 +186,7 @@ function MenuSelect({
                   onChange(option.value);
                   setOpen(false);
                 }}
-                className="flex w-full min-w-0 items-start px-3 py-2.5 text-left transition-colors hover:bg-[#F4F5F7]"
+                className="flex w-full min-w-0 items-start px-3 py-2.5 text-left transition-colors hover:bg-[var(--ev-muted)]"
                 style={{
                   background: active ? C.primarySoft : undefined,
                   color: C.navy,
@@ -192,7 +197,10 @@ function MenuSelect({
                     {option.label}
                   </span>
                   {option.description ? (
-                    <span className="block text-[11px] mt-0.5 leading-snug" style={{ color: C.subtle }}>
+                    <span
+                      className="block text-[11px] mt-0.5 leading-snug"
+                      style={{ color: C.subtle }}
+                    >
                       {option.description}
                     </span>
                   ) : null}
@@ -241,7 +249,7 @@ function TeammateSelect({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="flex w-full min-w-0 max-w-full items-center gap-2 h-10 rounded border bg-[#F4F5F7] hover:bg-white px-3 pr-8 text-left transition-colors"
+        className="flex w-full min-w-0 max-w-full items-center gap-2 h-10 rounded-lg border bg-[var(--ev-muted)] hover:bg-card px-3 pr-8 text-left transition-colors"
         style={{ borderColor: C.border, color: C.navy }}
       >
         {selected ? (
@@ -276,7 +284,7 @@ function TeammateSelect({
       {open ? (
         <div
           role="listbox"
-          className="absolute left-0 right-0 z-30 mt-1 max-h-60 overflow-y-auto rounded-md border bg-white shadow-lg"
+          className="absolute left-0 right-0 z-30 mt-1 max-h-60 overflow-y-auto rounded-md border bg-card shadow-lg"
           style={{ borderColor: C.border }}
         >
           {teammates.map((member) => {
@@ -293,7 +301,7 @@ function TeammateSelect({
                   onChange(member.id);
                   setOpen(false);
                 }}
-                className="flex w-full min-w-0 items-start gap-2 px-3 py-2.5 text-left transition-colors hover:bg-[#F4F5F7]"
+                className="flex w-full min-w-0 items-start gap-2 px-3 py-2.5 text-left transition-colors hover:bg-[var(--ev-muted)]"
                 style={{
                   background: active ? C.primarySoft : undefined,
                   color: C.navy,
@@ -301,7 +309,7 @@ function TeammateSelect({
               >
                 <span
                   className="mt-0.5 w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0"
-                  style={{ background: active ? "#fff" : C.primarySoft, color: C.primary }}
+                  style={{ background: active ? C.card : C.primarySoft, color: C.primary }}
                 >
                   {initialsFor(member.fullName)}
                 </span>
@@ -344,7 +352,7 @@ const addMonths = (base: Date, months: number): Date => {
 };
 
 const textareaClassName =
-  "w-full rounded-md border bg-[#F4F5F7] px-3 py-2 text-sm leading-relaxed outline-none transition-all focus:bg-white";
+  "w-full rounded-md border bg-[var(--ev-muted)] px-3 py-2 text-sm leading-relaxed outline-none transition-all focus:bg-card";
 
 export function FeedbackView() {
   const { userId } = useAuth();
@@ -459,10 +467,7 @@ export function FeedbackView() {
       ),
     [dossierRows],
   );
-  const executionSummary = useMemo(
-    () => summarizeExecutionVectors(dossierRows),
-    [dossierRows],
-  );
+  const executionSummary = useMemo(() => summarizeExecutionVectors(dossierRows), [dossierRows]);
   const executionVotes = useMemo(
     () => executionSummary.reduce((sum, item) => sum + item.count, 0),
     [executionSummary],
@@ -556,43 +561,24 @@ export function FeedbackView() {
             360 Feedback
           </div>
           <div className="text-xs mt-0.5" style={{ color: C.subtle }}>
-            Request peer input. Insights unlock after {ANONYMITY_THRESHOLD} submissions for anonymity.
+            Request peer input. Insights unlock after {ANONYMITY_THRESHOLD} submissions for
+            anonymity.
           </div>
         </div>
-        <div
-          className="inline-flex items-center rounded border overflow-hidden shrink-0 self-start"
-          style={{ borderColor: C.border }}
-          role="tablist"
-          aria-label="Feedback view"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeView === "my_insights"}
-            onClick={() => setActiveView("my_insights")}
-            className="px-3 h-8 text-xs font-semibold transition-colors"
-            style={{
-              background: activeView === "my_insights" ? C.primarySoft : "#fff",
-              color: activeView === "my_insights" ? C.primary : C.slate,
-            }}
-          >
-            My Insights
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeView === "requests"}
-            onClick={() => setActiveView("requests")}
-            className="px-3 h-8 text-xs font-semibold transition-colors border-l"
-            style={{
-              borderColor: C.border,
-              background: activeView === "requests" ? C.primarySoft : "#fff",
-              color: activeView === "requests" ? C.primary : C.slate,
-            }}
-          >
-            Requests{pendingCount > 0 ? ` (${pendingCount})` : ""}
-          </button>
-        </div>
+        <SegmentedTabs
+          label="Feedback view"
+          value={activeView}
+          onChange={setActiveView}
+          items={[
+            { id: "my_insights", label: "My Insights", icon: <Lightbulb size={15} /> },
+            {
+              id: "requests",
+              label: "Requests",
+              icon: <PaperPlaneTilt size={15} />,
+              count: pendingCount > 0 ? pendingCount : undefined,
+            },
+          ]}
+        />
       </div>
 
       {activeView === "my_insights" ? (
@@ -633,10 +619,10 @@ export function FeedbackView() {
                           key={option.value}
                           type="button"
                           onClick={() => setSelectedRelationType(option.value)}
-                          className="rounded border px-2.5 py-1 text-xs font-semibold transition-colors"
+                          className="rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors"
                           style={{
                             borderColor: active ? C.primary : C.border,
-                            background: active ? C.primarySoft : "#fff",
+                            background: active ? C.primarySoft : C.card,
                             color: active ? C.primary : C.slate,
                           }}
                         >
@@ -651,7 +637,11 @@ export function FeedbackView() {
                   (selectedReviewerLatestRequest && !canRequestSelectedReviewer)) && (
                   <div
                     className="rounded-md border px-3 py-2 text-xs leading-relaxed"
-                    style={{ borderColor: "#FFE2A8", background: C.amberSoft, color: "#974F00" }}
+                    style={{
+                      borderColor: "var(--ev-amber-line)",
+                      background: C.amberSoft,
+                      color: "var(--ev-amber-ink)",
+                    }}
                   >
                     {selectedHasPendingRequest
                       ? "This teammate already has an open request from you."
@@ -730,7 +720,7 @@ export function FeedbackView() {
                         </div>
                         <span
                           className="inline-flex items-center gap-1 text-[11px] font-semibold shrink-0"
-                          style={{ color: pending ? "#974F00" : "#006644" }}
+                          style={{ color: pending ? "var(--ev-amber-ink)" : "var(--ev-green-ink)" }}
                         >
                           {pending ? <Clock3 size={12} /> : <CheckCircle2 size={12} />}
                           {pending ? "Awaiting" : "Done"}
@@ -762,9 +752,9 @@ export function FeedbackView() {
               <div className="py-10 px-4 text-center space-y-3">
                 <div
                   className="mx-auto flex h-10 w-10 items-center justify-center rounded-md border"
-                  style={{ background: C.amberSoft, borderColor: "#FFE2A8" }}
+                  style={{ background: C.amberSoft, borderColor: "var(--ev-amber-line)" }}
                 >
-                  <Lock size={16} style={{ color: "#974F00" }} />
+                  <Lock size={16} style={{ color: "var(--ev-amber-ink)" }} />
                 </div>
                 <div className="text-sm font-semibold" style={{ color: C.navy }}>
                   Insights locked
@@ -782,10 +772,7 @@ export function FeedbackView() {
 
                 <div className="space-y-3 rounded-md border p-4" style={{ borderColor: C.border }}>
                   <div className="flex items-center justify-between gap-2">
-                    <div
-                      className="text-xs font-semibold uppercase tracking-wide"
-                      style={{ color: C.subtle }}
-                    >
+                    <div className="text-xs font-semibold " style={{ color: C.subtle }}>
                       Overall execution level
                     </div>
                     <Badge tone="neutral">{executionVotes} votes</Badge>
@@ -798,9 +785,7 @@ export function FeedbackView() {
                     <div className="space-y-3">
                       {executionSummary.map((item) => {
                         const pct =
-                          executionVotes > 0
-                            ? Math.round((item.count / executionVotes) * 100)
-                            : 0;
+                          executionVotes > 0 ? Math.round((item.count / executionVotes) * 100) : 0;
                         return (
                           <div key={item.value} className="space-y-1.5 min-w-0">
                             <div className="flex items-center justify-between gap-2 text-xs">
@@ -813,7 +798,7 @@ export function FeedbackView() {
                             </div>
                             <div
                               className="h-1.5 w-full rounded-full overflow-hidden"
-                              style={{ background: "#F4F5F7" }}
+                              style={{ background: "var(--ev-muted)" }}
                             >
                               <div
                                 className="h-full rounded-full transition-all"
@@ -846,7 +831,7 @@ export function FeedbackView() {
                         icon: <CheckCircle2 size={14} />,
                         tone: {
                           bg: C.greenSoft,
-                          fg: "#006644",
+                          fg: "var(--ev-green-ink)",
                           accent: C.green,
                           badge: "success" as const,
                         },
@@ -859,7 +844,7 @@ export function FeedbackView() {
                         icon: <RefreshCw size={14} />,
                         tone: {
                           bg: C.amberSoft,
-                          fg: "#974F00",
+                          fg: "var(--ev-amber-ink)",
                           accent: C.amber,
                           badge: "warning" as const,
                         },
@@ -869,7 +854,7 @@ export function FeedbackView() {
                         title: "Start",
                         subtitle: "New focus areas to grow into",
                         items: shuffledStart,
-                        icon: <Sparkles size={14} />,
+                        icon: <Plus size={14} />,
                         tone: {
                           bg: C.primarySoft,
                           fg: C.primary,
@@ -893,8 +878,8 @@ export function FeedbackView() {
                       >
                         <div className="flex items-start gap-2.5 min-w-0">
                           <span
-                            className="mt-0.5 flex h-7 w-7 items-center justify-center rounded shrink-0"
-                            style={{ background: "#fff", color: section.tone.fg }}
+                            className="mt-0.5 flex h-7 w-7 items-center justify-center rounded-lg shrink-0"
+                            style={{ background: C.card, color: section.tone.fg }}
                           >
                             {section.icon}
                           </span>
@@ -909,7 +894,7 @@ export function FeedbackView() {
                         </div>
                         <Badge tone={section.tone.badge}>{section.items.length}</Badge>
                       </div>
-                      <div className="px-4 py-3 bg-white">
+                      <div className="px-4 py-3 bg-card">
                         {section.items.length === 0 ? (
                           <p className="text-sm py-2" style={{ color: C.subtle }}>
                             No themes in this area yet.
@@ -1003,10 +988,10 @@ export function FeedbackView() {
                             previous === request.id ? null : request.id,
                           )
                         }
-                        className="inline-flex h-8 items-center justify-center rounded border px-3 text-xs font-semibold transition-colors shrink-0"
+                        className="inline-flex h-8 items-center justify-center rounded-lg border px-3 text-xs font-semibold transition-colors shrink-0"
                         style={{
                           borderColor: C.border,
-                          background: expanded ? C.primarySoft : "#fff",
+                          background: expanded ? C.primarySoft : C.card,
                           color: expanded ? C.primary : C.slate,
                         }}
                       >
