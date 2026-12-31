@@ -17,7 +17,11 @@ const SNOOZE_ALARM = "evitrace-snooze";
 const NOTIFICATION_PREFIX = "evitrace-reminder-";
 const PROMPT_NOTIFICATION_ID = `${NOTIFICATION_PREFIX}prompt`;
 const WEB_APP_ORIGIN = "https://getevitrace.com";
-const WEB_APP_MATCH_PATTERNS = [`${WEB_APP_ORIGIN}/*`, "https://evitrace.vercel.app/*"];
+const WEB_APP_MATCH_PATTERNS = [
+  `${WEB_APP_ORIGIN}/*`,
+  "https://www.getevitrace.com/*",
+  "https://evitrace.vercel.app/*",
+];
 const EXT_SUPABASE_SESSION_KEY = "evitrace_supabase_session";
 const EXT_SUPABASE_SESSION_SYNCED_AT_KEY = "evitrace_supabase_session_synced_at";
 const AUTH_STATE_CHANGE_MESSAGE_TYPE = "AUTH_STATE_CHANGE";

@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import {
   AppleLogo,
+  ArrowUpRight,
   CaretDown,
   Code,
   Desktop,
@@ -123,12 +124,23 @@ const OPTIONS: Array<{
     title: "Browser extension",
     body: "Save the page you are on",
     icon: PuzzlePiece,
-    ready: false,
+    ready: true,
     detail: (
-      <p className="text-sm leading-relaxed text-[var(--ev-slate)]">
-        We are updating the Chrome extension to match the new Evitrace. It will be back here once
-        the update is ready.
-      </p>
+      <div>
+        <p className="text-sm leading-relaxed text-[var(--ev-slate)]">
+          Capture evidence and technical lessons from any tab. The link is filled in for you, and
+          everything syncs with your Evitrace account automatically.
+        </p>
+        <a
+          href={EXTENSION_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`mt-4 inline-flex h-10 items-center gap-2 rounded-lg bg-[var(--ev-action)] px-4 text-sm font-medium text-[var(--ev-on-action)] transition-opacity hover:opacity-90 ${focusRing}`}
+        >
+          Install from Chrome Web Store
+          <ArrowUpRight size={15} />
+        </a>
+      </div>
     ),
   },
   {

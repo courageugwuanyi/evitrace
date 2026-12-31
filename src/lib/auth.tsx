@@ -764,18 +764,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       })
 
       if (error) {
-        // Prefer Auth message/code in toast; banner copy stays plain.
-        // Common cause: custom SMTP misconfigured (Brevo sender ≠ SMTP login).
+        // Common causes: Brevo blocking Supabase's IPs for SMTP keys, or a bad SMTP key or sender.
         console.error('[auth] signInWithOtp failed', {
           message: error.message,
           code: (error as { code?: string }).code,
           status: error.status,
         })
+        // A 5xx here is a mail delivery fault on our side, so the raw message is no use to a visitor.
+        const fallback =
+          'We could not send your sign-in link. Continue with Google or Microsoft, or try again in a few minutes.'
         toast.error(
-          getSafeErrorMessage(
-            error,
-            'Could not send a sign-in link. Check email SMTP in Supabase, or use Google/Microsoft.',
-          ),
+          (error.status ?? 0) >= 500 ? fallback : getSafeErrorMessage(error, fallback),
         )
         return false
       }

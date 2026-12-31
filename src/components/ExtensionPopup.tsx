@@ -848,7 +848,7 @@ export function ExtensionPopup({
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
                 placeholder="Capture the challenge, action, and outcome."
-                className="w-full min-h-[180px] resize-y rounded-lg border bg-[var(--ev-muted)] p-3 text-sm leading-relaxed text-[var(--ev-navy)] outline-none transition-all focus:bg-card focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                className="w-full min-h-[180px] resize-y rounded-lg border bg-[var(--ev-muted)] p-3 text-sm leading-relaxed text-[var(--ev-navy)] outline-none transition-all focus:bg-card focus:border-[var(--ev-accent)] focus:ring-2 focus:ring-[var(--ev-accent-line)]"
                 style={{ borderColor: "var(--ev-border)" }}
               />
             </div>
@@ -941,7 +941,7 @@ export function ExtensionPopup({
                 value={challenge}
                 onChange={(event) => setChallenge(event.target.value)}
                 placeholder="What challenge did you run into?"
-                className="w-full min-h-[180px] resize-y rounded-lg border bg-[var(--ev-muted)] p-3 text-sm leading-relaxed text-[var(--ev-navy)] outline-none transition-all focus:bg-card focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                className="w-full min-h-[180px] resize-y rounded-lg border bg-[var(--ev-muted)] p-3 text-sm leading-relaxed text-[var(--ev-navy)] outline-none transition-all focus:bg-card focus:border-[var(--ev-accent)] focus:ring-2 focus:ring-[var(--ev-accent-line)]"
                 style={{ borderColor: "var(--ev-border)" }}
               />
             </div>
@@ -954,7 +954,7 @@ export function ExtensionPopup({
                 value={lesson}
                 onChange={(event) => setLesson(event.target.value)}
                 placeholder="What did you learn that you can reuse later?"
-                className="w-full min-h-[180px] resize-y rounded-lg border bg-[var(--ev-muted)] p-3 text-sm leading-relaxed text-[var(--ev-navy)] outline-none transition-all focus:bg-card focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                className="w-full min-h-[180px] resize-y rounded-lg border bg-[var(--ev-muted)] p-3 text-sm leading-relaxed text-[var(--ev-navy)] outline-none transition-all focus:bg-card focus:border-[var(--ev-accent)] focus:ring-2 focus:ring-[var(--ev-accent-line)]"
                 style={{ borderColor: "var(--ev-border)" }}
               />
             </div>

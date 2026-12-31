@@ -17,7 +17,7 @@ export const IntegrationsPage = () => (
             Save work where it happens.
           </h1>
           <p className="mt-6 max-w-[44ch] text-lg leading-relaxed text-[var(--s-body)]">
-            Save work in the web app today. We are updating the Chrome extension and building coding
+            Save work in the web app or with the Chrome extension today. We are building coding
             tools, work tools and a desktop app so your work can arrive as drafts.
           </p>
         </div>

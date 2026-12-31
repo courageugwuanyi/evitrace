@@ -13,7 +13,10 @@ Status: one system for the public site, sign-in, app, and extension since 2026-1
 
 - Use `BrandMark` and `BrandLogo` from `src/components/brand-logo.tsx`.
 - The wordmark is recoloured with `--ev-navy`, so one file works on light and dark.
-- We only have PNG files. Replace them when a true vector file exists.
+- We only have PNG files (the SVG in the logo pack is a PNG in a wrapper). Replace them when a true vector file exists.
+- `favicon-*.png` and `favicon.ico` come straight from the logo pack. `apple-touch-icon.png` has a white background because iOS fills transparent icons with black.
+- `icon16`, `icon32`, and `icon48` fill the canvas so they stay readable in the browser toolbar. `icon128` is 96px artwork with 16px of space around it, which the Chrome Web Store asks for.
+- When an icon changes, update the `?v=` date in `src/routes/__root.tsx` and `src/components/brand-logo.tsx`.
 
 ## Color
 
@@ -91,6 +94,8 @@ Put the title first with its description underneath. Leave out empty values inst
 - Flat background, thin borders, 12px cards, and large light-weight headings. No glow or texture behind content.
 - The logo ribbon is the only strong colour. It runs from work, through skills, to the review.
 - Step cards open the matching step of the walkthrough. Choices there carry forward and are labelled as an example.
+- Tool logos show what people can save work from. Never present them as customers.
+- The proof section uses the founder's story and facts that are true today. Add customer names, logos, or numbers only when they are real and approved.
 - Start free opens signup. Request a team pilot opens the pilot screen. Other pages reach them with `/#signup`, `/#login`, and `/#pilot`.
 - With reduced motion, show the finished ribbon and do not animate it.
 

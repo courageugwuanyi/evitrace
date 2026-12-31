@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Evitrace",
-  "version": "1.0.4",
-  "description": "Capture evidence and log competencies directly from your active tab.",
+  "version": "1.0.6",
+  "description": "Save career evidence from any tab, match it to your skills list, and bring proof to your promotion review.",
   "action": {
     "default_popup": "popup.html",
     "default_title": "Evitrace",
@@ -27,6 +27,7 @@
     {
       "matches": [
         "https://getevitrace.com/*",
+        "https://www.getevitrace.com/*",
         "https://evitrace.vercel.app/*"
       ],
       "js": ["content.js"],
@@ -43,6 +44,7 @@
   ],
   "host_permissions": [
     "https://getevitrace.com/*",
+    "https://www.getevitrace.com/*",
     "https://evitrace.vercel.app/*",
     "https://sljzzqxjwtqdzltrjrhc.supabase.co/*"
   ]

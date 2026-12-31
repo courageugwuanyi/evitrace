@@ -1,5 +1,5 @@
-const MARK_SRC = "/icons/evitrace-mark.png?v=20261225";
-const WORDMARK_SRC = "/icons/evitrace-wordmark.png?v=20261225";
+const MARK_SRC = "/icons/evitrace-mark.png?v=20261231";
+const WORDMARK_SRC = "/icons/evitrace-wordmark.png?v=20261231";
 const WORDMARK_RATIO = 695 / 160;
 
 export function BrandMark({ size = 32, alt = "Evitrace" }: { size?: number; alt?: string }) {

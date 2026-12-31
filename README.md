@@ -160,7 +160,7 @@ The public page (`/integrations`), the home page, and Settings share the same li
 
 | Way to save | Status |
 | --- | --- |
-| Chrome extension | Coming soon (temporarily disabled while being updated) |
+| Chrome extension | Available on the Chrome Web Store |
 | AI coding tools (Claude Code, Cursor, Codex, others) | Coming soon |
 | Work tools (GitHub, GitLab, Bitbucket, Jira, Slack, Teams, Confluence, Notion, PagerDuty) | Coming soon. Paste a link for now |
 | Desktop app (Mac, Windows, Linux) | Coming soon. The download buttons say so when clicked |
@@ -170,7 +170,7 @@ The public page (`/integrations`), the home page, and Settings share the same li
 - **SSO** — Google and Microsoft
 - **Email sign-in link** — email signup/sign-in (no password registration); verifies inbox before use
 - **Path chips** — plain-language next career step (mid-level, senior, staff/principal, manager, or not sure) sets `profiles.role_intent` before the main app
-- **Public site.** Home (`/`) shows how Evitrace works, with a walkthrough visitors can click through. Pricing (`/pricing`: Free / Team $12 / Enterprise, with a plan comparison table), integrations (`/integrations`), and the managers page (`/for-managers`) are separate pages. The site opens light and has a dark switch. Sign-in, signup, setup, and the team pilot screen share its look. Start free opens signup, and Request a team pilot opens the manager pilot screen. Design rules live in [`DESIGN.md`](DESIGN.md)
+- **Public site.** Home (`/`) shows how Evitrace works, with a walkthrough visitors can click through, a grid of the tools people save work from, and a proof section (the founder's own promotion story plus facts about privacy, sign-in, skills lists, and export). Pricing (`/pricing`: Free / Team $12 / Enterprise, with a plan comparison table), integrations (`/integrations`), and the managers page (`/for-managers`) are separate pages. The site opens light and has a dark switch. Sign-in, signup, setup, and the team pilot screen share its look. Start free opens signup, and Request a team pilot opens the manager pilot screen. Design rules live in [`DESIGN.md`](DESIGN.md)
 - **Product events** — first-party `product_events` funnel table (landing → signup → framework → evidence → invite → manager review → paid beta)
 - **Funnel SQL pack** — twice-weekly success-criteria queries in [`docs/funnel-queries.md`](docs/funnel-queries.md)
 - **Paid beta** — `paid_beta_requests` table + event; email locked to verified auth user
@@ -460,7 +460,7 @@ Current extension capabilities include:
 - Direct click-through to the Evitrace evidence workspace tab
 - Framework-reactive evidence capture (category/subcategory options come from the active framework; long options render in wrapping dropdowns that stay within the container)
 
-The extension is published on the [Chrome Web Store](https://chromewebstore.google.com/detail/evitrace/gfkngeckhhknpdmnllbjealhhnmgodmj) (current package **1.0.4**). Package **1.0.4** keeps the popup signed in whenever the web app is signed in (the popup now persists its mirrored session in `localStorage`, since cookie storage is a no-op on `chrome-extension://` pages), and aligns the shipped service worker with the web app's IANA reminder time zones (for example `America/New_York`), which the previous UTC-offset scheduling could not parse. Local unpacked loading via `dist-ext/` remains available for development. Release notes and upload steps: [`docs/chrome-web-store-release.md`](docs/chrome-web-store-release.md).
+The extension is published on the [Chrome Web Store](https://chromewebstore.google.com/detail/evitrace/gfkngeckhhknpdmnllbjealhhnmgodmj) (next package to upload: **1.0.5**). Package **1.0.5** ships the ribbon logo in the toolbar, store, notification, and popup icons, and leaves website-only files out of the package. Package **1.0.4** keeps the popup signed in whenever the web app is signed in (the popup now persists its mirrored session in `localStorage`, since cookie storage is a no-op on `chrome-extension://` pages), and aligns the shipped service worker with the web app's IANA reminder time zones (for example `America/New_York`), which the previous UTC-offset scheduling could not parse. Local unpacked loading via `dist-ext/` remains available for development. Release notes and upload steps: [`docs/chrome-web-store-release.md`](docs/chrome-web-store-release.md).
 
 ---
 

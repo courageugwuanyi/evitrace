@@ -1,6 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowDown, ArrowRight, Check } from "@phosphor-icons/react";
+import {
+  ArrowDown,
+  ArrowRight,
+  Check,
+  FilePdf,
+  ListChecks,
+  LockKey,
+  SignIn,
+  type Icon,
+} from "@phosphor-icons/react";
+import { BrandLogo } from "@/components/brand-logo";
 import { ConnectOptions } from "@/features/connect/connect-options";
 import { ToolBrandMark, type ToolBrandName } from "@/features/marketing/brand-tool-icons";
 import {
@@ -93,6 +103,30 @@ const AUDIENCE = [
   },
 ];
 
+/** Every line here must be true of the product today. Add customer names only with permission. */
+const TRUST_FACTS: Array<{ icon: Icon; title: string; body: string }> = [
+  {
+    icon: LockKey,
+    title: "Private by default",
+    body: "Your manager sees your saved work only after you are connected.",
+  },
+  {
+    icon: SignIn,
+    title: "Work account sign-in",
+    body: "Use your Google or Microsoft account. There is no new password to manage.",
+  },
+  {
+    icon: ListChecks,
+    title: "Your own standards",
+    body: "Import your company's skills list, or begin with one of four starter lists.",
+  },
+  {
+    icon: FilePdf,
+    title: "Yours to take",
+    body: "Export your report as a PDF whenever you need it.",
+  },
+];
+
 const QUESTIONS = [
   {
     title: "What is Evitrace?",
@@ -159,31 +193,21 @@ const LandingContent = () => {
     <>
       <Hero />
 
-      <section className={wrap}>
-        <div className="flex flex-col gap-5 border-y border-[var(--s-line)] py-7 md:flex-row md:items-center md:gap-10">
-          <p className="shrink-0 text-sm text-[var(--s-mute)]">Save work from the tools you use</p>
-          <div className="site-marquee min-w-0 flex-1 overflow-hidden">
-            <div className="site-marquee-track flex w-max items-center">
-              {[false, true].map((duplicate) => (
-                <ul
-                  key={duplicate ? "dup" : "main"}
-                  aria-hidden={duplicate || undefined}
-                  className={`flex shrink-0 items-center gap-10 pr-10 ${duplicate ? "site-marquee-dup" : ""}`}
-                >
-                  {TOOLS.map((name) => (
-                    <li
-                      key={name}
-                      className="flex shrink-0 items-center gap-2 whitespace-nowrap text-[15px] text-[var(--s-body)]"
-                    >
-                      <ToolBrandMark name={name} size={17} />
-                      {name}
-                    </li>
-                  ))}
-                </ul>
-              ))}
-            </div>
-          </div>
-        </div>
+      <section className={wrap} aria-labelledby="tools-heading">
+        <h2 id="tools-heading" className="text-sm text-[var(--s-mute)]">
+          Save work from the tools your team already uses
+        </h2>
+        <ul className="mt-5 grid grid-cols-3 gap-px overflow-hidden rounded-[14px] border border-[var(--s-line)] bg-[var(--s-line)] lg:grid-cols-9">
+          {TOOLS.map((name) => (
+            <li
+              key={name}
+              className="flex flex-col items-center justify-center gap-3 bg-[var(--s-card)] px-2 py-6 text-[13px] text-[var(--s-body)] sm:text-sm"
+            >
+              <ToolBrandMark name={name} size={24} />
+              {name}
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section id="how" className={`${wrap} scroll-mt-16 pt-24 sm:pt-32`}>
@@ -274,7 +298,7 @@ const LandingContent = () => {
           <SectionLabel>Integrations</SectionLabel>
           <h2 className={`${heading} mt-4 max-w-[12ch]`}>Works where you work.</h2>
           <p className="mt-6 max-w-[40ch] text-base leading-relaxed text-[var(--s-body)]">
-            Save in the web app today. The updated Chrome extension, coding tools, work tools and a
+            Save in the web app or with the Chrome extension today. Coding tools, work tools and a
             desktop app are on the way.
           </p>
           <Link
@@ -306,25 +330,41 @@ const LandingContent = () => {
         <Accordion items={AUDIENCE} />
       </section>
 
-      <section className={`${wrap} pt-24 sm:pt-32`}>
-        <figure className="site-card grid items-center gap-8 p-8 sm:p-14 md:grid-cols-[1fr_240px] md:gap-12">
-          <div>
-            <blockquote className="site-display max-w-[30ch] text-[1.75rem] !leading-[1.25] !tracking-[-0.02em] sm:text-[2.25rem]">
-              “I built Evitrace after running a detailed evidence spreadsheet with my manager for a
-              Junior to Mid promotion. The process worked. The manual effort did not scale. Evitrace
-              is the same idea with less fatigue: save work, match skills, review together.”
-            </blockquote>
-            <figcaption className="mt-7 text-[15px] text-[var(--s-mute)]">
-              Founder, Evitrace
-            </figcaption>
-          </div>
-          <img
-            src="/founder.jpg"
-            alt="Founder of Evitrace"
-            loading="lazy"
-            className="aspect-[4/5] w-44 rounded-[12px] border border-[var(--s-line)] object-cover object-top grayscale contrast-[1.04] md:w-full"
-          />
-        </figure>
+      <section id="proof" className={`${wrap} scroll-mt-16 pt-24 sm:pt-32`}>
+        <SectionLabel>Why teams can trust it</SectionLabel>
+        <h2 className={`${heading} mt-4 max-w-[18ch]`}>Built from a real promotion.</h2>
+        <div className="site-card mt-12 overflow-hidden">
+          <figure className="grid md:grid-cols-[1fr_300px]">
+            <div className="flex flex-col p-7 sm:p-12">
+              <BrandLogo size={34} />
+              <blockquote className="site-display mt-10 max-w-[30ch] text-[1.625rem] !leading-[1.25] !tracking-[-0.02em] sm:text-[2.125rem]">
+                “I built Evitrace after running a detailed evidence spreadsheet with my manager for
+                a Junior to Mid promotion. The process worked. The manual effort did not scale.”
+              </blockquote>
+              <figcaption className="mt-auto pt-10 text-[15px]">
+                <span className="block font-medium">Courage Ugwuanyi</span>
+                <span className="mt-0.5 block text-[var(--s-mute)]">Founder, Evitrace</span>
+              </figcaption>
+            </div>
+            <img
+              src="/founder.jpg"
+              alt="Courage Ugwuanyi, founder of Evitrace"
+              loading="lazy"
+              className="h-80 w-full border-t border-[var(--s-line)] object-cover object-top grayscale contrast-[1.04] md:h-full md:border-l md:border-t-0"
+            />
+          </figure>
+          <dl className="grid gap-px border-t border-[var(--s-line)] bg-[var(--s-line)] sm:grid-cols-2 lg:grid-cols-4">
+            {TRUST_FACTS.map((fact) => (
+              <div key={fact.title} className="bg-[var(--s-card)] p-6 sm:p-7">
+                <dt className="flex items-center gap-2 text-[15px] font-medium">
+                  <fact.icon size={18} aria-hidden className="shrink-0 text-[var(--s-mute)]" />
+                  {fact.title}
+                </dt>
+                <dd className="mt-2 text-sm leading-relaxed text-[var(--s-body)]">{fact.body}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </section>
 
       <section

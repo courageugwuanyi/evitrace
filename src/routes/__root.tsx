@@ -23,7 +23,9 @@ const SITE_NAME = "Evitrace";
 const SITE_TITLE = "Evitrace: Career evidence and promotion tracking for engineers";
 const SITE_DESCRIPTION =
   "Evitrace helps engineers save day-to-day work, match it to the skills their company uses for promotions, and review proof with their manager before review season.";
-const OG_IMAGE = `${SITE_URL}/og-image.png`;
+const OG_IMAGE = `${SITE_URL}/og-image.png?v=20261231`;
+const OG_IMAGE_ALT =
+  "Evitrace: Save the work you already do. Career evidence and promotion readiness for engineering teams.";
 
 // Structured data (JSON-LD). This is the strongest signal we can give Google to
 // disambiguate "Evitrace" (career/promotion software) from similarly spelled
@@ -36,7 +38,7 @@ const STRUCTURED_DATA = {
       "@id": `${SITE_URL}/#organization`,
       name: SITE_NAME,
       url: SITE_URL,
-      logo: `${SITE_URL}/icons/favicon-192.png`,
+      logo: `${SITE_URL}/icons/favicon-512.png`,
       description: SITE_DESCRIPTION,
       sameAs: ["https://twitter.com/evitrace"],
     },
@@ -142,11 +144,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { property: "og:url", content: SITE_URL },
       { property: "og:image", content: OG_IMAGE },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { property: "og:image:alt", content: OG_IMAGE_ALT },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@evitrace" },
       { name: "twitter:title", content: SITE_TITLE },
       { name: "twitter:description", content: SITE_DESCRIPTION },
       { name: "twitter:image", content: OG_IMAGE },
+      { name: "twitter:image:alt", content: OG_IMAGE_ALT },
       {
         name: "google-site-verification",
         content: "nzGXnrXQl81CBoRePMp-5m9Gyl3x-R609opTHPF7lZg",
@@ -155,10 +161,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     links: [
       // Google only shows square favicons in search results. Reference square
       // sizes (multiples of 48px) and a square .ico fallback.
-      { rel: "icon", type: "image/png", sizes: "96x96", href: "/icons/favicon-96.png?v=20261225" },
-      { rel: "icon", type: "image/png", sizes: "48x48", href: "/icons/favicon-48.png?v=20261225" },
-      { rel: "shortcut icon", href: "/favicon.ico?v=20261225" },
-      { rel: "apple-touch-icon", href: "/icons/favicon-192.png?v=20261225" },
+      {
+        rel: "icon",
+        type: "image/png",
+        sizes: "192x192",
+        href: "/icons/favicon-192.png?v=20261231",
+      },
+      { rel: "icon", type: "image/png", sizes: "96x96", href: "/icons/favicon-96.png?v=20261231" },
+      { rel: "icon", type: "image/png", sizes: "48x48", href: "/icons/favicon-48.png?v=20261231" },
+      { rel: "shortcut icon", href: "/favicon.ico?v=20261231" },
+      { rel: "apple-touch-icon", sizes: "180x180", href: "/icons/apple-touch-icon.png?v=20261231" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: FONT_HREF },

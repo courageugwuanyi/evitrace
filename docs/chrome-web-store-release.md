@@ -2,7 +2,45 @@
 
 Store listing: https://chromewebstore.google.com/detail/evitrace/gfkngeckhhknpdmnllbjealhhnmgodmj
 
-## 1.0.4 (pending upload)
+## 1.0.6 (pending upload)
+
+Includes everything in 1.0.5, plus the updated store summary and `www.getevitrace.com` host permissions.
+
+### What's new (paste into Developer Dashboard)
+
+```text
+Updated Evitrace logo and store listing. The popup now stays signed in when you are signed in on the web app at getevitrace.com, and reminders follow your time zone setting.
+```
+
+### Build and upload
+
+```bash
+bun run build:ext:prod
+cd dist-ext && zip -r ../evitrace-extension-1.0.6.zip . && cd ..
+```
+
+Upload `evitrace-extension-1.0.6.zip`, then on **Store listing** replace the store icon with `public/icons/icon128.png` and swap any screenshots or promo tiles that show the old logo.
+
+## 1.0.5 (superseded by 1.0.6)
+
+Includes everything in 1.0.4.
+
+### What's new (paste into Developer Dashboard)
+
+```text
+New Evitrace logo across the toolbar, popup and reminders. The popup now stays signed in when you are signed in on the web app, and reminders follow your time zone setting.
+```
+
+### Build and upload
+
+```bash
+bun run build:ext:prod
+cd dist-ext && zip -r ../evitrace-extension-1.0.5.zip . && cd ..
+```
+
+Upload `evitrace-extension-1.0.5.zip`, then on **Store listing** replace the store icon with `public/icons/icon128.png` and swap any screenshots or promo tiles that show the old logo.
+
+## 1.0.4 (replaced by 1.0.5 if not already uploaded)
 
 ### What's new (paste into Developer Dashboard)
 

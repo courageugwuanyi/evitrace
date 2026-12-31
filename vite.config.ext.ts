@@ -2,7 +2,7 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { resolve } from "path";
-import { readFile, writeFile } from "fs/promises";
+import { readFile, rm, writeFile } from "fs/promises";
 
 const PRODUCTION_WEB_APP_URL = "https://getevitrace.com";
 const OUT_DIR = resolve(__dirname, "dist-ext");
@@ -67,12 +67,45 @@ function extensionWebAppOriginPlugin(webAppOrigin: string): Plugin {
   };
 }
 
+// Vite copies all of public/ into the package. These files only serve the website.
+const WEB_ONLY_FILES = [
+  "founder.jpg",
+  "og-image.png",
+  "favicon.ico",
+  "robots.txt",
+  "sitemap.xml",
+  "assets/.DS_Store",
+  ".DS_Store",
+  "icons/linkedin-cover.png",
+  "icons/linkedin-cover.svg",
+  "icons/apple-touch-icon.png",
+  "icons/favicon-48.png",
+  "icons/favicon-96.png",
+  "icons/favicon-192.png",
+  "icons/favicon-512.png",
+];
+
+function removeWebOnlyFilesPlugin(): Plugin {
+  return {
+    name: "evitrace-extension-remove-web-only-files",
+    apply: "build",
+    async closeBundle() {
+      await Promise.all(WEB_ONLY_FILES.map((file) => rm(resolve(OUT_DIR, file), { force: true })));
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const webAppOrigin = normalizeOrigin(env.VITE_WEB_APP_URL);
 
   return {
-    plugins: [react(), tailwindcss(), extensionWebAppOriginPlugin(webAppOrigin)],
+    plugins: [
+      react(),
+      tailwindcss(),
+      extensionWebAppOriginPlugin(webAppOrigin),
+      removeWebOnlyFilesPlugin(),
+    ],
     // Single source of truth for the popup bundle; matches what the plugin
     // above injects into background.js / manifest.json.
     define: {
