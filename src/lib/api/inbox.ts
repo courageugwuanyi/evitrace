@@ -9,6 +9,7 @@ import { supabase } from '../supabase'
 import { toLocalDateString } from '../datetime'
 import { inboxRowToItem, type InboxItem, type EvidenceRecord } from './mappers'
 import type { Database } from '../database.types'
+import { fetchAllRows } from './fetch-all-rows'
 
 // ── DB Insert types ────────────────────────────────────────────────────────────
 
@@ -39,13 +40,16 @@ export function useInboxQuery(userId: string) {
   return useQuery({
     queryKey: inboxKey(userId),
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('inbox_events')
-        .select('*')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false })
-      if (error) throw error
-      return (data ?? []).map(inboxRowToItem)
+      const data = await fetchAllRows((from, to) =>
+        supabase
+          .from('inbox_events')
+          .select('*')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: true })
+          .range(from, to),
+      )
+      return data.map(inboxRowToItem)
     },
     staleTime: 30_000,
     enabled: Boolean(userId),

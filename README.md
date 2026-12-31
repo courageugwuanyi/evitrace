@@ -49,9 +49,17 @@ The home view surfaces the most important information at a glance:
 - **Current streak:** weeks in a row with at least one save
 - **Waiting on manager:** evidence, objectives, and peer feedback waiting for sign-off
 - **Saved per week:** a chart of the last 12 weeks
-- **Inbox and Recent evidence tabs:** new work from connected tools to review, and the latest saves
+- **Inbox and Recent evidence tabs:** new work from connected tools to review (with progressive "Show more"), and the latest saves
 - **Focus areas:** objectives in progress, with due dates
 - **Pinned resources:** links the workspace needs often
+
+### Pagination and Lazy Loading
+
+Lists and tables across the app stay bounded so pages do not grow indefinitely:
+
+- **Paged tables and lists:** Evidence log (25/50/100 rows per page, with page-only select-all, full-filtered CSV export, and working date range filters), Archived Objectives, Assessment Archive and History modal, Knowledge Hub, Manager Direct Reports, and 360 Feedback sent and incoming requests (10 per page).
+- **Progressive "Show more":** Objectives board columns, Dashboard inbox, and 1-on-1 agenda topics show 10 items initially and reveal more on demand.
+- **Batched and deferred reads:** Unbounded Supabase queries fetch in deterministic 500-row batches so large accounts are not silently truncated. Archived evidence and objectives load only when their views open, pinned links to archived items fetch on demand, and Knowledge Hub embeds use `loading="lazy"`.
 
 The sidebar has a slim strip of areas (Work, Growth, Connect, Settings) and a panel with that area's pages. The panel can be collapsed, and the choice is saved in the browser. When collapsed, pointing at the strip opens it. On a phone, all pages sit in one menu. The manager workspace shows only its own pages. A theme switch offers system, light, and dark. One choice covers the public site, sign-in, and the app. It is saved in the browser and starts as light.
 

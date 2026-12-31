@@ -29,6 +29,8 @@ import type { ThreeSixtyFeedback } from "@/lib/database.types";
 import { Badge, Card, Field, PrimaryBtn, C, Select } from "@/features/home/shared/ui-kit";
 import { Lightbulb, PaperPlaneTilt } from "@phosphor-icons/react";
 import { SegmentedTabs } from "@/components/ui/segmented-tabs";
+import { ListPager } from "@/components/ui/list-pager";
+import { usePagination } from "@/hooks/use-pagination";
 
 type FeedbackViewMode = "my_insights" | "requests";
 type RelationshipType = ThreeSixtyFeedback["relationship_type"];
@@ -553,6 +555,9 @@ export function FeedbackView() {
     }
   }
 
+  const outgoingPagination = usePagination(outgoingRequests, { initialPageSize: 10 });
+  const incomingPagination = usePagination(incomingRequests, { initialPageSize: 10 });
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -701,8 +706,8 @@ export function FeedbackView() {
                   No requests sent yet.
                 </p>
               ) : (
-                <div className="max-h-52 space-y-2 overflow-y-auto">
-                  {outgoingRequests.slice(0, 10).map((row) => {
+                <div className="space-y-2">
+                  {outgoingPagination.pageItems.map((row) => {
                     const pending = row.status === "pending";
                     return (
                       <div
@@ -728,6 +733,16 @@ export function FeedbackView() {
                       </div>
                     );
                   })}
+                  <ListPager
+                    page={outgoingPagination.page}
+                    totalPages={outgoingPagination.totalPages}
+                    totalItems={outgoingPagination.totalItems}
+                    pageSize={outgoingPagination.pageSize}
+                    startIndex={outgoingPagination.startIndex}
+                    endIndex={outgoingPagination.endIndex}
+                    onPageChange={outgoingPagination.setPage}
+                    className="px-0 pt-2 pb-0"
+                  />
                 </div>
               )}
             </div>
@@ -944,7 +959,7 @@ export function FeedbackView() {
             <EmptySlate message="Nothing waiting for you. New requests will show up here." />
           ) : (
             <div className="space-y-3">
-              {incomingRequests.map((request) => {
+              {incomingPagination.pageItems.map((request) => {
                 const expanded = expandedIncomingId === request.id;
                 const currentForm = formState[request.id] ?? {
                   continueText: "",
@@ -1112,6 +1127,16 @@ export function FeedbackView() {
                   </div>
                 );
               })}
+              <ListPager
+                page={incomingPagination.page}
+                totalPages={incomingPagination.totalPages}
+                totalItems={incomingPagination.totalItems}
+                pageSize={incomingPagination.pageSize}
+                startIndex={incomingPagination.startIndex}
+                endIndex={incomingPagination.endIndex}
+                onPageChange={incomingPagination.setPage}
+                className="px-0 pt-3 pb-0"
+              />
             </div>
           )}
         </Card>

@@ -7,6 +7,8 @@ import {
   getWorkspaceMemberInitials,
 } from "@/features/home/shell/home-route-view-model";
 import { Badge, C, Card } from "@/features/home/shared/ui-kit";
+import { ListPager } from "@/components/ui/list-pager";
+import { usePagination } from "@/hooks/use-pagination";
 import { TeamSharePanel } from "@/features/home/components/TeamSharePanel";
 
 type ManagedEngineerLite = {
@@ -92,6 +94,11 @@ export function ManagerDashboardView({
     });
   }, [linkedEngineers, normalizedQuery, teamOverview]);
 
+  const reportsPagination = usePagination(filteredRows, {
+    initialPageSize: 10,
+    resetKey: normalizedQuery,
+  });
+
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -170,7 +177,7 @@ export function ManagerDashboardView({
           </div>
         ) : (
           <ul className="mt-3 divide-y" style={{ borderColor: C.border }}>
-            {filteredRows.map((engineer) => {
+            {reportsPagination.pageItems.map((engineer) => {
               const resolved = overviewById.get(engineer.engineerId) ?? engineer;
               const status = deriveEngineerStatus(resolved);
               const initials = getWorkspaceMemberInitials(resolved.fullName);
@@ -222,6 +229,16 @@ export function ManagerDashboardView({
             })}
           </ul>
         )}
+        <ListPager
+          page={reportsPagination.page}
+          totalPages={reportsPagination.totalPages}
+          totalItems={reportsPagination.totalItems}
+          pageSize={reportsPagination.pageSize}
+          startIndex={reportsPagination.startIndex}
+          endIndex={reportsPagination.endIndex}
+          onPageChange={reportsPagination.setPage}
+          className="mt-3 -mx-5 -mb-5"
+        />
       </Card>
 
       <TeamSharePanel mode="manager" reportEngineerIds={reportEngineerIds} />

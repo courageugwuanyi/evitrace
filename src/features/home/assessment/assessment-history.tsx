@@ -1,6 +1,8 @@
 import { motion } from "framer-motion";
 import { ChevronRight, Download, Pin, Trash2, X } from "lucide-react";
 import { Badge, C, Card, GhostBtn } from "@/features/home/shared/ui-kit";
+import { ListPager } from "@/components/ui/list-pager";
+import { usePagination } from "@/hooks/use-pagination";
 import { formatDisplayDate } from "@/features/home/shared/formatters";
 import {
   type Assessment,
@@ -51,6 +53,7 @@ export function AssessmentsArchiveTable({
   onTogglePin,
 }: AssessmentsArchiveTableProps) {
   const hasSamples = assessments.some((assessment) => assessment.isSample);
+  const pagination = usePagination(assessments, { initialPageSize: 10 });
   return (
     <Card className="p-0 overflow-hidden">
       <div className="p-5 border-b" style={{ borderColor: C.border }}>
@@ -91,7 +94,7 @@ export function AssessmentsArchiveTable({
                 <TableCell> </TableCell>
               </tr>
             )}
-            {assessments.map((assessment) => {
+            {pagination.pageItems.map((assessment) => {
               const date = formatDisplayDate(assessment.dateCompleted);
               const statusTone: "success" | "warning" | "info" =
                 assessment.status === "Finalized"
@@ -216,6 +219,15 @@ export function AssessmentsArchiveTable({
           </tbody>
         </table>
       </div>
+      <ListPager
+        page={pagination.page}
+        totalPages={pagination.totalPages}
+        totalItems={pagination.totalItems}
+        pageSize={pagination.pageSize}
+        startIndex={pagination.startIndex}
+        endIndex={pagination.endIndex}
+        onPageChange={pagination.setPage}
+      />
     </Card>
   );
 }
@@ -227,6 +239,7 @@ export function AssessmentHistoryModal({
   onClose,
   onOpen,
 }: AssessmentHistoryModalProps) {
+  const pagination = usePagination(assessments, { initialPageSize: 10 });
   return (
     <motion.div
       className="fixed inset-0 z-50 flex items-center justify-center p-6"
@@ -268,7 +281,7 @@ export function AssessmentHistoryModal({
               No assessments yet. Finalize a performance review to start the log.
             </div>
           )}
-          {assessments.map((assessment) => {
+          {pagination.pageItems.map((assessment) => {
             const isCurrent = assessment.id === currentId;
             const date = formatDisplayDate(assessment.dateCompleted);
 
@@ -339,6 +352,15 @@ export function AssessmentHistoryModal({
             );
           })}
         </div>
+        <ListPager
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          totalItems={pagination.totalItems}
+          pageSize={pagination.pageSize}
+          startIndex={pagination.startIndex}
+          endIndex={pagination.endIndex}
+          onPageChange={pagination.setPage}
+        />
         <div
           className="px-5 h-14 flex items-center justify-end border-t"
           style={{ borderColor: C.border }}

@@ -21,6 +21,7 @@ type SharedResourceRow = {
 export function OneOnOneWorkspace({ engineerId }: { engineerId: string }) {
   const [loading, setLoading] = useState(true);
   const [topics, setTopics] = useState<OneOnOneTopicRow[]>([]);
+  const [visibleTopicCount, setVisibleTopicCount] = useState(10);
   const [resources, setResources] = useState<SharedResourceRow[]>([]);
 
   const [newTopic, setNewTopic] = useState("");
@@ -159,17 +160,28 @@ export function OneOnOneWorkspace({ engineerId }: { engineerId: string }) {
               No open agenda topics yet.
             </div>
           ) : (
-            topics.map((topic) => (
-              <div
-                key={topic.id}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"
-              >
-                <div className="text-sm text-slate-800">{topic.topic_text}</div>
-                <div className="mt-1 text-[11px] text-slate-500">
-                  {new Date(topic.created_at).toLocaleString()}
+            <>
+              {topics.slice(0, visibleTopicCount).map((topic) => (
+                <div
+                  key={topic.id}
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"
+                >
+                  <div className="text-sm text-slate-800">{topic.topic_text}</div>
+                  <div className="mt-1 text-[11px] text-slate-500">
+                    {new Date(topic.created_at).toLocaleString()}
+                  </div>
                 </div>
-              </div>
-            ))
+              ))}
+              {topics.length > visibleTopicCount && (
+                <button
+                  type="button"
+                  onClick={() => setVisibleTopicCount((count) => count + 10)}
+                  className="w-full rounded-lg border border-slate-200 bg-card py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                >
+                  Show more ({topics.length - visibleTopicCount} remaining)
+                </button>
+              )}
+            </>
           )}
         </div>
       </section>

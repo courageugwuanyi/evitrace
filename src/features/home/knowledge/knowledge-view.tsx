@@ -14,6 +14,8 @@ import {
 import { toast } from "sonner";
 import { formatUtcToLocal } from "@/lib/datetime";
 import { C, Card, Field, GhostBtn, PrimaryBtn } from "@/features/home/shared/ui-kit";
+import { ListPager } from "@/components/ui/list-pager";
+import { usePagination } from "@/hooks/use-pagination";
 import { firstUrlInText, resolveEmbeddableMedia } from "@/features/home/shared/text-utils";
 import {
   defaultDisplayModeForUrl,
@@ -158,9 +160,15 @@ export function KnowledgeHubView({
   onDelete: (item: KnowledgeHubItem) => void;
 }) {
   const [highlightedItemId, setHighlightedItemId] = useState<string | null>(null);
+  const pagination = usePagination(items, { initialPageSize: 10 });
 
   useEffect(() => {
     if (!focusedItemId) return;
+    const isOnCurrentPage = pagination.pageItems.some((item) => item.id === focusedItemId);
+    if (!isOnCurrentPage) {
+      pagination.jumpToItem((item) => item.id === focusedItemId);
+      return;
+    }
     const target = document.getElementById(`knowledge-card-${focusedItemId}`);
     if (!target) return;
     target.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -169,7 +177,7 @@ export function KnowledgeHubView({
       setHighlightedItemId((current) => (current === focusedItemId ? null : current));
     }, 2000);
     return () => window.clearTimeout(timer);
-  }, [focusedItemId, items]);
+  }, [focusedItemId, pagination.pageItems, pagination.jumpToItem]);
 
   return (
     <Card className="p-5">
@@ -186,7 +194,7 @@ export function KnowledgeHubView({
         </div>
       ) : (
         <div className="mt-4 columns-1 xl:columns-2 gap-4">
-          {items.map((item) => {
+          {pagination.pageItems.map((item) => {
             const allReferenceLinks = mergeCardReferenceLinks(item);
             const linkOnly = allReferenceLinks.filter((link) => link.displayMode === "link");
             const embedLinks = allReferenceLinks.filter((link) => link.displayMode === "embed");
@@ -333,6 +341,7 @@ export function KnowledgeHubView({
                         <iframe
                           title={`Knowledge embed ${item.id}-${media.kind}`}
                           src={media.embedUrl}
+                          loading="lazy"
                           className="w-full aspect-video"
                           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                           allowFullScreen
@@ -346,6 +355,16 @@ export function KnowledgeHubView({
           })}
         </div>
       )}
+      <ListPager
+        page={pagination.page}
+        totalPages={pagination.totalPages}
+        totalItems={pagination.totalItems}
+        pageSize={pagination.pageSize}
+        startIndex={pagination.startIndex}
+        endIndex={pagination.endIndex}
+        onPageChange={pagination.setPage}
+        className="mt-4 -mx-5 -mb-5"
+      />
     </Card>
   );
 }

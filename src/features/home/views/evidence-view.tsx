@@ -26,11 +26,60 @@ import { formatDisplayDate, formatEvidenceDateParts } from "@/features/home/shar
 import { C, Card, GhostBtn, Badge, SourceChip, Input, Select } from "@/features/home/shared/ui-kit";
 import { Archive as ArchiveIcon, Stack } from "@phosphor-icons/react";
 import { SegmentedTabs } from "@/components/ui/segmented-tabs";
+import { ListPager } from "@/components/ui/list-pager";
+import { usePagination } from "@/hooks/use-pagination";
 import { ConfirmDialog } from "@/features/home/shared/overlays";
 import { toLocalDateString } from "@/lib/datetime";
 import { type EvidenceMatch, type EvidenceRecord } from "@/features/home/shared/models";
 
 type EvidenceItem = EvidenceRecord;
+
+const EVIDENCE_PAGE_SIZE_OPTIONS = [25, 50, 100] as const;
+
+function parseEvidenceDate(dateValue?: string): Date | null {
+  if (!dateValue) return null;
+  const trimmed = dateValue.trim();
+  const isoDateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (isoDateMatch) {
+    const parsed = new Date(
+      Number(isoDateMatch[1]),
+      Number(isoDateMatch[2]) - 1,
+      Number(isoDateMatch[3]),
+    );
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+export function matchesEvidenceDateRange(
+  dateValue: string | undefined,
+  dateRange: string,
+  now: Date = new Date(),
+): boolean {
+  if (dateRange === "all") return true;
+  const parsed = parseEvidenceDate(dateValue);
+  if (!parsed) return false;
+
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (dateRange === "Last 7 days") {
+    const cutoff = new Date(startOfToday);
+    cutoff.setDate(cutoff.getDate() - 7);
+    return parsed >= cutoff;
+  }
+  if (dateRange === "Last 30 days") {
+    const cutoff = new Date(startOfToday);
+    cutoff.setDate(cutoff.getDate() - 30);
+    return parsed >= cutoff;
+  }
+  if (dateRange === "This quarter") {
+    const currentQuarter = Math.floor(now.getMonth() / 3);
+    const quarterStart = new Date(now.getFullYear(), currentQuarter * 3, 1);
+    const nextQuarterStart = new Date(now.getFullYear(), (currentQuarter + 1) * 3, 1);
+    return parsed >= quarterStart && parsed < nextQuarterStart;
+  }
+  return true;
+}
 
 export function EvidenceView({
   rows,
@@ -43,6 +92,7 @@ export function EvidenceView({
   onArchive,
   onPermanentDelete,
   onRestore,
+  onShowArchivedChange,
 }: {
   rows: EvidenceRecord[];
   readOnly: boolean;
@@ -54,6 +104,7 @@ export function EvidenceView({
   onArchive: (id: string) => void;
   onPermanentDelete: (id: string) => void;
   onRestore: (id: string) => void;
+  onShowArchivedChange?: (showArchived: boolean) => void;
 }) {
   const { categories: frameworkCategories } = useFramework();
   const [q, setQ] = useState("");
@@ -76,17 +127,36 @@ export function EvidenceView({
   const [highlightedEvidenceId, setHighlightedEvidenceId] = useState<string | null>(null);
 
   const safeRows = useMemo(() => (Array.isArray(rows) ? rows : []), [rows]);
-  const visible = safeRows.filter((r) => (showArchived ? r.isArchived : !r.isArchived));
-  const filtered = visible.filter(
-    (r) =>
-      (q === "" || r.title.toLowerCase().includes(q.toLowerCase())) &&
-      (comp === "All" || r.competency === comp) &&
-      (status === "All" || r.status === status) &&
-      (source === "All" || r.source === source),
+  const visible = useMemo(
+    () => safeRows.filter((r) => (showArchived ? r.isArchived : !r.isArchived)),
+    [safeRows, showArchived],
   );
+  const filtered = useMemo(
+    () =>
+      visible.filter(
+        (r) =>
+          (q === "" || r.title.toLowerCase().includes(q.toLowerCase())) &&
+          matchesEvidenceDateRange(r.date, dateRange) &&
+          (comp === "All" || r.competency === comp) &&
+          (status === "All" || r.status === status) &&
+          (source === "All" || r.source === source),
+      ),
+    [visible, q, dateRange, comp, status, source],
+  );
+
+  const filterResetKey = `${showArchived}|${q}|${dateRange}|${comp}|${status}|${source}`;
+  const pagination = usePagination(filtered, {
+    initialPageSize: 25,
+    resetKey: filterResetKey,
+  });
 
   useEffect(() => {
     if (!focusedEvidenceId) return;
+    const isOnCurrentPage = pagination.pageItems.some((row) => row.id === focusedEvidenceId);
+    if (!isOnCurrentPage) {
+      pagination.jumpToItem((row) => row.id === focusedEvidenceId);
+      return;
+    }
     const target = document.getElementById(`evidence-row-${focusedEvidenceId}`);
     if (!target) return;
     target.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -95,9 +165,10 @@ export function EvidenceView({
       setHighlightedEvidenceId((current) => (current === focusedEvidenceId ? null : current));
     }, 2200);
     return () => window.clearTimeout(timer);
-  }, [focusedEvidenceId, filtered]);
+  }, [focusedEvidenceId, pagination.pageItems, pagination.jumpToItem]);
 
   const filteredIds = filtered.map((row) => row.id);
+  const pageIds = pagination.pageItems.map((row) => row.id);
   const competencyOptions = useMemo(() => {
     if (frameworkCategories.length > 0) return frameworkCategories;
     return [
@@ -105,9 +176,9 @@ export function EvidenceView({
     ].sort((a, b) => a.localeCompare(b));
   }, [frameworkCategories, safeRows]);
   const selectedVisibleIds = filteredIds.filter((id) => selectedRows.has(id));
-  const hasVisibleRows = filteredIds.length > 0;
-  const allVisibleExpanded = hasVisibleRows && filteredIds.every((id) => expandedRows.has(id));
-  const allVisibleSelected = hasVisibleRows && filteredIds.every((id) => selectedRows.has(id));
+  const hasPageRows = pageIds.length > 0;
+  const allVisibleExpanded = hasPageRows && pageIds.every((id) => expandedRows.has(id));
+  const allVisibleSelected = hasPageRows && pageIds.every((id) => selectedRows.has(id));
   const bulkActionLabel = showArchived ? "Delete Selected" : "Archive Selected";
   const totalColumns = showArchived ? 10 : 8;
 
@@ -123,7 +194,7 @@ export function EvidenceView({
   function expandAllVisibleRows() {
     setExpandedRows((previous) => {
       const next = new Set(previous);
-      filteredIds.forEach((id) => next.add(id));
+      pageIds.forEach((id) => next.add(id));
       return next;
     });
   }
@@ -131,7 +202,7 @@ export function EvidenceView({
   function collapseAllVisibleRows() {
     setExpandedRows((previous) => {
       const next = new Set(previous);
-      filteredIds.forEach((id) => next.delete(id));
+      pageIds.forEach((id) => next.delete(id));
       return next;
     });
   }
@@ -157,9 +228,9 @@ export function EvidenceView({
     setSelectedRows((previous) => {
       const next = new Set(previous);
       if (allVisibleSelected) {
-        filteredIds.forEach((id) => next.delete(id));
+        pageIds.forEach((id) => next.delete(id));
       } else {
-        filteredIds.forEach((id) => next.add(id));
+        pageIds.forEach((id) => next.add(id));
       }
       return next;
     });
@@ -172,6 +243,7 @@ export function EvidenceView({
     setStatus("All");
     setSource("All");
     setShowArchived(false);
+    onShowArchivedChange?.(false);
   }
 
   return (
@@ -180,7 +252,11 @@ export function EvidenceView({
         <SegmentedTabs
           label="Evidence log view"
           value={showArchived ? "archived" : "active"}
-          onChange={(next) => setShowArchived(next === "archived")}
+          onChange={(next) => {
+            const nextArchived = next === "archived";
+            setShowArchived(nextArchived);
+            onShowArchivedChange?.(nextArchived);
+          }}
           items={[
             { id: "active", label: "Active", icon: <Stack size={15} /> },
             {
@@ -270,7 +346,7 @@ export function EvidenceView({
             <div className="text-xs" style={{ color: C.subtle }}>
               {filtered.length} of {visible.length} items
             </div>
-            <GhostBtn onClick={toggleExpandVisibleRows} disabled={!hasVisibleRows}>
+            <GhostBtn onClick={toggleExpandVisibleRows} disabled={!hasPageRows}>
               {allVisibleExpanded ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
               {allVisibleExpanded ? "Collapse All" : "Expand All"}
             </GhostBtn>
@@ -382,7 +458,7 @@ export function EvidenceView({
               </tr>
             </thead>
             <tbody>
-              {filtered.map((r) => {
+              {pagination.pageItems.map((r) => {
                 const isExpanded = expandedRows.has(r.id);
                 const isSelected = selectedRows.has(r.id);
                 const isPinned = pinnedEvidenceIds.has(r.id);
@@ -639,6 +715,17 @@ export function EvidenceView({
             </tbody>
           </table>
         </div>
+        <ListPager
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          totalItems={pagination.totalItems}
+          pageSize={pagination.pageSize}
+          startIndex={pagination.startIndex}
+          endIndex={pagination.endIndex}
+          onPageChange={pagination.setPage}
+          pageSizeOptions={EVIDENCE_PAGE_SIZE_OPTIONS}
+          onPageSizeChange={pagination.setPageSize}
+        />
       </Card>
       <AnimatePresence>
         {confirmDelete && (

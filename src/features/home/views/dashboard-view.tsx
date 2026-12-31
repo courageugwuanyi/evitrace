@@ -73,6 +73,7 @@ export function DashboardView({
       .slice(0, 2 - live.length);
     return [...live, ...filler];
   }, [inbox, showSampleData, dismissedSampleInboxIds]);
+  const [visibleInboxCount, setVisibleInboxCount] = useState(10);
   const active = stats.focusAreas;
   const recentEvidence = stats.recentEvidence;
   function relativeDate(dateStr: string) {
@@ -165,14 +166,28 @@ export function DashboardView({
                   text="All caught up. New work from your connected tools will show here."
                 />
               ) : (
-                dashboardInbox.map((it) => (
-                  <InboxRow
-                    key={it.id}
-                    item={it}
-                    isSample={Boolean(it.isSample)}
-                    onOpen={() => onOpenInbox(it)}
-                  />
-                ))
+                <>
+                  {dashboardInbox.slice(0, visibleInboxCount).map((it) => (
+                    <InboxRow
+                      key={it.id}
+                      item={it}
+                      isSample={Boolean(it.isSample)}
+                      onOpen={() => onOpenInbox(it)}
+                    />
+                  ))}
+                  {dashboardInbox.length > visibleInboxCount && (
+                    <div className="px-5 py-3">
+                      <button
+                        type="button"
+                        onClick={() => setVisibleInboxCount((count) => count + 10)}
+                        className="w-full rounded-md border py-2 text-xs font-medium transition-colors hover:bg-[var(--ev-bg)]"
+                        style={{ borderColor: C.border, color: C.navy }}
+                      >
+                        Show more ({dashboardInbox.length - visibleInboxCount} remaining)
+                      </button>
+                    </div>
+                  )}
+                </>
               )
             ) : recentEvidence.length === 0 ? (
               <EmptyState

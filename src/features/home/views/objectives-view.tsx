@@ -18,6 +18,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { Badge, C, Card, GhostBtn, PrimaryBtn } from "@/features/home/shared/ui-kit";
+import { ListPager } from "@/components/ui/list-pager";
+import { usePagination } from "@/hooks/use-pagination";
 import type { Objective } from "@/features/home/shared/models";
 
 type ConfirmDialogProps = {
@@ -194,6 +196,8 @@ function ArchivedObjectivesTable({
   formatObjectiveCode: (o: Objective) => string;
   formatDisplayDate: (value: string | Date) => string;
 }) {
+  const pagination = usePagination(items, { initialPageSize: 10 });
+
   if (items.length === 0) {
     return (
       <Card className="p-12">
@@ -231,7 +235,7 @@ function ArchivedObjectivesTable({
             </tr>
           </thead>
           <tbody>
-            {items.map((o) => (
+            {pagination.pageItems.map((o) => (
               <tr
                 key={o.id}
                 className="border-b last:border-0 hover:bg-[var(--ev-bg)]"
@@ -279,6 +283,15 @@ function ArchivedObjectivesTable({
           </tbody>
         </table>
       </div>
+      <ListPager
+        page={pagination.page}
+        totalPages={pagination.totalPages}
+        totalItems={pagination.totalItems}
+        pageSize={pagination.pageSize}
+        startIndex={pagination.startIndex}
+        endIndex={pagination.endIndex}
+        onPageChange={pagination.setPage}
+      />
     </Card>
   );
 }
@@ -451,6 +464,7 @@ export function ObjectivesView({
   onDelete,
   formatObjectiveCode,
   formatDisplayDate,
+  onShowArchivedChange,
 }: {
   items: Objective[];
   readOnly: boolean;
@@ -464,6 +478,7 @@ export function ObjectivesView({
   onDelete: (o: Objective) => void;
   formatObjectiveCode: (o: Objective) => string;
   formatDisplayDate: (value: string | Date) => string;
+  onShowArchivedChange?: (showArchived: boolean) => void;
 }) {
   const cols: { id: Objective["status"]; label: string; tone: "warning" | "info" | "success" }[] = [
     { id: "Pending Approval", label: "To Do / Not Started", tone: "warning" },
@@ -474,6 +489,11 @@ export function ObjectivesView({
   const [overCol, setOverCol] = useState<Objective["status"] | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<Objective | null>(null);
+  const [columnLimits, setColumnLimits] = useState<Record<Objective["status"], number>>({
+    "Pending Approval": 10,
+    "In Progress": 10,
+    Completed: 10,
+  });
 
   const active = items.filter((i) => !i.isArchived);
   const archived = items.filter((i) => i.isArchived);
@@ -531,7 +551,15 @@ export function ObjectivesView({
               : "Drag cards between columns to update status, or open one to edit."}
           </div>
         </div>
-        <GhostBtn onClick={() => setShowArchived((v) => !v)}>
+        <GhostBtn
+          onClick={() =>
+            setShowArchived((v) => {
+              const next = !v;
+              onShowArchivedChange?.(next);
+              return next;
+            })
+          }
+        >
           {showArchived ? <Eye size={14} /> : <Archive size={14} />}
           {showArchived ? `Back to Board` : `View Archived (${archived.length})`}
         </GhostBtn>
@@ -578,7 +606,7 @@ export function ObjectivesView({
                   </div>
                 </div>
                 <div className="space-y-3 min-h-[200px]">
-                  {list.map((o, index) => (
+                  {list.slice(0, columnLimits[col.id]).map((o, index) => (
                     <ObjectiveCard
                       key={o.id}
                       o={o}
@@ -600,6 +628,21 @@ export function ObjectivesView({
                       formatObjectiveCode={formatObjectiveCode}
                     />
                   ))}
+                  {list.length > columnLimits[col.id] && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setColumnLimits((prev) => ({
+                          ...prev,
+                          [col.id]: prev[col.id] + 10,
+                        }))
+                      }
+                      className="w-full rounded-lg border py-2 text-xs font-medium transition-colors hover:bg-[var(--ev-bg)]"
+                      style={{ borderColor: C.border, color: C.navy }}
+                    >
+                      Show more ({list.length - columnLimits[col.id]} remaining)
+                    </button>
+                  )}
                   {list.length === 0 && (
                     <div
                       className="border border-dashed rounded-lg p-6 text-center text-xs"

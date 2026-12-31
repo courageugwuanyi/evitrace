@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
 import {
   useEvidenceQuery,
+  fetchEvidenceById,
   useSaveEvidence,
   useArchiveEvidence,
   useRestoreEvidence,
@@ -11,8 +12,10 @@ import {
   useInsertEvidence,
 } from "@/lib/api/evidence";
 import { useInboxQuery, useApproveInbox, useDismissInbox } from "@/lib/api/inbox";
+import { fetchAllRows } from "@/lib/api/fetch-all-rows";
 import {
   useObjectivesQuery,
+  fetchObjectiveById,
   useCreateObjective,
   useMoveObjective,
   useReorderObjectives,
@@ -548,7 +551,10 @@ function EvitraceApp({
   const { data: evidence = [], isPending: isEvidencePending } = useEvidenceQuery(userId, {
     includeSamples: sampleContent.evidence,
   });
-  const { data: archivedEvidence = [] } = useEvidenceQuery(userId, { archived: true });
+  const { data: archivedEvidence = [] } = useEvidenceQuery(userId, {
+    archived: true,
+    enabled: tab === "evidence",
+  });
   const saveEvidenceMutation = useSaveEvidence(userId);
   const saveSelectedEngineerEvidenceMutation = useSaveEvidence(selectedEngineerId ?? "");
   const archiveEvidenceMutation = useArchiveEvidence(userId);
@@ -561,7 +567,10 @@ function EvitraceApp({
   const { data: objectives = [] } = useObjectivesQuery(userId, {
     includeSamples: sampleContent.objectives,
   });
-  const { data: archivedObjectives = [] } = useObjectivesQuery(userId, { archived: true });
+  const { data: archivedObjectives = [] } = useObjectivesQuery(userId, {
+    archived: true,
+    enabled: tab === "objectives",
+  });
   const createObjectiveMutation = useCreateObjective(userId);
   const moveObjectiveMutation = useMoveObjective(userId);
   const reorderObjectivesMutation = useReorderObjectives(userId);
@@ -583,6 +592,7 @@ function EvitraceApp({
     {
       includeSamples: false,
       archived: true,
+      enabled: tab === "evidence",
     },
   );
   const { data: selectedEngineerArchivedObjectives = [] } = useObjectivesQuery(
@@ -590,6 +600,7 @@ function EvitraceApp({
     {
       includeSamples: false,
       archived: true,
+      enabled: tab === "objectives",
     },
   );
   const { data: selectedEngineerInbox = [] } = useInboxQuery(selectedEngineerId ?? "");
@@ -654,13 +665,16 @@ function EvitraceApp({
       if (sampleContent.knowledge) {
         await seedSampleKnowledgeItems(userId);
       }
-      const { data, error } = await (supabase as any)
-        .from("knowledge_items")
-        .select("*")
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return (data ?? []) as KnowledgeItemRow[];
+      const data = await fetchAllRows<KnowledgeItemRow>((from, to) =>
+        (supabase as any)
+          .from("knowledge_items")
+          .select("*")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: true })
+          .range(from, to),
+      );
+      return data;
     },
     enabled: Boolean(userId),
   });
@@ -1117,6 +1131,14 @@ function EvitraceApp({
           if (tab !== "evidence") void navigate({ to: getTabPathForCurrentScope("evidence") });
           return;
         }
+        const pinnedEvidenceId = pin.evidence_id;
+        void fetchEvidenceById(activeWorkspaceId, pinnedEvidenceId).then((fetched) => {
+          if (fetched) {
+            setOpenEvidence(fetched);
+          }
+          if (tab !== "evidence") void navigate({ to: getTabPathForCurrentScope("evidence") });
+        });
+        return;
       }
 
       if (pin.resource_type === "objective" && pin.objective_id) {
@@ -1128,6 +1150,14 @@ function EvitraceApp({
           if (tab !== "objectives") void navigate({ to: getTabPathForCurrentScope("objectives") });
           return;
         }
+        const pinnedObjectiveId = pin.objective_id;
+        void fetchObjectiveById(activeWorkspaceId, pinnedObjectiveId).then((fetched) => {
+          if (fetched) {
+            setOpenObjective(fetched);
+          }
+          if (tab !== "objectives") void navigate({ to: getTabPathForCurrentScope("objectives") });
+        });
+        return;
       }
 
       if (isHttpUrl(pin.url) && pin.url) {

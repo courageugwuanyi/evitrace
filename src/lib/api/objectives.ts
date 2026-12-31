@@ -11,6 +11,7 @@ import { objectiveRowToObjective, objectiveToRow, type Objective } from "./mappe
 import { deriveSampleRowId } from "@/features/home/shared/sample-ids";
 import { notificationContent } from "./notification-copy";
 import { notifyUser, resolveDirectManagerId } from "./notifications";
+import { fetchAllRows } from "./fetch-all-rows";
 
 // ── Exported interfaces ────────────────────────────────────────────────────────
 
@@ -314,11 +315,13 @@ const seedSampleObjectives = async (userId: string) => {
 interface UseObjectivesQueryOpts {
   archived?: boolean;
   includeSamples?: boolean;
+  enabled?: boolean;
 }
 
 export function useObjectivesQuery(userId: string, opts: UseObjectivesQueryOpts = {}) {
   const archived = opts.archived ?? false;
   const includeSamples = opts.includeSamples ?? true;
+  const enabled = opts.enabled ?? true;
   return useQuery({
     queryKey: objectivesKey(userId, archived, includeSamples),
     queryFn: async () => {
@@ -326,21 +329,39 @@ export function useObjectivesQuery(userId: string, opts: UseObjectivesQueryOpts 
         await seedSampleObjectives(userId);
       }
 
-      const { data, error } = await supabase
-        .from("objectives")
-        .select("*")
-        .eq("user_id", userId)
-        .eq("is_archived", archived)
-        .order("sort_order", { ascending: true })
-        .order("due", { ascending: true });
-      if (error) throw error;
-      const records = (data ?? []).map(objectiveRowToObjective);
+      const data = await fetchAllRows((from, to) =>
+        supabase
+          .from("objectives")
+          .select("*")
+          .eq("user_id", userId)
+          .eq("is_archived", archived)
+          .order("sort_order", { ascending: true })
+          .order("due", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, to),
+      );
+      const records = data.map(objectiveRowToObjective);
       if (includeSamples) return records;
       return records.filter((record) => !record.isSample);
     },
     staleTime: 60_000,
-    enabled: Boolean(userId),
+    enabled: Boolean(userId) && enabled,
   });
+}
+
+export async function fetchObjectiveById(
+  userId: string,
+  objectiveId: string,
+): Promise<Objective | null> {
+  if (!userId || !objectiveId) return null;
+  const { data, error } = await supabase
+    .from("objectives")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("id", objectiveId)
+    .maybeSingle();
+  if (error || !data) return null;
+  return objectiveRowToObjective(data);
 }
 
 // ── useCreateObjective ─────────────────────────────────────────────────────────

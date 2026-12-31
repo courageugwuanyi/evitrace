@@ -12,6 +12,7 @@ import {
   type Assessment,
 } from './mappers'
 import type { Database } from '../database.types'
+import { fetchAllRows } from './fetch-all-rows'
 
 // ── DB Row/Insert type aliases ─────────────────────────────────────────────────
 
@@ -59,14 +60,17 @@ export function useAssessmentsQuery(userId: string) {
   return useQuery({
     queryKey: assessmentsKey(userId),
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('assessments')
-        .select('*, assessment_categories(*, assessment_questions(*))')
-        .eq('user_id', userId)
-        .order('date_completed', { ascending: false })
-      if (error) throw error
+      const data = await fetchAllRows<AssessmentWithNested>((from, to) =>
+        supabase
+          .from('assessments')
+          .select('*, assessment_categories(*, assessment_questions(*))')
+          .eq('user_id', userId)
+          .order('date_completed', { ascending: false })
+          .order('id', { ascending: true })
+          .range(from, to) as PromiseLike<{ data: AssessmentWithNested[] | null; error: unknown }>,
+      )
 
-      return (data as AssessmentWithNested[] ?? []).map((row) => {
+      return data.map((row) => {
         const categories = row.assessment_categories ?? []
         // Flatten all questions from nested categories into a single array
         const questions = categories.flatMap((cat) => cat.assessment_questions ?? [])

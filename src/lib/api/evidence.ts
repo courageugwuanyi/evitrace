@@ -16,6 +16,7 @@ import {
 } from './mappers'
 import { notificationContent } from './notification-copy'
 import { notifyUser, resolveDirectManagerId } from './notifications'
+import { fetchAllRows } from './fetch-all-rows'
 
 // ── Query key helpers ──────────────────────────────────────────────────────────
 
@@ -75,6 +76,7 @@ function buildSampleEvidence(userId: string) {
 interface UseEvidenceQueryOpts {
   archived?: boolean
   includeSamples?: boolean
+  enabled?: boolean
 }
 
 /**
@@ -88,6 +90,7 @@ export function useEvidenceQuery(
 ) {
   const archived = opts.archived ?? false
   const includeSamples = opts.includeSamples ?? true
+  const enabled = opts.enabled ?? true
   return useQuery({
     queryKey: evidenceKey(userId, archived, includeSamples),
     queryFn: async () => {
@@ -101,21 +104,39 @@ export function useEvidenceQuery(
         }
       }
 
-      const { data, error } = await supabase
-        .from('evidence')
-        .select('*')
-        .eq('user_id', userId)
-        .eq('is_archived', archived)
-        .order('date', { ascending: false })
-        .order('created_at', { ascending: false })
-      if (error) throw error
-      const records = (data ?? []).map(evidenceRowToRecord)
+      const data = await fetchAllRows((from, to) =>
+        supabase
+          .from('evidence')
+          .select('*')
+          .eq('user_id', userId)
+          .eq('is_archived', archived)
+          .order('date', { ascending: false })
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: true })
+          .range(from, to),
+      )
+      const records = data.map(evidenceRowToRecord)
       if (includeSamples) return records
       return records.filter((record) => !record.isSample)
     },
     staleTime: 60_000,
-    enabled: Boolean(userId),
+    enabled: Boolean(userId) && enabled,
   })
+}
+
+export async function fetchEvidenceById(
+  userId: string,
+  evidenceId: string,
+): Promise<EvidenceRecord | null> {
+  if (!userId || !evidenceId) return null
+  const { data, error } = await supabase
+    .from('evidence')
+    .select('*')
+    .eq('user_id', userId)
+    .eq('id', evidenceId)
+    .maybeSingle()
+  if (error || !data) return null
+  return evidenceRowToRecord(data)
 }
 
 // ── useSaveEvidence ────────────────────────────────────────────────────────────

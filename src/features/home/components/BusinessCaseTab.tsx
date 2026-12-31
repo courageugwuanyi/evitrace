@@ -6,6 +6,7 @@ import { notificationContent } from "@/lib/api/notification-copy";
 import { notifyUser } from "@/lib/api/notifications";
 import { getSafeErrorMessage } from "@/lib/safe-error-message";
 import { supabase } from "@/lib/supabase";
+import { fetchAllRows } from "@/lib/api/fetch-all-rows";
 
 type BusinessCaseRow = {
   id: string;
@@ -103,10 +104,10 @@ export function BusinessCaseTab({ engineerId }: { engineerId: string }) {
       try {
         const [
           caseResponse,
-          evidenceResponse,
-          objectivesResponse,
+          evidenceRows,
+          objectivesRows,
           readinessResponse,
-          feedbackResponse,
+          feedbackRows,
         ] = await Promise.all([
           (supabase as any)
             .from("business_cases")
@@ -115,8 +116,22 @@ export function BusinessCaseTab({ engineerId }: { engineerId: string }) {
             .order("updated_at", { ascending: false })
             .limit(1)
             .maybeSingle(),
-          (supabase as any).from("evidence").select("id").eq("user_id", engineerId),
-          (supabase as any).from("objectives").select("id, status").eq("user_id", engineerId),
+          fetchAllRows<{ id: string }>((from, to) =>
+            (supabase as any)
+              .from("evidence")
+              .select("id")
+              .eq("user_id", engineerId)
+              .order("id", { ascending: true })
+              .range(from, to),
+          ),
+          fetchAllRows<{ id: string; status: string }>((from, to) =>
+            (supabase as any)
+              .from("objectives")
+              .select("id, status")
+              .eq("user_id", engineerId)
+              .order("id", { ascending: true })
+              .range(from, to),
+          ),
           (supabase as any)
             .from("assessments")
             .select("overall_readiness_score")
@@ -124,31 +139,33 @@ export function BusinessCaseTab({ engineerId }: { engineerId: string }) {
             .order("date_completed", { ascending: false })
             .limit(1)
             .maybeSingle(),
-          (supabase as any)
-            .from("three_sixty_feedback")
-            .select("id")
-            .eq("engineer_id", engineerId)
-            .eq("status", "submitted"),
+          fetchAllRows<{ id: string }>((from, to) =>
+            (supabase as any)
+              .from("three_sixty_feedback")
+              .select("id")
+              .eq("engineer_id", engineerId)
+              .eq("status", "submitted")
+              .order("id", { ascending: true })
+              .range(from, to),
+          ),
         ]);
 
         if (!isActive) return;
         if (caseResponse.error) throw caseResponse.error;
-        if (evidenceResponse.error) throw evidenceResponse.error;
-        if (objectivesResponse.error) throw objectivesResponse.error;
         if (readinessResponse.error) throw readinessResponse.error;
-        if (feedbackResponse.error) throw feedbackResponse.error;
 
         const caseRow = (caseResponse.data as BusinessCaseRow | null) ?? null;
-        const objectives = (objectivesResponse.data ?? []) as Array<{ status: string }>;
         setMetrics({
-          evidenceCount: (evidenceResponse.data ?? []).length,
-          activeObjectivesCount: objectives.filter((item) => item.status === "In Progress").length,
-          completedObjectivesCount: objectives.filter((item) => item.status === "Completed").length,
+          evidenceCount: evidenceRows.length,
+          activeObjectivesCount: objectivesRows.filter((item) => item.status === "In Progress")
+            .length,
+          completedObjectivesCount: objectivesRows.filter((item) => item.status === "Completed")
+            .length,
           latestReadinessScore:
             typeof readinessResponse.data?.overall_readiness_score === "number"
               ? readinessResponse.data.overall_readiness_score
               : null,
-          feedbackEntriesCount: (feedbackResponse.data ?? []).length,
+          feedbackEntriesCount: feedbackRows.length,
         });
 
         const nextStatus = caseRow?.status ?? "draft";
